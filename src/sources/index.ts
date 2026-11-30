@@ -1,10 +1,8 @@
 import devto from './devto'
 import github from './github'
-import hn from './hackernews'
 import { hostedAdapter } from './hosted'
 import huggingface from './huggingface'
 import launchllama from './launchllama'
-import lemmy from './lemmy'
 import mastodon from './mastodon'
 import nick from './nicklaunches'
 import showhn from './showhn'
@@ -24,8 +22,9 @@ export const SOURCES: readonly SourceMeta[] = [
 		accent: ['#e8590c', '#ff7a45'],
 		home: 'https://news.ycombinator.com/',
 		comments: true,
-		fetch: 'browser',
-		ttl: 5,
+		fetch: 'api',
+		hosted: true,
+		ttl: 20,
 	},
 	{
 		id: 'github',
@@ -60,8 +59,9 @@ export const SOURCES: readonly SourceMeta[] = [
 		accent: ['#0b8a5f', '#34d399'],
 		home: 'https://lemmy.world/c/technology',
 		comments: true,
-		fetch: 'browser',
-		ttl: 10,
+		fetch: 'api',
+		hosted: true,
+		ttl: 20,
 	},
 	{
 		id: 'piefed',
@@ -1070,10 +1070,8 @@ export function sourceById(id: string): SourceMeta | undefined {
 const ADAPTERS: Record<string, SourceAdapter> = {
 	devto,
 	github,
-	hn,
 	huggingface,
 	launchllama,
-	lemmy,
 	mastodon,
 	nick,
 	showhn,

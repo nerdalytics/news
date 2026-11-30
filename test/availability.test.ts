@@ -3,7 +3,7 @@ import { sourceById } from '../src/sources/index'
 
 const HOUR = 60 * 60 * 1000
 const lobsters = sourceById('lobsters')!
-const hn = sourceById('hn')!
+const github = sourceById('github')!
 
 async function load(): Promise<typeof import('../src/availability')> {
 	vi.resetModules()
@@ -16,7 +16,7 @@ describe('availability of sources', () => {
 	})
 
 	it('always lists a direct source', async () => {
-		expect((await load()).isAvailable(hn)).toBe(true)
+		expect((await load()).isAvailable(github)).toBe(true)
 	})
 
 	it('hides a hosted source until a feed has been read', async () => {

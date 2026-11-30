@@ -87,6 +87,66 @@ describe('hosted JSON probes', () => {
 		})
 	})
 
+	it('hn maps the Algolia front page and links text posts to the discussion', async () => {
+		const fetchMock = stubJson({
+			hits: [
+				{
+					objectID: '102',
+					title: 'A story',
+					url: 'https://example.com/a',
+					points: 70,
+					num_comments: 45,
+					created_at_i: 1_794_691_344,
+				},
+				{ objectID: '101', title: 'Ask HN: First?', url: null, points: 12, num_comments: 3 },
+			],
+		})
+		const items = await load('hn')
+		const call = fetchMock.mock.calls[0]
+		expect(call?.[0]).toBe(
+			'https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30&attributesToRetrieve=title,url,points,num_comments,created_at_i'
+		)
+		expect(call?.[1]?.headers).toMatchObject({ Accept: 'application/json' })
+		expect(items[0]).toEqual({
+			id: '102',
+			title: 'A story',
+			url: 'https://example.com/a',
+			comments: { count: 45, label: 'comment', url: 'https://news.ycombinator.com/item?id=102' },
+			score: { label: 'point', value: 70 },
+			time: 1_794_691_344_000,
+		})
+		expect(items[1]?.url).toBe('https://news.ycombinator.com/item?id=101')
+	})
+
+	it('lemmy filters moderated posts and links comments to the instance', async () => {
+		const fetchMock = stubJson({
+			posts: [
+				{
+					post: { id: 7, name: 'Post 7', url: null, published: '2026-11-15T21:06:01.120744Z' },
+					counts: { comments: 7, score: 70 },
+				},
+				{
+					post: { id: 8, name: 'NSFW', nsfw: true, url: 'https://example.com/8' },
+					counts: { comments: 0, score: 0 },
+				},
+			],
+		})
+		const items = await load('lemmy')
+		expect(fetchMock.mock.calls[0]?.[0]).toBe(
+			'https://lemmy.world/api/v3/post/list?community_name=technology&sort=Hot&limit=30'
+		)
+		expect(items).toEqual([
+			{
+				id: '7',
+				title: 'Post 7',
+				url: 'https://lemmy.world/post/7',
+				comments: { count: 7, label: 'comment', url: 'https://lemmy.world/post/7' },
+				score: { label: 'point', value: 70 },
+				time: Date.parse('2026-11-15T21:06:01.120744Z'),
+			},
+		])
+	})
+
 	it('piefed filters sticky posts and maps score and comments', async () => {
 		const fetchMock = stubJson({
 			posts: [

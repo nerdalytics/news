@@ -1,0 +1,16 @@
+name: "Source: Lemmy"
+
+# Once an hour. Hot posts on lemmy.world/c/technology.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    uses: ./.github/workflows/hosted-source.yml
+    with:
+      source: lemmy

@@ -210,6 +210,8 @@ describe('catalogue', () => {
 			'ghadvisories',
 			'cisakev',
 			'hibp',
+			'hn',
+			'lemmy',
 			'piefed',
 			'discuit',
 		])

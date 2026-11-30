@@ -1,13 +1,9 @@
 import { safeUrl } from '../format'
-import { getJson } from '../net'
 import { SECOND } from '../time'
-import { type FeedItem, LIMIT, type SourceAdapter } from './types'
+import { type FeedItem, LIMIT } from './types'
 
-const TOP_URL = 'https://hacker-news.firebaseio.com/v0/topstories.json'
 const SEARCH_URL = 'https://hn.algolia.com/api/v1/search'
 const FIELDS = 'title,url,points,num_comments,created_at_i'
-const CANDIDATES = 30
-const FRONT_PAGE_HITS = 50
 
 interface Hit {
 	objectID: string
@@ -20,16 +16,6 @@ interface Hit {
 
 export interface SearchResponse {
 	hits: Hit[]
-}
-
-export function frontPageUrl(): string {
-	const params = new URLSearchParams({
-		attributesToHighlight: '[]',
-		attributesToRetrieve: FIELDS,
-		hitsPerPage: String(FRONT_PAGE_HITS),
-		tags: 'front_page',
-	})
-	return `${SEARCH_URL}?${params}`
 }
 
 export function searchUrl(ids: readonly number[]): string {
@@ -66,18 +52,3 @@ export function parse(ids: readonly number[], response: SearchResponse): FeedIte
 	}
 	return items.slice(0, LIMIT)
 }
-
-const adapter: SourceAdapter = {
-	async fetch(ctx) {
-		const [top, frontPage] = await Promise.all([
-			getJson<number[]>(TOP_URL, ctx),
-			getJson<SearchResponse>(frontPageUrl(), ctx),
-		])
-		const ids = top.slice(0, CANDIDATES)
-		const items = parse(ids, frontPage)
-		if (items.length >= LIMIT) return items
-		return parse(ids, await getJson<SearchResponse>(searchUrl(ids), ctx))
-	},
-}
-
-export default adapter

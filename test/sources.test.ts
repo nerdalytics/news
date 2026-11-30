@@ -5,7 +5,6 @@ import * as hackernews from '../src/sources/hackernews'
 import * as hosted from '../src/sources/hosted'
 import * as huggingface from '../src/sources/huggingface'
 import * as launchllama from '../src/sources/launchllama'
-import * as lemmy from '../src/sources/lemmy'
 import * as mastodon from '../src/sources/mastodon'
 import * as nicklaunches from '../src/sources/nicklaunches'
 import * as stackoverflow from '../src/sources/stackoverflow'
@@ -14,7 +13,7 @@ import { LIMIT } from '../src/sources/types'
 import * as uneed from '../src/sources/uneed'
 import * as wikipedia from '../src/sources/wikipedia'
 
-describe('Hacker News', () => {
+describe('Hacker News / Show HN', () => {
 	const hits = [
 		{
 			created_at_i: 1_794_691_344,
@@ -59,12 +58,6 @@ describe('Hacker News', () => {
 		const ids = Array.from({ length: 30 }, (_, index) => index + 1)
 		const many = ids.map((id) => ({ objectID: String(id), title: `Story ${id}` }))
 		expect(hackernews.parse(ids, { hits: many })).toHaveLength(LIMIT)
-	})
-
-	it('asks for the front page in one search', () => {
-		const url = new URL(hackernews.frontPageUrl())
-		expect(url.origin + url.pathname).toBe('https://hn.algolia.com/api/v1/search')
-		expect(url.searchParams.get('tags')).toBe('front_page')
 	})
 
 	it('can look up specific stories in one batched search', () => {
@@ -143,46 +136,6 @@ describe('DEV', () => {
 		})
 		expect(item?.score).toEqual({ label: 'reaction', value: 33 })
 		expect(item?.description).toBe('Short summary')
-	})
-})
-
-describe('Lemmy', () => {
-	const post = (id: number, extra: Record<string, unknown> = {}) => ({
-		counts: { comments: id, score: id * 10 },
-		post: {
-			id,
-			name: `Post ${id}`,
-			published: '2026-11-15T21:06:01.120744Z',
-			url: `https://example.com/${id}`,
-			...extra,
-		},
-	})
-
-	it('filters pinned, removed, deleted and NSFW posts', () => {
-		const items = lemmy.parse({
-			posts: [
-				post(1, { featured_community: true }),
-				post(2, { nsfw: true }),
-				post(3, { removed: true }),
-				post(4, { deleted: true }),
-				post(5),
-			],
-		})
-		expect(items.map((item) => item.id)).toEqual(['5'])
-	})
-
-	it('keeps only the first of several cross-posts of one link', () => {
-		const items = lemmy.parse({
-			posts: [post(1), post(2, { url: 'https://example.com/1' }), post(3)],
-		})
-		expect(items.map((item) => item.id)).toEqual(['1', '3'])
-	})
-
-	it('links comments to the post on the instance, also for posts without a link', () => {
-		const [item] = lemmy.parse({ posts: [post(7, { url: null })] })
-		expect(item?.url).toBe('https://lemmy.world/post/7')
-		expect(item?.comments?.url).toBe('https://lemmy.world/post/7')
-		expect(item?.comments?.count).toBe(7)
 	})
 })
 
