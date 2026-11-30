@@ -1,0 +1,16 @@
+name: "Source: Discuit"
+
+# Once an hour. Newest link posts across discuit.org communities.
+on:
+  schedule:
+    - cron: "53 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    uses: ./.github/workflows/hosted-source.yml
+    with:
+      source: discuit

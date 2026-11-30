@@ -1,0 +1,16 @@
+name: "Source: Slashdot"
+
+# Every six hours. Slashdot publishes a handful of stories a day.
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    uses: ./.github/workflows/hosted-source.yml
+    with:
+      source: slashdot

@@ -86,4 +86,79 @@ describe('hosted JSON probes', () => {
 			time: Date.parse('2026-11-20T00:00:00Z'),
 		})
 	})
+
+	it('piefed filters sticky posts and maps score and comments', async () => {
+		const fetchMock = stubJson({
+			posts: [
+				{
+					post: {
+						id: 2_654_232,
+						title: 'A link',
+						url: 'https://example.com/a',
+						published: '2026-11-28T16:40:21.960577Z',
+					},
+					counts: { comments: 32, score: 332 },
+				},
+				{
+					post: { id: 9, title: 'Sticky', sticky: true, url: 'https://example.com/s' },
+					counts: { comments: 0, score: 0 },
+				},
+			],
+		})
+		const items = await load('piefed')
+		expect(fetchMock.mock.calls[0]?.[0]).toBe(
+			'https://piefed.social/api/alpha/post/list?sort=Hot&limit=30'
+		)
+		expect(items).toEqual([
+			{
+				id: '2654232',
+				title: 'A link',
+				url: 'https://example.com/a',
+				comments: { count: 32, label: 'comment', url: 'https://piefed.social/post/2654232' },
+				score: { label: 'point', value: 332 },
+				time: Date.parse('2026-11-28T16:40:21.960577Z'),
+			},
+		])
+	})
+
+	it('discuit keeps link posts and scores them by net upvotes', async () => {
+		const fetchMock = stubJson({
+			posts: [
+				{
+					type: 'link',
+					title: 'A link',
+					link: { url: 'https://example.com/a' },
+					upvotes: 10,
+					downvotes: 2,
+					noComments: 5,
+					createdAt: '2026-11-28T20:17:05Z',
+					publicId: 'abc',
+					communityName: 'tech',
+				},
+				{
+					type: 'image',
+					title: 'Img',
+					link: null,
+					upvotes: 1,
+					downvotes: 0,
+					noComments: 0,
+					publicId: 'img',
+					communityName: 'pics',
+				},
+			],
+		})
+		const items = await load('discuit')
+		expect(fetchMock.mock.calls[0]?.[0]).toBe('https://discuit.org/api/posts?limit=30')
+		expect(items).toEqual([
+			{
+				id: 'abc',
+				title: 'A link',
+				url: 'https://example.com/a',
+				comments: { count: 5, label: 'comment', url: 'https://discuit.org/post/abc' },
+				score: { label: 'point', value: 8 },
+				tag: 'tech',
+				time: Date.parse('2026-11-28T20:17:05Z'),
+			},
+		])
+	})
 })
