@@ -1120,7 +1120,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		hosted: true,
 		ttl: 60,
 	},
-{
+	{
 		id: 'spectrumcomputing',
 		name: 'IEEE Spectrum Computing',
 		tagline: 'Computing on IEEE Spectrum',
@@ -1133,20 +1133,20 @@ export const SOURCES: readonly SourceMeta[] = [
 		hosted: true,
 		ttl: 60,
 	},
-{
+	{
 		id: 'spectrumsemiconductors',
 		name: 'IEEE Spectrum Semiconductors',
 		tagline: 'Semiconductors on IEEE Spectrum',
 		mark: 'SS',
 		badge: ['#7c3aed', '#ffffff'],
 		accent: ['#6d28d9', '#c4b5fd'],
-		home: 'https://spectrum.ieee.org/topic/semiconductor/',
+		home: 'https://spectrum.ieee.org/topic/semiconductors/',
 		comments: false,
 		fetch: 'rss',
 		hosted: true,
 		ttl: 60,
 	},
-{
+	{
 		id: 'spectrumelectronics',
 		name: 'IEEE Spectrum Consumer Electronics',
 		tagline: 'Consumer electronics on IEEE Spectrum',
@@ -1159,7 +1159,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		hosted: true,
 		ttl: 60,
 	},
-{
+	{
 		id: 'spectrumtelecom',
 		name: 'IEEE Spectrum Telecommunications',
 		tagline: 'Telecommunications on IEEE Spectrum',
@@ -1172,7 +1172,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		hosted: true,
 		ttl: 60,
 	},
-{
+	{
 		id: 'spectrumaerospace',
 		name: 'IEEE Spectrum Aerospace',
 		tagline: 'Aerospace on IEEE Spectrum',
@@ -1185,7 +1185,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		hosted: true,
 		ttl: 60,
 	},
-{
+	{
 		id: 'spectrumtransport',
 		name: 'IEEE Spectrum Transportation',
 		tagline: 'Transportation on IEEE Spectrum',
@@ -1198,7 +1198,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		hosted: true,
 		ttl: 60,
 	},
-{
+	{
 		id: 'spectrumclimate',
 		name: 'IEEE Spectrum Climate Tech',
 		tagline: 'Climate tech on IEEE Spectrum',
@@ -1211,7 +1211,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		hosted: true,
 		ttl: 60,
 	},
-{
+	{
 		id: 'spectrumhistory',
 		name: 'IEEE Spectrum History of Technology',
 		tagline: 'Tech history on IEEE Spectrum',
