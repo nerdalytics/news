@@ -1404,7 +1404,7 @@ body[data-status="off"] .meta {
 		animation: pulse 1.2s ease-in-out infinite alternate;
 	}
 
-	.list.is-new .item {
+	.list.is-new .item:not(.is-blocked) {
 		--stagger-step: calc(var(--micro) / 6);
 		animation: row-in var(--micro) ease backwards;
 		animation-delay: min(calc(var(--i) * var(--stagger-step)), var(--micro));

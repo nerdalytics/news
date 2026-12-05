@@ -158,6 +158,58 @@ describe('Column novelty', () => {
 		expect(unseenUrls(column)).toEqual([A])
 	})
 
+	it('does not bold or flash blocked items, but still marks them seen', async () => {
+		const blocked = 'https://blocked.example/x'
+		localStorage.setItem('thenews:blocked:v1', JSON.stringify(['blocked.example']))
+		const column = await columnWith([item(blocked), item(A)])
+		column.setVisible(true)
+		observer().intersect(blocked, A)
+		expect(unseenUrls(column)).toEqual([A])
+		expect(flashingUrls(column)).toEqual([A])
+		expect(seenUrls()).toEqual([blocked, A])
+		expect(urls(column, '.item.is-blocked')).toEqual([blocked])
+	})
+
+	it('drops the bold and flash when a site is blocked mid-visit', async () => {
+		const column = await columnWith([item(A)])
+		column.setVisible(true)
+		observer().intersect(A)
+		expect(unseenUrls(column)).toEqual([A])
+		const { setBlocked } = await import('../src/settings')
+		setBlocked('example.com', true)
+		column.restyle()
+		expect(unseenUrls(column)).toEqual([])
+		expect(flashingUrls(column)).toEqual([])
+		expect(urls(column, '.item.is-blocked')).toEqual([A])
+	})
+
+	it('keeps blocked items plain when a refresh repaints the visit', async () => {
+		vi.resetModules()
+		let current = { fetchedAt: Date.now(), items: [item(A)] }
+		vi.doMock('../src/cache', () => ({
+			peek: () => current,
+			isFresh: () => true,
+			refresh: () => Promise.resolve(current),
+		}))
+		const { Column } = await import('../src/ui/column')
+		const { sourceById: byId } = await import('../src/sources/index')
+		const column = new Column(
+			byId('hn')!,
+			() => {},
+			() => {}
+		)
+		column.setVisible(true)
+		observer().intersect(A)
+		expect(unseenUrls(column)).toEqual([A])
+		const { setBlocked } = await import('../src/settings')
+		setBlocked('example.com', true)
+		column.restyle()
+		current = { fetchedAt: Date.now(), items: [item(A)] }
+		await column.activate()
+		expect(unseenUrls(column)).toEqual([])
+		expect(urls(column, '.item.is-blocked')).toEqual([A])
+	})
+
 	it('keeps the visit bold and flashes only new arrivals on refresh', async () => {
 		vi.resetModules()
 		let current = { fetchedAt: Date.now(), items: [item(A), item(B)] }
