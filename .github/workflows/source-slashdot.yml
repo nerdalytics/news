@@ -3,7 +3,7 @@ name: "Source: Slashdot"
 # Every six hours. Slashdot publishes a handful of stories a day.
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 permissions:

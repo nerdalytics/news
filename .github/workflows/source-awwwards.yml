@@ -3,7 +3,7 @@ name: "Source: Awwwards"
 # Every three hours. A new site of the day appears once a day.
 on:
   schedule:
-    - cron: "25 */3 * * *"
+    - cron: "25 * * * *"
   workflow_dispatch:
 
 permissions:

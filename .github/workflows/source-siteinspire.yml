@@ -3,7 +3,7 @@ name: "Source: Site Inspire"
 # Every three hours. A curated gallery adds a few entries a day.
 on:
   schedule:
-    - cron: "55 */3 * * *"
+    - cron: "55 * * * *"
   workflow_dispatch:
 
 permissions:

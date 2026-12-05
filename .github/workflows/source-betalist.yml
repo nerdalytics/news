@@ -3,7 +3,7 @@ name: "Source: BetaList"
 # Every three hours. The feed gains a few entries a day.
 on:
   schedule:
-    - cron: "41 */3 * * *"
+    - cron: "41 * * * *"
   workflow_dispatch:
 
 permissions:
