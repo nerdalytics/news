@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+	cadenceFactor,
 	HEAT,
 	recordHeat,
 	recordRead,
@@ -94,5 +95,27 @@ describe('recordHeat', () => {
 
 	it('hide cools more than block', () => {
 		expect(HEAT.hide).toBeLessThan(HEAT.block)
+	})
+})
+
+describe('cadence normalization', () => {
+	it('compensates a slow source against an hourly one for equal reads', () => {
+		recordRead('hibp', 0)
+		recordRead('spectrumclimate', 0)
+		expect(temperature('hibp', 'day', 0)).toBe(12 * temperature('spectrumclimate', 'day', 0))
+		expect(sortByTemperature(['spectrumclimate', 'hibp'], 'day', 0)).toEqual([
+			'hibp',
+			'spectrumclimate',
+		])
+	})
+
+	it('scales by the hosted refresh interval relative to the fastest hosted cadence', () => {
+		expect(cadenceFactor('hibp') / cadenceFactor('spectrumclimate')).toBe(12)
+		expect(cadenceFactor('ghadvisories')).toBe(6)
+	})
+
+	it('leaves live browser-fetched sources unscaled', () => {
+		expect(cadenceFactor('github')).toBe(1)
+		expect(cadenceFactor('mastodon')).toBe(1)
 	})
 })

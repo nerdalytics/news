@@ -1,3 +1,5 @@
+import { SOURCES } from './sources/index'
+
 export const WINDOWS = ['hour', 'day', 'week', 'month', 'quarter', 'year', 'all'] as const
 export type Window = (typeof WINDOWS)[number]
 
@@ -91,10 +93,26 @@ export function recordRead(sourceId: string, now: number = Date.now()): void {
 	recordHeat(sourceId, HEAT.read, now)
 }
 
+const DEFAULT_REFRESH_HOURS = 1
+const HOSTED_REFRESH_HOURS = new Map(
+	SOURCES.filter((source) => source.hosted).map((source) => [
+		source.id,
+		source.refreshHours ?? DEFAULT_REFRESH_HOURS,
+	])
+)
+const MIN_HOSTED_REFRESH_HOURS = Math.min(...HOSTED_REFRESH_HOURS.values())
+
+export function cadenceFactor(sourceId: string): number {
+	const hours = HOSTED_REFRESH_HOURS.get(sourceId)
+	return hours === undefined ? 1 : hours / MIN_HOSTED_REFRESH_HOURS
+}
+
 export function temperature(sourceId: string, window: Window, now: number = Date.now()): number {
 	const heat = load()[sourceId]
 	if (!heat) return 0
-	return decay(heat.v[WINDOWS.indexOf(window)] ?? 0, now - heat.at, window)
+	return (
+		decay(heat.v[WINDOWS.indexOf(window)] ?? 0, now - heat.at, window) * cadenceFactor(sourceId)
+	)
 }
 
 export function sortByTemperature(
