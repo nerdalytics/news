@@ -1224,6 +1224,32 @@ export const SOURCES: readonly SourceMeta[] = [
 		hosted: true,
 		ttl: 60,
 	},
+	{
+		id: 'spectrumcareers',
+		name: 'IEEE Spectrum Careers',
+		tagline: 'Careers on IEEE Spectrum',
+		mark: 'CR',
+		badge: ['#4d7c0f', '#ffffff'],
+		accent: ['#3f6212', '#bef264'],
+		home: 'https://spectrum.ieee.org/topic/careers/',
+		comments: false,
+		fetch: 'rss',
+		hosted: true,
+		ttl: 60,
+	},
+	{
+		id: 'spectrumdiy',
+		name: 'IEEE Spectrum DIY',
+		tagline: 'DIY projects on IEEE Spectrum',
+		mark: 'DI',
+		badge: ['#c2410c', '#ffffff'],
+		accent: ['#9a3412', '#fdba74'],
+		home: 'https://spectrum.ieee.org/topic/diy/',
+		comments: false,
+		fetch: 'rss',
+		hosted: true,
+		ttl: 60,
+	},
 ]
 
 const BY_ID = new Map(SOURCES.map((source) => [source.id, source]))

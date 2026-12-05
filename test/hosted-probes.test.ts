@@ -69,6 +69,8 @@ const PROBES = [
 	['spectrumtransport', 'https://spectrum.ieee.org/feeds/topic/transportation.rss'],
 	['spectrumclimate', 'https://spectrum.ieee.org/feeds/topic/climate-tech.rss'],
 	['spectrumhistory', 'https://spectrum.ieee.org/feeds/topic/tech-history.rss'],
+	['spectrumcareers', 'https://spectrum.ieee.org/feeds/topic/careers.rss'],
+	['spectrumdiy', 'https://spectrum.ieee.org/feeds/topic/diy.rss'],
 ] as const
 
 const FEED_ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9'
