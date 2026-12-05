@@ -87,10 +87,8 @@ describe('hosted feed probes', () => {
 		'%s fetches its endpoint as a feed and parses the items',
 		async (id, endpoint) => {
 			const fetchMock = vi.fn(
-				async (_url: string, _init: { headers?: Record<string, string> }) => ({
-					ok: true,
-					text: async () => RSS,
-				})
+				async (_url: string, _init: { headers?: Record<string, string> }) =>
+					new Response(RSS, { headers: { 'content-type': 'application/rss+xml' } })
 			)
 			vi.stubGlobal('fetch', fetchMock)
 			const { default: fetchItems } = await import(`../scripts/hosted/sources/${id}.mjs`)
