@@ -61,6 +61,14 @@ const PROBES = [
 	['spectrumrobotics', 'https://spectrum.ieee.org/feeds/topic/robotics.rss'],
 	['spectrumenergy', 'https://spectrum.ieee.org/feeds/topic/energy.rss'],
 	['spectrumhealth', 'https://spectrum.ieee.org/feeds/topic/biomedical.rss'],
+	['spectrumcomputing', 'https://spectrum.ieee.org/feeds/topic/computing.rss'],
+	['spectrumsemiconductors', 'https://spectrum.ieee.org/feeds/topic/semiconductors.rss'],
+	['spectrumelectronics', 'https://spectrum.ieee.org/feeds/topic/consumer-electronics.rss'],
+	['spectrumtelecom', 'https://spectrum.ieee.org/feeds/topic/telecommunications.rss'],
+	['spectrumaerospace', 'https://spectrum.ieee.org/feeds/topic/aerospace.rss'],
+	['spectrumtransport', 'https://spectrum.ieee.org/feeds/topic/transportation.rss'],
+	['spectrumclimate', 'https://spectrum.ieee.org/feeds/topic/climate-tech.rss'],
+	['spectrumhistory', 'https://spectrum.ieee.org/feeds/topic/tech-history.rss'],
 ] as const
 
 const FEED_ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9'
