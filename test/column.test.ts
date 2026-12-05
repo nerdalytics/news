@@ -173,6 +173,19 @@ describe('Column novelty', () => {
 		expect(urls(column, '.item.is-blocked')).toEqual([blocked])
 	})
 
+	it('dims and de-novelties items matching a source keyword blocklist', async () => {
+		const { setBlocklist } = await import('../src/settings')
+		setBlocklist('hn', { keywords: ['rust'], advanced: '' })
+		const rusted: FeedItem = { id: '2', title: 'Rust 2.0 released', url: C }
+		const column = await columnWith([rusted, item(A)])
+		column.setVisible(true)
+		observer().intersect(C, A)
+		expect(unseenUrls(column)).toEqual([A])
+		expect(flashingUrls(column)).toEqual([A])
+		expect(seenUrls()).toEqual([C, A])
+		expect(urls(column, '.item.is-blocked')).toEqual([C])
+	})
+
 	it('drops the bold and flash when a site is blocked mid-visit', async () => {
 		const column = await columnWith([item(A)])
 		column.setVisible(true)

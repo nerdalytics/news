@@ -1152,6 +1152,37 @@ body[data-status="off"] .meta {
 	min-height: 44px;
 }
 
+.blocklist-keywords,
+.blocklist-advanced {
+	width: 100%;
+	padding: 10px 12px;
+	border: 0;
+	border-radius: 10px;
+	color: var(--text);
+	background: var(--surface);
+	font: inherit;
+}
+
+.blocklist-keywords {
+	min-height: calc(var(--tap) * 2);
+	resize: vertical;
+}
+
+.blocklist-preview {
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: var(--surface);
+	color: var(--muted);
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.8125rem;
+	overflow-wrap: anywhere;
+}
+
+.blocklist-count {
+	margin: 0;
+	font-size: 0.8125rem;
+}
+
 .onboarding {
 	display: none;
 	grid-template-rows: minmax(0, 1fr) auto;

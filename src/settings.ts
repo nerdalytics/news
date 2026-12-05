@@ -16,6 +16,11 @@ export interface SourceSetting {
 	enabled: boolean
 }
 
+export interface SourceBlocklist {
+	keywords: readonly string[]
+	advanced: string
+}
+
 export interface Settings {
 	sources: readonly SourceSetting[]
 	theme: Theme
@@ -23,6 +28,7 @@ export interface Settings {
 	swipe: SwipeSettings
 	blocked: readonly string[]
 	favorites: readonly string[]
+	blocklists: Readonly<Record<string, SourceBlocklist>>
 	descLines: number
 	showStatus: boolean
 }
@@ -40,6 +46,7 @@ const COOKIE = {
 export const COOKIE_NAMES: readonly string[] = Object.values(COOKIE)
 const BLOCKED_KEY = 'thenews:blocked:v1'
 const FAVORITES_KEY = 'thenews:favorites:v1'
+const BLOCKLISTS_KEY = 'thenews:blocklists:v1'
 const DISABLED_PREFIX = '-'
 const SEPARATOR = '.'
 const HOST_PATTERN = /^[a-z0-9.-]+$/
@@ -111,6 +118,42 @@ function writeHosts(key: string, hosts: readonly string[]): void {
 	} catch {}
 }
 
+export function parseBlocklists(stored: unknown): Record<string, SourceBlocklist> {
+	if (!stored || typeof stored !== 'object') return {}
+	const out: Record<string, SourceBlocklist> = {}
+	for (const [id, value] of Object.entries(stored)) {
+		if (!value || typeof value !== 'object') continue
+		const entry = value as Partial<SourceBlocklist>
+		const keywords = Array.isArray(entry.keywords)
+			? [
+					...new Set(
+						entry.keywords
+							.filter((k): k is string => typeof k === 'string')
+							.map((k) => k.trim())
+							.filter((k) => k !== '')
+					),
+				]
+			: []
+		const advanced = typeof entry.advanced === 'string' ? entry.advanced : ''
+		if (keywords.length > 0 || advanced !== '') out[id] = { keywords, advanced }
+	}
+	return out
+}
+
+function readBlocklists(): Record<string, SourceBlocklist> {
+	try {
+		return parseBlocklists(JSON.parse(localStorage.getItem(BLOCKLISTS_KEY) ?? '{}'))
+	} catch {
+		return {}
+	}
+}
+
+function writeBlocklists(blocklists: Readonly<Record<string, SourceBlocklist>>): void {
+	try {
+		localStorage.setItem(BLOCKLISTS_KEY, JSON.stringify(blocklists))
+	} catch {}
+}
+
 const ASSIGNMENT = '_'
 function parseAssignment(token: string): [SwipeSlot, SwipeAction] | undefined {
 	const [slot, action] = token.split(ASSIGNMENT)
@@ -144,6 +187,7 @@ function read(): Settings {
 	return {
 		blocked: readHosts(BLOCKED_KEY),
 		favorites: readHosts(FAVORITES_KEY),
+		blocklists: readBlocklists(),
 		newTab: readCookie(COOKIE.newTab) === '1',
 		sources: parseSources(readCookie(COOKIE.sources)),
 		swipe: parseSwipe(readCookie(COOKIE.swipe)),
@@ -205,6 +249,7 @@ const PATCH_WRITERS: ReadonlyArray<{
 	},
 	{ field: 'blocked', write: (settings) => writeHosts(BLOCKED_KEY, settings.blocked) },
 	{ field: 'favorites', write: (settings) => writeHosts(FAVORITES_KEY, settings.favorites) },
+	{ field: 'blocklists', write: (settings) => writeBlocklists(settings.blocklists) },
 ]
 
 export function updateSettings(patch: Partial<Settings>): void {
@@ -233,6 +278,17 @@ export function setFavorite(host: string, favorite: boolean): void {
 	updateSettings({ favorites: favorite ? [...others, host] : others })
 }
 
+export function getBlocklist(sourceId: string): SourceBlocklist {
+	return current.blocklists[sourceId] ?? { keywords: [], advanced: '' }
+}
+
+export function setBlocklist(sourceId: string, blocklist: SourceBlocklist): void {
+	const next = { ...current.blocklists }
+	if (blocklist.keywords.length === 0 && blocklist.advanced === '') delete next[sourceId]
+	else next[sourceId] = blocklist
+	updateSettings({ blocklists: next })
+}
+
 function sameSettings(a: Settings, b: Settings): boolean {
 	return (
 		a.theme === b.theme &&
@@ -242,6 +298,7 @@ function sameSettings(a: Settings, b: Settings): boolean {
 		serializeSwipe(a.swipe) === serializeSwipe(b.swipe) &&
 		a.blocked.join() === b.blocked.join() &&
 		a.favorites.join() === b.favorites.join() &&
+		JSON.stringify(a.blocklists) === JSON.stringify(b.blocklists) &&
 		serializeSources(a.sources) === serializeSources(b.sources)
 	)
 }
@@ -255,5 +312,11 @@ function reload(): void {
 
 onCookieChange(COOKIE_NAMES, reload)
 addEventListener('storage', (event) => {
-	if (event.key === BLOCKED_KEY || event.key === FAVORITES_KEY || event.key === null) reload()
+	if (
+		event.key === BLOCKED_KEY ||
+		event.key === FAVORITES_KEY ||
+		event.key === BLOCKLISTS_KEY ||
+		event.key === null
+	)
+		reload()
 })
