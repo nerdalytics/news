@@ -527,8 +527,10 @@ button {
 
 .meta {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	column-gap: var(--gap-s);
+	row-gap: var(--gap-s);
 	margin-top: 8px;
 	color: var(--muted);
 	font-size: 0.875rem;
@@ -558,8 +560,12 @@ button {
 .site {
 	position: relative;
 	z-index: 1;
+	flex: 0 1 auto;
+	min-width: 0;
 	margin: -10px 0 -10px -6px;
 	padding: 10px 0 10px 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	white-space: nowrap;
 	text-align: left;
 }
