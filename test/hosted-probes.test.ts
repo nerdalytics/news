@@ -56,6 +56,11 @@ const PROBES = [
 	['heise', 'https://www.heise.de/security/rss/news-atom.xml'],
 	['golem', 'https://rss.golem.de/rss.php?feed=RSS2.0'],
 	['slashdot', 'https://rss.slashdot.org/Slashdot/slashdotMain'],
+	['spectrum', 'https://spectrum.ieee.org/feeds/feed.rss'],
+	['spectrumai', 'https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss'],
+	['spectrumrobotics', 'https://spectrum.ieee.org/feeds/topic/robotics.rss'],
+	['spectrumenergy', 'https://spectrum.ieee.org/feeds/topic/energy.rss'],
+	['spectrumhealth', 'https://spectrum.ieee.org/feeds/topic/biomedical.rss'],
 ] as const
 
 const FEED_ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9'
