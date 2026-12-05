@@ -24,8 +24,18 @@ export async function getJson(url, init) {
 	return (await request(url, { ...init, headers: { Accept: 'application/json', ...init?.headers } })).json()
 }
 
+function xmlEncoding(buffer) {
+	const head = new TextDecoder('windows-1252').decode(buffer.slice(0, 256))
+	return /<\?xml[^>]*encoding=["']([\w-]+)["']/i.exec(head)?.[1]
+}
+
 export async function getText(url, init) {
-	return (await request(url, init)).text()
+	const response = await request(url, init)
+	const buffer = await response.arrayBuffer()
+	const charset =
+		/charset=([\w-]+)/i.exec(response.headers.get('content-type') ?? '')?.[1] ??
+		xmlEncoding(buffer)
+	return new TextDecoder(charset ?? 'utf-8').decode(buffer)
 }
 
 export async function fetchFeed(endpoint) {

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { parseFeed } from '../scripts/hosted/lib.mjs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getText, parseFeed } from '../scripts/hosted/lib.mjs'
 
 describe('hosted feed parser', () => {
 	const rss = `<?xml version="1.0" encoding="UTF-8"?>
@@ -54,5 +54,36 @@ describe('hosted feed parser', () => {
 
 	it('returns nothing for a feed without entries', () => {
 		expect(parseFeed('<rss><channel><title>Empty</title></channel></rss>')).toEqual([])
+	})
+})
+
+describe('hosted feed charset', () => {
+	afterEach(() => vi.unstubAllGlobals())
+
+	const latin1 = (text: string): Uint8Array<ArrayBuffer> =>
+		new Uint8Array([...text].map((char) => char.charCodeAt(0)))
+	const rss = (declaration: string): string =>
+		`${declaration}<rss><channel><item><title>Kopfhörer</title><link>https://example.com/a</link></item></channel></rss>`
+
+	it('decodes using the HTTP charset instead of assuming UTF-8', async () => {
+		vi.stubGlobal(
+			'fetch',
+			async () =>
+				new Response(latin1(rss('<?xml version="1.0"?>')), {
+					headers: { 'content-type': 'application/rss+xml; charset=ISO-8859-1' },
+				})
+		)
+		expect(await getText('https://example.com/feed')).toContain('Kopfhörer')
+	})
+
+	it('falls back to the XML declaration when the header omits charset', async () => {
+		vi.stubGlobal(
+			'fetch',
+			async () =>
+				new Response(latin1(rss('<?xml version="1.0" encoding="ISO-8859-1"?>')), {
+					headers: { 'content-type': 'application/rss+xml' },
+				})
+		)
+		expect(await getText('https://example.com/feed')).toContain('Kopfhörer')
 	})
 })
