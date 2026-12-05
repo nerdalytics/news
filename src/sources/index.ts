@@ -833,6 +833,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		fetch: 'rss',
 		hosted: true,
 		ttl: 60,
+		refreshHours: 12,
 	},
 	{
 		id: 'sonatype',
@@ -1002,6 +1003,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		fetch: 'api',
 		hosted: true,
 		ttl: 30,
+		refreshHours: 6,
 	},
 	{
 		id: 'cisakev',
@@ -1015,6 +1017,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		fetch: 'api',
 		hosted: true,
 		ttl: 60,
+		refreshHours: 12,
 	},
 	{
 		id: 'hibp',
@@ -1028,6 +1031,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		fetch: 'api',
 		hosted: true,
 		ttl: 60,
+		refreshHours: 12,
 	},
 	{
 		id: 'heise',

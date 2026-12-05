@@ -43,6 +43,7 @@ export interface SourceMeta {
 	fetch: FetchType
 	hosted?: boolean
 	ttl: number
+	refreshHours?: number
 }
 
 export const LIMIT = 20

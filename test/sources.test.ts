@@ -416,4 +416,21 @@ describe('source registry', () => {
 		const marks = SOURCES.map((source) => source.mark)
 		expect(marks.filter((mark, index) => marks.indexOf(mark) !== index)).toEqual([])
 	})
+
+	it('keeps hosted refreshHours in step with the publish workflow cron', async () => {
+		const { readFileSync } = await import('node:fs')
+		const { SOURCES } = await import('../src/sources/index')
+		const cronHours = (cron: string): number => {
+			const hour = cron.split(' ')[1] ?? '*'
+			if (hour === '*') return 1
+			if (hour.startsWith('*/')) return Number(hour.slice(2))
+			return 24
+		}
+		for (const source of SOURCES.filter((s) => s.hosted)) {
+			const workflow = readFileSync(`.github/workflows/source-${source.id}.yml`, 'utf8')
+			const cron = workflow.match(/cron: "([^"]+)"/)?.[1]
+			expect(cron, source.id).toBeDefined()
+			expect(source.refreshHours ?? 1, source.id).toBe(cronHours(cron as string))
+		}
+	})
 })
