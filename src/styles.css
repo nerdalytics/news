@@ -739,11 +739,13 @@ button {
 	z-index: 2;
 	pointer-events: none;
 	background: var(--bg);
+	padding-inline: calc(var(--gutter) - var(--preview-pad));
 	padding-bottom: var(--preview-pad);
 }
 
 .preview-label {
 	margin: 0 0 var(--preview-pad);
+	padding-inline: var(--preview-pad);
 	color: var(--muted);
 	font-size: var(--preview-text);
 	letter-spacing: var(--preview-track);
@@ -775,7 +777,7 @@ button {
 .src {
 	position: relative;
 	display: grid;
-	grid-template-columns: auto auto minmax(0, 1fr) auto;
+	grid-template-columns: minmax(0, 1fr) auto auto;
 	column-gap: 14px;
 	align-items: center;
 	min-height: 5rem;
@@ -801,7 +803,7 @@ button {
 
 .src-main {
 	display: grid;
-	grid-column: 1 / 4;
+	grid-column: 1;
 	grid-template-columns: auto auto minmax(0, 1fr) auto;
 	column-gap: 14px;
 	align-items: center;
@@ -847,7 +849,7 @@ button {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	padding: 0 var(--src-pad) 12px;
+	padding: 0 var(--gutter) 12px;
 }
 
 .temp-label {
@@ -862,7 +864,7 @@ button {
 .bulk-bar {
 	display: flex;
 	gap: 12px;
-	padding: 0 var(--src-pad) 12px;
+	padding: 0 var(--gutter) 12px;
 }
 
 .check {
@@ -902,8 +904,8 @@ button {
 	display: grid;
 	place-items: center;
 	flex: none;
-	width: 44px;
-	height: 44px;
+	width: var(--tap);
+	height: var(--tap);
 	color: var(--muted);
 	cursor: grab;
 	touch-action: none;
