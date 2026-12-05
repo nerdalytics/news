@@ -1,7 +1,7 @@
 import type { SourceSetting } from '../settings'
 import { sourceById } from '../sources/index'
 import type { SourceMeta } from '../sources/types'
-import { HEAT, recordHeat, temperature, type Window } from '../temperature'
+import { HEAT, hasHeat, recordHeat, temperature, type Window } from '../temperature'
 import { openBlocklistDialog } from './blocklist-dialog'
 import { el, icon, popBadge } from './dom'
 import { enableReorder } from './reorder'
@@ -39,6 +39,7 @@ function renderRow(source: SourceMeta, enabled: boolean, fraction: number): HTML
 	const text = el('span', 'src-text')
 	text.append(el('span', 'src-name', source.name), el('span', 'src-tag', describe(source)))
 	const gauge = el('span', 'src-thermo')
+	gauge.classList.toggle('is-cold', !hasHeat(source.id))
 	gauge.append(thermo(fraction))
 	main.append(check, badge, text, gauge)
 

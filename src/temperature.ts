@@ -115,6 +115,14 @@ export function temperature(sourceId: string, window: Window, now: number = Date
 	)
 }
 
+export function hasHeat(sourceId: string): boolean {
+	return load()[sourceId] !== undefined
+}
+
+export function anyHeat(): boolean {
+	return Object.keys(load()).length > 0
+}
+
 export function sortByTemperature(
 	ids: readonly string[],
 	window: Window,

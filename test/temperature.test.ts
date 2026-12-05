@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+	anyHeat,
 	cadenceFactor,
 	HEAT,
+	hasHeat,
 	recordHeat,
 	recordRead,
 	sortByTemperature,
@@ -117,5 +119,19 @@ describe('cadence normalization', () => {
 	it('leaves live browser-fetched sources unscaled', () => {
 		expect(cadenceFactor('github')).toBe(1)
 		expect(cadenceFactor('mastodon')).toBe(1)
+	})
+})
+
+describe('heat presence', () => {
+	it('reports no heat for a fresh profile', () => {
+		expect(anyHeat()).toBe(false)
+		expect(hasHeat('hn')).toBe(false)
+	})
+
+	it('reports heat per source once recorded', () => {
+		recordRead('hn', 0)
+		expect(hasHeat('hn')).toBe(true)
+		expect(anyHeat()).toBe(true)
+		expect(hasHeat('github')).toBe(false)
 	})
 })

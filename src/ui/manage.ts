@@ -10,7 +10,15 @@ import {
 	withHiddenSources,
 } from '../settings'
 import { sourceById } from '../sources/index'
-import { HEAT, recordHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
+import {
+	anyHeat,
+	HEAT,
+	recordHeat,
+	temperature,
+	WINDOW_LABELS,
+	WINDOWS,
+	type Window,
+} from '../temperature'
 import { el, enableOutsideDismiss } from './dom'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
 import { createSourceList, type SourceList } from './source-list'
@@ -244,6 +252,7 @@ function renderPreview(): void {
 
 function renderTemperatureBar(): HTMLElement {
 	const bar = el('div', 'temp-bar')
+	bar.classList.toggle('is-cold', !anyHeat())
 	const select = el('select', 'select temp-window')
 	for (const window of WINDOWS) select.append(new Option(WINDOW_LABELS[window], window))
 	select.value = activeWindow

@@ -852,6 +852,11 @@ button {
 	color: var(--muted);
 }
 
+.src-thermo.is-cold,
+.temp-bar.is-cold {
+	opacity: var(--dim-disabled);
+}
+
 .temp-bar {
 	display: flex;
 	align-items: center;
