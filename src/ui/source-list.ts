@@ -2,6 +2,7 @@ import type { SourceSetting } from '../settings'
 import { sourceById } from '../sources/index'
 import type { SourceMeta } from '../sources/types'
 import { HEAT, recordHeat, temperature, type Window } from '../temperature'
+import { openBlocklistDialog } from './blocklist-dialog'
 import { el, icon, popBadge } from './dom'
 import { enableReorder } from './reorder'
 import { thermo } from './thermo'
@@ -41,12 +42,18 @@ function renderRow(source: SourceMeta, enabled: boolean, fraction: number): HTML
 	gauge.append(thermo(fraction))
 	main.append(check, badge, text, gauge)
 
+	const filter = el('button', 'handle')
+	filter.type = 'button'
+	filter.setAttribute('aria-label', `Blocklist for ${source.name}`)
+	filter.append(icon('filter'))
+	filter.addEventListener('click', () => openBlocklistDialog(source.id))
+
 	const handle = el('button', 'handle')
 	handle.type = 'button'
 	handle.setAttribute('aria-label', `Reorder ${source.name}. Drag, or use the arrow keys.`)
 	handle.append(icon('grip'))
 
-	row.append(main, handle)
+	row.append(main, filter, handle)
 	return row
 }
 

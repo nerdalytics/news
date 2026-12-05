@@ -1,4 +1,5 @@
 import { generatedAt } from '../availability'
+import { isKeywordBlocked } from '../blocklist'
 import { type Feed, isFresh, peek, refresh } from '../cache'
 import { count, hostOf, timeAgo } from '../format'
 import { isHidden } from '../hidden'
@@ -66,12 +67,20 @@ function renderMeta(item: FeedItem, source: SourceMeta): HTMLElement {
 	return meta
 }
 
+function rowBlocked(row: HTMLElement, sourceId?: string): boolean {
+	const { site, url, title } = row.dataset
+	return (
+		(site !== undefined && isBlocked(site)) ||
+		isKeywordBlocked(sourceId ?? row.dataset.source, title, url)
+	)
+}
+
 function applyState(row: HTMLElement): void {
 	const { site, url } = row.dataset
 	row.hidden = url !== undefined && isHidden(url)
 	const read = url !== undefined && isRead(url)
 	row.classList.toggle('is-read', read)
-	const blocked = site !== undefined && isBlocked(site)
+	const blocked = rowBlocked(row)
 	row.classList.toggle('is-blocked', blocked)
 	row.classList.toggle('is-favorite', site !== undefined && isFavorite(site))
 	if (blocked || read) row.classList.remove('is-unseen', 'is-flashing')
@@ -80,6 +89,8 @@ function applyState(row: HTMLElement): void {
 function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIElement {
 	const row = el('li', 'item')
 	row.dataset.url = item.url
+	row.dataset.title = item.title
+	row.dataset.source = source.id
 	row.style.setProperty('--i', String(index))
 	const site = siteOf(item, source)
 	if (site) row.dataset.site = site
@@ -240,6 +251,7 @@ export class Column {
 			arrived.push(url)
 			const site = row.dataset.site
 			if (site !== undefined && isBlocked(site)) continue
+			if (isKeywordBlocked(this.source.id, row.dataset.title, url)) continue
 			if (isRead(url)) continue
 			this.fresh.add(url)
 			row.classList.add('is-unseen', 'is-flashing')
@@ -250,8 +262,7 @@ export class Column {
 	private paintFresh(): void {
 		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) {
 			const url = row.dataset.url ?? ''
-			const site = row.dataset.site
-			const blocked = site !== undefined && isBlocked(site)
+			const blocked = rowBlocked(row, this.source.id)
 			row.classList.toggle('is-unseen', !blocked && !isRead(url) && this.fresh.has(url))
 		}
 	}
