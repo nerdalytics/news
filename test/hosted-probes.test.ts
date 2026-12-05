@@ -56,6 +56,19 @@ const PROBES = [
 	['heise', 'https://www.heise.de/security/rss/news-atom.xml'],
 	['golem', 'https://rss.golem.de/rss.php?feed=RSS2.0'],
 	['slashdot', 'https://rss.slashdot.org/Slashdot/slashdotMain'],
+	['spectrum', 'https://spectrum.ieee.org/feeds/feed.rss'],
+	['spectrumai', 'https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss'],
+	['spectrumrobotics', 'https://spectrum.ieee.org/feeds/topic/robotics.rss'],
+	['spectrumenergy', 'https://spectrum.ieee.org/feeds/topic/energy.rss'],
+	['spectrumhealth', 'https://spectrum.ieee.org/feeds/topic/biomedical.rss'],
+	['spectrumcomputing', 'https://spectrum.ieee.org/feeds/topic/computing.rss'],
+	['spectrumsemiconductors', 'https://spectrum.ieee.org/feeds/topic/semiconductors.rss'],
+	['spectrumelectronics', 'https://spectrum.ieee.org/feeds/topic/consumer-electronics.rss'],
+	['spectrumtelecom', 'https://spectrum.ieee.org/feeds/topic/telecommunications.rss'],
+	['spectrumaerospace', 'https://spectrum.ieee.org/feeds/topic/aerospace.rss'],
+	['spectrumtransport', 'https://spectrum.ieee.org/feeds/topic/transportation.rss'],
+	['spectrumclimate', 'https://spectrum.ieee.org/feeds/topic/climate-tech.rss'],
+	['spectrumhistory', 'https://spectrum.ieee.org/feeds/topic/tech-history.rss'],
 ] as const
 
 const FEED_ACCEPT = 'application/rss+xml, application/atom+xml, application/xml;q=0.9'
@@ -89,4 +102,13 @@ describe('hosted feed probes', () => {
 			])
 		}
 	)
+
+	it('links each spectrum topic source to the topic page of its feed', async () => {
+		const { sourceById } = await import('../src/sources/index')
+		const topics = PROBES.filter(([id]) => id.startsWith('spectrum') && id !== 'spectrum')
+		for (const [id, endpoint] of topics) {
+			const topic = endpoint.split('/').pop()!.replace('.rss', '')
+			expect(sourceById(id)?.home).toBe(`https://spectrum.ieee.org/topic/${topic}/`)
+		}
+	})
 })

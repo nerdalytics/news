@@ -409,3 +409,11 @@ describe('hosted feeds', () => {
 		)
 	})
 })
+
+describe('source registry', () => {
+	it('gives every source a unique badge mark', async () => {
+		const { SOURCES } = await import('../src/sources/index')
+		const marks = SOURCES.map((source) => source.mark)
+		expect(marks.filter((mark, index) => marks.indexOf(mark) !== index)).toEqual([])
+	})
+})
