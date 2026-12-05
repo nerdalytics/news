@@ -29,6 +29,8 @@
 	--preview-ring: 2px;
 	--preview-pad: 6px;
 	--gap-s: 8px;
+	--meta-tap-x: 6px;
+	--meta-tap-y: 10px;
 	--preview-gap: var(--gap-s);
 	--preview-text: 0.75rem;
 	--preview-track: 0.05em;
@@ -531,7 +533,7 @@ button {
 	align-items: center;
 	column-gap: var(--gap-s);
 	row-gap: var(--gap-s);
-	margin-top: 8px;
+	margin-top: var(--meta-tap-y);
 	color: var(--muted);
 	font-size: 0.875rem;
 	white-space: nowrap;
@@ -551,8 +553,8 @@ button {
 .comments {
 	position: relative;
 	z-index: 1;
-	margin: -10px -6px;
-	padding: 10px 6px;
+	margin: calc(-1 * var(--meta-tap-y)) calc(-1 * var(--meta-tap-x));
+	padding: var(--meta-tap-y) var(--meta-tap-x);
 	color: var(--text);
 	font-weight: 500;
 }
@@ -562,8 +564,8 @@ button {
 	z-index: 1;
 	flex: 0 1 auto;
 	min-width: 0;
-	margin: -10px 0 -10px -6px;
-	padding: 10px 0 10px 6px;
+	margin: calc(-1 * var(--meta-tap-y)) 0 calc(-1 * var(--meta-tap-y)) calc(-1 * var(--meta-tap-x));
+	padding: var(--meta-tap-y) 0 var(--meta-tap-y) var(--meta-tap-x);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
