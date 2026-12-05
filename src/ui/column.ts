@@ -69,11 +69,12 @@ function renderMeta(item: FeedItem, source: SourceMeta): HTMLElement {
 function applyState(row: HTMLElement): void {
 	const { site, url } = row.dataset
 	row.hidden = url !== undefined && isHidden(url)
-	row.classList.toggle('is-read', url !== undefined && isRead(url))
+	const read = url !== undefined && isRead(url)
+	row.classList.toggle('is-read', read)
 	const blocked = site !== undefined && isBlocked(site)
 	row.classList.toggle('is-blocked', blocked)
 	row.classList.toggle('is-favorite', site !== undefined && isFavorite(site))
-	if (blocked) row.classList.remove('is-unseen', 'is-flashing')
+	if (blocked || read) row.classList.remove('is-unseen', 'is-flashing')
 }
 
 function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIElement {
@@ -239,6 +240,7 @@ export class Column {
 			arrived.push(url)
 			const site = row.dataset.site
 			if (site !== undefined && isBlocked(site)) continue
+			if (isRead(url)) continue
 			this.fresh.add(url)
 			row.classList.add('is-unseen', 'is-flashing')
 		}
@@ -247,9 +249,10 @@ export class Column {
 
 	private paintFresh(): void {
 		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) {
+			const url = row.dataset.url ?? ''
 			const site = row.dataset.site
 			const blocked = site !== undefined && isBlocked(site)
-			row.classList.toggle('is-unseen', !blocked && this.fresh.has(row.dataset.url ?? ''))
+			row.classList.toggle('is-unseen', !blocked && !isRead(url) && this.fresh.has(url))
 		}
 	}
 

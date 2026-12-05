@@ -66,13 +66,16 @@ describe('Column novelty', () => {
 		vi.resetModules()
 	})
 
-	async function columnWith(items: FeedItem[]) {
+	async function columnWith(items: FeedItem[], sourceId = 'hn') {
 		vi.resetModules()
-		localStorage.setItem('thenews:feed:v1:hn', JSON.stringify({ fetchedAt: Date.now(), items }))
+		localStorage.setItem(
+			`thenews:feed:v1:${sourceId}`,
+			JSON.stringify({ fetchedAt: Date.now(), items })
+		)
 		const { Column } = await import('../src/ui/column')
 		const { sourceById: byId } = await import('../src/sources/index')
 		return new Column(
-			byId('hn')!,
+			byId(sourceId)!,
 			() => {},
 			() => {}
 		)
@@ -208,6 +211,72 @@ describe('Column novelty', () => {
 		await column.activate()
 		expect(unseenUrls(column)).toEqual([])
 		expect(urls(column, '.item.is-blocked')).toEqual([A])
+	})
+
+	it('does not bold or flash read items, but still marks them seen', async () => {
+		localStorage.setItem('thenews:read:v1', JSON.stringify([A]))
+		const column = await columnWith([item(A), item(B)])
+		column.setVisible(true)
+		observer().intersect(A, B)
+		expect(unseenUrls(column)).toEqual([B])
+		expect(flashingUrls(column)).toEqual([B])
+		expect(seenUrls()).toEqual([A, B])
+		expect(urls(column, '.item.is-read')).toEqual([A])
+	})
+
+	it('drops the bold and flash when an item is marked read mid-visit', async () => {
+		const column = await columnWith([item(A)])
+		column.setVisible(true)
+		observer().intersect(A)
+		expect(unseenUrls(column)).toEqual([A])
+		const { markRead } = await import('../src/read')
+		markRead(A)
+		column.restyle()
+		expect(unseenUrls(column)).toEqual([])
+		expect(flashingUrls(column)).toEqual([])
+		expect(urls(column, '.item.is-read')).toEqual([A])
+	})
+
+	it('keeps read items plain when a refresh repaints the visit', async () => {
+		vi.resetModules()
+		let current = { fetchedAt: Date.now(), items: [item(A)] }
+		vi.doMock('../src/cache', () => ({
+			peek: () => current,
+			isFresh: () => true,
+			refresh: () => Promise.resolve(current),
+		}))
+		const { Column } = await import('../src/ui/column')
+		const { sourceById: byId } = await import('../src/sources/index')
+		const column = new Column(
+			byId('hn')!,
+			() => {},
+			() => {}
+		)
+		column.setVisible(true)
+		observer().intersect(A)
+		expect(unseenUrls(column)).toEqual([A])
+		const { markRead } = await import('../src/read')
+		markRead(A)
+		column.restyle()
+		current = { fetchedAt: Date.now(), items: [item(A)] }
+		await column.activate()
+		expect(unseenUrls(column)).toEqual([])
+		expect(urls(column, '.item.is-read')).toEqual([A])
+	})
+
+	it('does not bold or flash a URL already read via another source', async () => {
+		const hn = await columnWith([item(A)])
+		hn.setVisible(true)
+		observer().intersect(A)
+		expect(unseenUrls(hn)).toEqual([A])
+		const { markRead } = await import('../src/read')
+		markRead(A)
+		const github = await columnWith([item(A)], 'github')
+		github.setVisible(true)
+		observer().intersect(A)
+		expect(urls(github, '.item.is-read')).toEqual([A])
+		expect(unseenUrls(github)).toEqual([])
+		expect(flashingUrls(github)).toEqual([])
 	})
 
 	it('keeps the visit bold and flashes only new arrivals on refresh', async () => {
