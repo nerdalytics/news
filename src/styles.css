@@ -732,7 +732,6 @@ button {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--src-min)), 1fr));
 	gap: var(--gutter) var(--gutter);
-	padding-inline: var(--gutter);
 	margin-bottom: calc(-1 * var(--tail-h, 0px));
 	list-style: none;
 }
@@ -747,7 +746,7 @@ button {
 	z-index: 2;
 	pointer-events: none;
 	background: var(--bg);
-	padding-inline: calc(var(--gutter) - var(--preview-pad));
+	margin-inline: calc(-1 * var(--preview-pad));
 	padding-bottom: var(--preview-pad);
 }
 
@@ -786,7 +785,7 @@ button {
 	position: relative;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto auto;
-	column-gap: 14px;
+	column-gap: var(--gap-s);
 	align-items: center;
 	min-height: 5rem;
 	background: var(--bg);
@@ -813,7 +812,7 @@ button {
 	display: grid;
 	grid-column: 1;
 	grid-template-columns: auto auto minmax(0, 1fr) auto;
-	column-gap: 14px;
+	column-gap: var(--gap-s);
 	align-items: center;
 	padding: var(--src-pad) 0;
 	cursor: pointer;
@@ -857,7 +856,7 @@ button {
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	padding: 0 var(--gutter) 12px;
+	padding: 0 0 12px;
 }
 
 .temp-label {
@@ -872,7 +871,7 @@ button {
 .bulk-bar {
 	display: flex;
 	gap: 12px;
-	padding: 0 var(--gutter) 12px;
+	padding: 0 0 12px;
 }
 
 .check {
