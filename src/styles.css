@@ -257,11 +257,12 @@ button {
 }
 
 .tabs {
+	--tab-gap: 6px;
 	position: relative;
 	display: flex;
 	flex: 1;
 	align-items: center;
-	gap: 6px;
+	gap: var(--tab-gap);
 	min-width: 0;
 	height: 100%;
 	padding: 0 12px;
@@ -327,9 +328,22 @@ button {
 }
 
 .tabs.is-multi .tab.is-visible::after {
-	width: 24px;
+	left: calc(var(--tab-gap) / -2);
+	right: calc(var(--tab-gap) / -2);
+	width: auto;
 	height: 3px;
-	border-radius: 2px;
+	border-radius: 0;
+	translate: 0;
+}
+
+.tabs.is-multi .tab.is-visible:not(.tab.is-visible ~ .tab.is-visible)::after {
+	left: 50%;
+	border-radius: 2px 0 0 2px;
+}
+
+.tabs.is-multi .tab.is-visible:not(:has(~ .tab.is-visible))::after {
+	right: 50%;
+	border-radius: 0 2px 2px 0;
 }
 
 .deck {
