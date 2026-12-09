@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import * as devto from '../src/sources/devto'
+import * as ghadvisories from '../src/sources/ghadvisories'
 import * as github from '../src/sources/github'
 import * as hackernews from '../src/sources/hackernews'
+import * as hibp from '../src/sources/hibp'
 import * as hosted from '../src/sources/hosted'
 import * as huggingface from '../src/sources/huggingface'
 import * as launchllama from '../src/sources/launchllama'
+import * as lemmy from '../src/sources/lemmy'
 import * as mastodon from '../src/sources/mastodon'
 import * as nicklaunches from '../src/sources/nicklaunches'
 import * as stackoverflow from '../src/sources/stackoverflow'
@@ -65,6 +68,103 @@ describe('Hacker News / Show HN', () => {
 		expect(url.origin + url.pathname).toBe('https://hn.algolia.com/api/v1/search')
 		expect(url.searchParams.get('tags')).toBe('(story,poll),(story_7,story_8)')
 		expect(url.searchParams.get('hitsPerPage')).toBe('2')
+	})
+
+	it('reads the front page straight from the search API', () => {
+		const url = new URL(hackernews.frontPageUrl())
+		expect(url.origin + url.pathname).toBe('https://hn.algolia.com/api/v1/search')
+		expect(url.searchParams.get('tags')).toBe('front_page')
+		expect(url.searchParams.get('hitsPerPage')).toBe('30')
+	})
+
+	it('maps front page hits in API order and links text posts to the discussion', () => {
+		const items = hackernews.parseFrontPage({ hits })
+		expect(items.map((item) => item.id)).toEqual(['102', '101', '104'])
+		expect(items[1]?.url).toBe('https://news.ycombinator.com/item?id=101')
+		expect(items[2]?.url).toBe('https://news.ycombinator.com/item?id=104')
+	})
+})
+
+describe('Lemmy', () => {
+	const post = (id: number, extra: Record<string, unknown> = {}) => ({
+		counts: { comments: id, score: id * 10 },
+		post: {
+			id,
+			name: `Post ${id}`,
+			published: '2026-11-15T21:06:01.120744Z',
+			url: `https://example.com/${id}`,
+			...extra,
+		},
+	})
+
+	it('filters pinned, removed, deleted and NSFW posts', () => {
+		const items = lemmy.parse({
+			posts: [
+				post(1, { featured_community: true }),
+				post(2, { nsfw: true }),
+				post(3, { removed: true }),
+				post(4, { deleted: true }),
+				post(5),
+			],
+		})
+		expect(items.map((item) => item.id)).toEqual(['5'])
+	})
+
+	it('keeps only the first of several cross-posts of one link', () => {
+		const items = lemmy.parse({
+			posts: [post(1), post(2, { url: 'https://example.com/1' }), post(3)],
+		})
+		expect(items.map((item) => item.id)).toEqual(['1', '3'])
+	})
+
+	it('links comments to the post on the instance, also for posts without a link', () => {
+		const [item] = lemmy.parse({ posts: [post(7, { url: null })] })
+		expect(item?.url).toBe('https://lemmy.world/post/7')
+		expect(item?.comments?.url).toBe('https://lemmy.world/post/7')
+		expect(item?.comments?.count).toBe(7)
+	})
+})
+
+describe('GitHub Advisories', () => {
+	it('maps advisories with severity as the tag', () => {
+		const [item] = ghadvisories.parse([
+			{
+				ghsa_id: 'GHSA-1',
+				summary: 'A flaw',
+				html_url: 'https://github.com/advisories/GHSA-1',
+				published_at: '2026-11-20T00:00:00Z',
+				severity: 'high',
+			},
+		])
+		expect(item).toEqual({
+			id: 'GHSA-1',
+			title: 'A flaw',
+			url: 'https://github.com/advisories/GHSA-1',
+			time: Date.parse('2026-11-20T00:00:00Z'),
+			tag: 'high',
+		})
+	})
+
+	it('skips advisories without a usable link', () => {
+		expect(
+			ghadvisories.parse([{ ghsa_id: 'GHSA-2', summary: 'Bad', html_url: 'javascript:alert(1)' }])
+		).toEqual([])
+	})
+})
+
+describe('Have I Been Pwned', () => {
+	it('sorts breaches newest first and links the pwned websites page', () => {
+		const items = hibp.parse([
+			{ Name: 'Old', Title: 'Old Site', AddedDate: '2026-11-01T00:00:00Z' },
+			{ Name: 'New', Title: 'New Site', AddedDate: '2026-11-20T00:00:00Z' },
+		])
+		expect(items.map((item) => item.id)).toEqual(['New', 'Old'])
+		expect(items[0]).toEqual({
+			id: 'New',
+			title: 'New Site breach',
+			url: 'https://haveibeenpwned.com/PwnedWebsites#New',
+			time: Date.parse('2026-11-20T00:00:00Z'),
+		})
 	})
 })
 

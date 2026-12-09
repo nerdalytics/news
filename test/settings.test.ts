@@ -204,17 +204,7 @@ describe('catalogue', () => {
 	})
 
 	it('labels each source with how it is fetched', () => {
-		const api = new Set([
-			'lobsters',
-			'producthunt',
-			'ghadvisories',
-			'cisakev',
-			'hibp',
-			'hn',
-			'lemmy',
-			'piefed',
-			'discuit',
-		])
+		const api = new Set(['lobsters', 'producthunt', 'cisakev', 'piefed', 'discuit'])
 		for (const source of SOURCES) {
 			const expected = !source.hosted ? 'browser' : api.has(source.id) ? 'api' : 'rss'
 			expect(source.fetch).toBe(expected)

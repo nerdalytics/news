@@ -300,7 +300,9 @@ describe('source list and preview', () => {
 			],
 		})
 		openManageDialog()
-		expect(row('hn').querySelector('.src-tag')?.textContent).toBe('Top stories · comments · api')
+		expect(row('hn').querySelector('.src-tag')?.textContent).toBe(
+			'Top stories · comments · browser'
+		)
 		expect(row('lobsters').querySelector('.src-tag')?.textContent).toBe(
 			'Hottest stories · comments · api'
 		)

@@ -1,9 +1,11 @@
 import { safeUrl } from '../format'
+import { getJson } from '../net'
 import { SECOND } from '../time'
-import { type FeedItem, LIMIT } from './types'
+import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const SEARCH_URL = 'https://hn.algolia.com/api/v1/search'
 const FIELDS = 'title,url,points,num_comments,created_at_i'
+const FRONT_PAGE_HITS = 30
 
 interface Hit {
 	objectID: string
@@ -16,6 +18,16 @@ interface Hit {
 
 export interface SearchResponse {
 	hits: Hit[]
+}
+
+export function frontPageUrl(): string {
+	const params = new URLSearchParams({
+		attributesToHighlight: '[]',
+		attributesToRetrieve: FIELDS,
+		hitsPerPage: String(FRONT_PAGE_HITS),
+		tags: 'front_page',
+	})
+	return `${SEARCH_URL}?${params}`
 }
 
 export function searchUrl(ids: readonly number[]): string {
@@ -52,3 +64,15 @@ export function parse(ids: readonly number[], response: SearchResponse): FeedIte
 	}
 	return items.slice(0, LIMIT)
 }
+
+export function parseFrontPage(response: SearchResponse): FeedItem[] {
+	return response.hits.flatMap((hit) => toItem(hit) ?? []).slice(0, LIMIT)
+}
+
+const adapter: SourceAdapter = {
+	async fetch(ctx) {
+		return parseFrontPage(await getJson<SearchResponse>(frontPageUrl(), ctx))
+	},
+}
+
+export default adapter

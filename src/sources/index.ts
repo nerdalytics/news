@@ -1,8 +1,12 @@
 import devto from './devto'
+import ghadvisories from './ghadvisories'
 import github from './github'
+import hackernews from './hackernews'
+import hibp from './hibp'
 import { hostedAdapter } from './hosted'
 import huggingface from './huggingface'
 import launchllama from './launchllama'
+import lemmy from './lemmy'
 import mastodon from './mastodon'
 import nick from './nicklaunches'
 import showhn from './showhn'
@@ -22,8 +26,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		accent: ['#e8590c', '#ff7a45'],
 		home: 'https://news.ycombinator.com/',
 		comments: true,
-		fetch: 'api',
-		hosted: true,
+		fetch: 'browser',
 		ttl: 20,
 	},
 	{
@@ -59,8 +62,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		accent: ['#0b8a5f', '#34d399'],
 		home: 'https://lemmy.world/c/technology',
 		comments: true,
-		fetch: 'api',
-		hosted: true,
+		fetch: 'browser',
 		ttl: 20,
 	},
 	{
@@ -1000,10 +1002,8 @@ export const SOURCES: readonly SourceMeta[] = [
 		accent: ['#1f2328', '#e6edf3'],
 		home: 'https://github.com/advisories',
 		comments: false,
-		fetch: 'api',
-		hosted: true,
+		fetch: 'browser',
 		ttl: 30,
-		refreshHours: 6,
 	},
 	{
 		id: 'cisakev',
@@ -1028,10 +1028,8 @@ export const SOURCES: readonly SourceMeta[] = [
 		accent: ['#1e40af', '#60a5fa'],
 		home: 'https://haveibeenpwned.com/',
 		comments: false,
-		fetch: 'api',
-		hosted: true,
+		fetch: 'browser',
 		ttl: 60,
-		refreshHours: 12,
 	},
 	{
 		id: 'heise',
@@ -1268,9 +1266,13 @@ export function sourceById(id: string): SourceMeta | undefined {
 
 const ADAPTERS: Record<string, SourceAdapter> = {
 	devto,
+	ghadvisories,
 	github,
+	hibp,
+	hn: hackernews,
 	huggingface,
 	launchllama,
+	lemmy,
 	mastodon,
 	nick,
 	showhn,
