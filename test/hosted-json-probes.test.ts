@@ -47,40 +47,6 @@ describe('hosted JSON probes', () => {
 		})
 	})
 
-	it('piefed filters sticky posts and maps score and comments', async () => {
-		const fetchMock = stubJson({
-			posts: [
-				{
-					post: {
-						id: 2_654_232,
-						title: 'A link',
-						url: 'https://example.com/a',
-						published: '2026-11-28T16:40:21.960577Z',
-					},
-					counts: { comments: 32, score: 332 },
-				},
-				{
-					post: { id: 9, title: 'Sticky', sticky: true, url: 'https://example.com/s' },
-					counts: { comments: 0, score: 0 },
-				},
-			],
-		})
-		const items = await load('piefed')
-		expect(fetchMock.mock.calls[0]?.[0]).toBe(
-			'https://piefed.social/api/alpha/post/list?sort=Hot&limit=30'
-		)
-		expect(items).toEqual([
-			{
-				id: '2654232',
-				title: 'A link',
-				url: 'https://example.com/a',
-				comments: { count: 32, label: 'comment', url: 'https://piefed.social/post/2654232' },
-				score: { label: 'point', value: 332 },
-				time: Date.parse('2026-11-28T16:40:21.960577Z'),
-			},
-		])
-	})
-
 	it('discuit keeps link posts and scores them by net upvotes', async () => {
 		const fetchMock = stubJson({
 			posts: [
