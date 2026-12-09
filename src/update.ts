@@ -26,18 +26,18 @@ function alreadyTried(build: string): boolean {
 	}
 }
 
-async function check(): Promise<void> {
+async function check(reload: () => void): Promise<void> {
 	if (document.visibilityState !== 'visible') return
 	if (performance.now() - lastCheck < CHECK_INTERVAL_MS && lastCheck > 0) return
 	lastCheck = performance.now()
 	const build = await latestBuild()
 	if (!build || build === __BUILD_ID__ || alreadyTried(build)) return
-	location.reload()
+	reload()
 }
 
-export function watchForUpdates(): void {
-	document.addEventListener('visibilitychange', () => void check())
+export function watchForUpdates(reload: () => void = () => location.reload()): void {
+	document.addEventListener('visibilitychange', () => void check(reload))
 	addEventListener('pageshow', (event) => {
-		if (event.persisted) void check()
+		if (event.persisted) void check(reload)
 	})
 }

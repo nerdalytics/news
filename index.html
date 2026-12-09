@@ -44,21 +44,34 @@
 				place-items: center;
 				background: light-dark(#ffffff, #131416);
 			}
+			.splash-logo {
+				color: light-dark(#111214, #f1f1f3);
+				font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+				font-size: 2.125rem;
+				font-weight: 800;
+				letter-spacing: -0.025em;
+			}
 			#splash.is-done {
+				animation: none;
 				opacity: 0;
 				visibility: hidden;
 			}
-			/* Motion is opt-in, matching the stylesheet. Without it the splash shows and hides instantly. */
 			@media (prefers-reduced-motion: no-preference) {
 				#splash {
-					transition:
-						opacity 0.18s ease,
-						visibility 0.18s;
-				}
-				/* The mark fades in after 150 ms, so a fast load never shows it. */
-				#splash svg {
 					opacity: 0;
-					animation: splash-in 0.2s 0.15s ease forwards;
+					animation: splash-in 33ms ease forwards;
+					transition:
+						opacity 33ms ease,
+						visibility 33ms;
+				}
+				.splash-logo {
+					opacity: 0;
+					animation: splash-in 33ms ease 33ms forwards;
+					transition: opacity 33ms ease;
+				}
+				#splash.is-logo-done .splash-logo {
+					animation: none;
+					opacity: 0;
 				}
 			}
 			@keyframes splash-in {
@@ -71,10 +84,7 @@
 	</head>
 	<body>
 		<div id="splash" aria-hidden="true">
-			<svg viewBox="0 0 64 64" width="56" height="56">
-				<rect width="64" height="64" rx="15" fill="#f0652f" />
-				<path d="M18 22h28M18 32h20M18 42h12" stroke="#fff" stroke-width="6" stroke-linecap="round" />
-			</svg>
+			<span class="splash-logo">TheNews</span>
 		</div>
 		<header class="bar">
 			<nav id="tabs" class="tabs" aria-label="Sources"></nav>
