@@ -18,7 +18,7 @@ import { watchForUpdates } from './update'
 
 const SPLASH_LIMIT_MS = 3000
 
-const THEME_COLOR = { dark: '#0f1012', light: '#ffffff' }
+const THEME_COLOR = { dark: '#131416', light: '#ffffff' }
 
 function required<T extends Element>(selector: string): T {
 	const node = document.querySelector<T>(selector)
