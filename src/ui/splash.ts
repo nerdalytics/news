@@ -1,6 +1,6 @@
-import { TICK_MS } from './motion'
-
-const MIN_LOGO_MS = 300
+const SPLASH_MS = 400
+const LOGO_LEAD_MS = 20
+const SPLASH_LEAD_MS = 10
 
 const started = performance.now()
 let finishing = false
@@ -10,11 +10,10 @@ export function hideSplash(): void {
 	finishing = true
 	const splash = document.getElementById('splash')
 	if (!splash) return
-	const wait = Math.max(0, MIN_LOGO_MS - (performance.now() - started))
-	setTimeout(() => {
-		splash.classList.add('is-logo-done')
-		setTimeout(() => splash.classList.add('is-done'), TICK_MS)
-	}, wait)
+	const now = performance.now() - started
+	const dismiss = Math.max(SPLASH_MS, now)
+	setTimeout(() => splash.classList.add('is-logo-done'), Math.max(0, dismiss - LOGO_LEAD_MS - now))
+	setTimeout(() => splash.classList.add('is-done'), Math.max(0, dismiss - SPLASH_LEAD_MS - now))
 }
 
 export function coverUpdate(): void {

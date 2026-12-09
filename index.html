@@ -45,9 +45,9 @@
 				background: light-dark(#ffffff, #131416);
 			}
 			.splash-logo {
-				color: light-dark(#111214, #f1f1f3);
+				color: light-dark(#f0652f, #f1f1f3);
 				font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-				font-size: 2.125rem;
+				font-size: 2.5rem;
 				font-weight: 800;
 				letter-spacing: -0.025em;
 			}
@@ -59,15 +59,15 @@
 			@media (prefers-reduced-motion: no-preference) {
 				#splash {
 					opacity: 0;
-					animation: splash-in 33ms ease forwards;
+					animation: splash-in 10ms ease 10ms forwards;
 					transition:
-						opacity 33ms ease,
-						visibility 33ms;
+						opacity 10ms ease,
+						visibility 10ms;
 				}
 				.splash-logo {
 					opacity: 0;
-					animation: splash-in 33ms ease 33ms forwards;
-					transition: opacity 33ms ease;
+					animation: splash-in 20ms ease 20ms forwards;
+					transition: opacity 20ms ease;
 				}
 				#splash.is-logo-done .splash-logo {
 					animation: none;
