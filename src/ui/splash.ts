@@ -1,5 +1,5 @@
 const SPLASH_MS = 400
-const LOGO_LEAD_MS = 20
+const LOGO_LEAD_MS = 30
 const SPLASH_LEAD_MS = 10
 
 const started = performance.now()
