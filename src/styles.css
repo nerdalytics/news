@@ -257,7 +257,7 @@ button {
 }
 
 .tabs {
-	--tab-gap: 6px;
+	--tab-gap: var(--gap-s);
 	position: relative;
 	display: flex;
 	flex: 1;
