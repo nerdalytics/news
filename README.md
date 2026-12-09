@@ -17,34 +17,132 @@ time in the settings.
 
 ## Sources
 
+### Tech and startups
+
 | Source | What it shows | Discussion |
 | --- | --- | --- |
 | Hacker News | Top stories | comments |
 | GitHub | Most starred new repos this week | none |
 | DEV | Top posts today | comments |
 | Lemmy | Technology on lemmy.world | comments |
+| Discuit * | Newest links across communities | comments |
 | The Next Web | Latest stories | none |
 | Mastodon | Trending links on mastodon.social | none |
 | Stack Overflow | Hot questions this week | answers |
 | Hugging Face | Trending models | none |
 | Wikipedia | Most read articles yesterday | none |
 | Show HN | Projects shared on Hacker News | comments |
+| Lobsters * | Hottest stories | comments |
+| Slashdot * | News for nerds, stuff that matters | none |
+| TechCrunch * | Latest startup and tech news | none |
+| The Verge * | Latest tech and culture news | none |
+| WIRED * | Latest technology and culture stories | none |
+| Netflix Tech Blog * | Latest engineering posts | none |
+| Golem * | German IT news | none |
+
+### Product launches
+
+| Source | What it shows | Discussion |
+| --- | --- | --- |
 | Uneed | Today's launch ranking | none |
 | Nick Launches | This week's launches by upvotes | comments |
 | Launch Llama | Top products this week | none |
-| Lobsters | Hottest stories | comments |
-| BetaList | Newest startups | none |
-| DevHunt | This week's launches, from rank 41 | none |
-| Smol Launch | This week's ranking | comments |
-| Product Hunt | Today's top products | comments |
+| Product Hunt * | Today's top products | comments |
+| BetaList * | Newest startups | none |
+| DevHunt * | This week's launches from rank 41 | none |
+| Smol Launch * | This week's ranking | comments |
+
+### Security
+
+| Source | What it shows | Discussion |
+| --- | --- | --- |
+| The Hacker News * | Latest security news | none |
+| BleepingComputer * | Security news and ransomware reports | none |
+| Krebs on Security * | Investigative security journalism | none |
+| SecurityWeek * | Cybersecurity news and analysis | none |
+| Dark Reading * | Security news and analysis | none |
+| Schneier on Security * | Security commentary and essays | none |
+| Troy Hunt * | Breaches and security commentary | none |
+| Graham Cluley * | Security news and comment | none |
+| SANS ISC * | Daily internet storm center diaries | none |
+| PortSwigger Research * | Web security research | none |
+| CISA Advisories * | US government security advisories | none |
+| Cisco Talos * | Threat intelligence and research | none |
+| Project Zero * | Google vulnerability research | none |
+| Microsoft Security * | Microsoft security guidance | none |
+| Cloudflare * | Cloudflare security and engineering | none |
+| Trail of Bits * | Security research and audits | none |
+| GitHub Security * | GitHub security news | none |
+| Unit 42 * | Palo Alto threat research | none |
+| SentinelLabs * | SentinelOne threat research | none |
+| Huntress * | Threat analysis and tradecraft | none |
+| AWS Security * | AWS security blog | none |
+| Detectify * | Web security research | none |
+| Hack The Box * | Offensive security writeups | none |
+| Socket * | Supply-chain security research | none |
+| Aikido * | AppSec and supply-chain security | none |
+| Snyk * | Developer security research | none |
+| Endor Labs * | Supply-chain security research | none |
+| Chainguard * | Software supply-chain security | none |
+| StepSecurity * | CI/CD and supply-chain security | none |
+| GitGuardian * | Secrets detection research | none |
+| Sonatype * | Software supply-chain research | none |
+| Mend * | Open-source security research | none |
+| Wiz * | Cloud security research | none |
+| Sysdig * | Cloud and container security | none |
+| Upwind * | Runtime cloud security | none |
+| Censys * | Internet intelligence research | none |
+| VulnCheck * | Vulnerability intelligence | none |
+| GreyNoise * | Internet threat intelligence | none |
+| Binarly * | Firmware and supply-chain research | none |
+| Bishop Fox * | Offensive security research | none |
+| Doyensec * | Application security research | none |
+| RustSec * | Rust crate security advisories | none |
+| heise Security * | German security news | none |
+| GitHub Advisories | Global security advisories | none |
+| CISA KEV * | Known exploited vulnerabilities | none |
+| Have I Been Pwned | Latest data breaches | none |
+
+### Design and art
+
+| Source | What it shows | Discussion |
+| --- | --- | --- |
+| Creative Boom * | Latest creative industry news | none |
+| CSS-Tricks * | Latest web design and CSS articles | none |
+| Awwwards * | Sites of the day | none |
+| Sidebar * | Daily design links | none |
+| Site Inspire * | Newly featured websites | none |
+| Colossal * | Latest art and design posts | none |
+| Booooooom * | Latest art and design posts | none |
+| Land-book * | Newly featured websites | none |
+| Behance * | Featured design projects | none |
+
+### IEEE Spectrum
+
+| Source | What it shows | Discussion |
+| --- | --- | --- |
+| IEEE Spectrum * | Latest technology news from IEEE | none |
+| IEEE Spectrum AI * | Artificial intelligence | none |
+| IEEE Spectrum Robotics * | Robotics | none |
+| IEEE Spectrum Energy * | Energy | none |
+| IEEE Spectrum Health * | Biomedical tech | none |
+| IEEE Spectrum Computing * | Computing | none |
+| IEEE Spectrum Semiconductors * | Semiconductors | none |
+| IEEE Spectrum Consumer Electronics * | Consumer electronics | none |
+| IEEE Spectrum Telecommunications * | Telecommunications | none |
+| IEEE Spectrum Aerospace * | Aerospace | none |
+| IEEE Spectrum Transportation * | Transportation | none |
+| IEEE Spectrum Climate Tech * | Climate tech | none |
+| IEEE Spectrum History of Technology * | Tech history | none |
+| IEEE Spectrum Careers * | Careers | none |
+| IEEE Spectrum DIY * | DIY projects | none |
 
 Good to know:
 
-- The lists of Lobsters, BetaList, DevHunt and Smol Launch update only every
-  few hours, so they can lag behind the source's own site. If one of them
-  stops updating for three days it disappears from your list until it
-  recovers. TheNews remembers your choice.
-- TheNews does not show Hacker News job posts.
+- Sources marked * are collected a few times a day instead of live, so they
+  can lag behind the source's own site. If one of them stops updating for
+  three days it disappears from your list until it recovers. TheNews
+  remembers your choice.
 - If a source cannot load, it shows a message and a **Try again** button.
 
 ## Reading
@@ -102,6 +200,10 @@ The settings button in the tab bar lets you:
 - Choose whether the theme follows the system or stays fixed on light or
   dark.
 - Choose whether links open in a new tab.
+- Choose how many lines of description each entry shows, or turn
+  descriptions off.
+- Show or hide the status row that tells you when a source was last
+  updated.
 - Assign the swipe actions and bring back hidden entries.
 
 **Start fresh** deletes everything TheNews stored in this browser and
@@ -110,9 +212,9 @@ deletes anything.
 
 ## Your data
 
-TheNews keeps everything in your browser: your sources and their order, the
-theme, the swipe actions, favorite and blocked sites, and the entries you
-have opened or hidden. It does not send your choices anywhere.
+TheNews keeps everything in your browser: your sources and their order,
+your settings, favorite and blocked sites, and the entries you have opened
+or hidden. It does not send your choices anywhere.
 
 Safari forgets a site's stored choices after about a week without a visit,
 so TheNews may ask you to pick your sources again. Adding it to the home
