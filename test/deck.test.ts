@@ -294,6 +294,22 @@ describe('sync, tabs and hash', () => {
 		expect(currentTabId(tabsEl)).toBe('github')
 	})
 
+	it('focuses the next column when the current source is disabled', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')?.click()
+		deck.sync(['hn', 'devto'])
+		expect(currentTabId(tabsEl)).toBe('devto')
+	})
+
+	it('wraps to the first column when the disabled source was last', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
+		deck.sync(['hn', 'github'])
+		expect(currentTabId(tabsEl)).toBe('hn')
+	})
+
 	it('propagates setNewTab to every column', () => {
 		const { deck, deckEl } = makeDeck()
 		deck.sync(['hn', 'github'])

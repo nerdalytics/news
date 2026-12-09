@@ -66,13 +66,17 @@ export class Deck {
 	}
 
 	sync(ids: readonly string[]): void {
+		const previous = this.order
+		const lost = this.current && !ids.includes(this.current) ? this.current : undefined
 		this.order = ids.filter((id) => sourceById(id))
 		this.removeStale()
 		for (const [index, id] of this.order.entries()) this.place(id, index)
 		this.renderEmptyState()
 		this.renderTabs()
 		if (!this.current || !this.columns.has(this.current)) {
-			this.current = this.order[0]
+			const at = lost ? previous.indexOf(lost) : -1
+			const next = previous.slice(at + 1).find((id) => this.columns.has(id))
+			this.current = next ?? this.order[0]
 			scrollTo({ behavior: 'instant', top: 0 })
 		}
 		this.size = this.measure()
