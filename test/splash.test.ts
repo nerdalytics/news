@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const SPLASH_MS = 400
-const LOGO_LEAD_MS = 30
-const SPLASH_LEAD_MS = 10
+const SPLASH_MS = 822
+const LOGO_LEAD_MS = 31
+const SPLASH_LEAD_MS = 11
 
 let splash: HTMLElement
 
