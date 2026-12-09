@@ -45,6 +45,7 @@
 	--dim-separator: 0.6;
 	--dim-pulse: 0.5;
 	--fast: 0s;
+	--tick: 0s;
 	--micro: 0s;
 	--sheet-move: 0s;
 	--bar-move: 0s;
@@ -234,9 +235,8 @@ button {
 	background: var(--surface);
 	box-shadow: 0 2px 10px rgb(0 0 0 / 0.2);
 	translate: -50% calc(var(--pull, 0px) - 100% - var(--safe-top) - 12px);
-	rotate: calc(var(--pull, 0px) * 4deg);
 	transition:
-		translate var(--fast) ease,
+		translate var(--tick) ease,
 		color var(--fast),
 		scale var(--fast),
 		background-color var(--micro);
@@ -1322,12 +1322,6 @@ body[data-status="off"] .meta {
 	}
 }
 
-@keyframes spin {
-	to {
-		rotate: 360deg;
-	}
-}
-
 @keyframes pulse {
 	to {
 		opacity: var(--dim-pulse);
@@ -1425,6 +1419,7 @@ body[data-status="off"] .meta {
 @media (prefers-reduced-motion: no-preference) {
 	:root {
 		--fast: 0.15s;
+		--tick: 33ms;
 		--micro: calc(var(--fast) * 2);
 		--sheet-move: 0.22s;
 		--bar-move: 0.4s;
@@ -1453,10 +1448,6 @@ body[data-status="off"] .meta {
 	.select,
 	.src {
 		transition: background-color var(--micro);
-	}
-
-	.pull.is-refreshing {
-		animation: spin 0.8s linear infinite;
 	}
 
 	.skeleton {
