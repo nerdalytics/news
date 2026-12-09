@@ -29,6 +29,7 @@
 	--preview-ring: 2px;
 	--preview-pad: 6px;
 	--gap-s: 8px;
+	--gap-xs: calc(var(--gap-s) / 2);
 	--meta-tap-x: 6px;
 	--meta-tap-y: 10px;
 	--preview-gap: var(--gap-s);
@@ -62,7 +63,7 @@
 	--on-accent: light-dark(#ffffff, #131416);
 	--danger: light-dark(#b42318, #ff8a7a);
 	--bone: light-dark(#e4e4e9, #2b2e35);
-	--bar-height: 60px;
+	--bar-height: 72px;
 	--gutter: 20px;
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -265,7 +266,7 @@ button {
 	gap: var(--tab-gap);
 	min-width: 0;
 	height: 100%;
-	padding: 0 12px;
+	padding: 0 4px;
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
 	scrollbar-width: none;
@@ -277,7 +278,7 @@ button {
 	flex: none;
 	align-items: center;
 	gap: var(--gap-s);
-	padding: 6px 4px 10px;
+	padding: 6px 2px 10px;
 }
 
 .tab:first-child {
@@ -292,8 +293,8 @@ button {
 	display: grid;
 	place-items: center;
 	flex: none;
-	width: 42px;
-	height: 42px;
+	width: 52px;
+	height: 52px;
 	border-radius: 50%;
 	color: var(--badge-fg);
 	background: var(--badge-bg);
@@ -397,19 +398,24 @@ button {
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: 12px;
-	padding: calc(var(--safe-top) + 28px) 0 12px;
+	padding: calc(var(--safe-top) + 16px) 0 var(--gap-xs);
 }
 
 .col-title {
 	color: var(--brand);
-	font-size: 2.125rem;
+	font-size: 1.75rem;
 	font-weight: 800;
 	letter-spacing: -0.025em;
 	line-height: 1.1;
 }
 
+.col-title a {
+	color: inherit;
+	text-decoration: none;
+}
+
 .col-tagline {
-	margin-top: 4px;
+	margin-top: var(--gap-xs);
 	color: var(--muted);
 	font-size: 0.875rem;
 }
@@ -530,7 +536,7 @@ button {
 
 .desc {
 	display: -webkit-box;
-	margin-top: 6px;
+	margin-top: var(--gap-xs);
 	overflow: hidden;
 	color: var(--muted);
 	font-size: 0.9375rem;
@@ -546,8 +552,8 @@ button {
 	flex-wrap: wrap;
 	align-items: center;
 	column-gap: var(--gap-s);
-	row-gap: var(--gap-s);
-	margin-top: var(--meta-tap-y);
+	row-gap: var(--gap-xs);
+	margin-top: var(--gap-xs);
 	color: var(--muted);
 	font-size: 0.875rem;
 	white-space: nowrap;
@@ -618,18 +624,13 @@ button {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--gap-s);
-	padding: 0 0 12px;
+	padding: 0 0 var(--gap-xs);
 	color: var(--muted);
 	font-size: 0.8125rem;
 }
 
 .col-foot:empty {
 	display: none;
-}
-
-.col-foot a {
-	text-decoration: underline;
-	text-underline-offset: 3px;
 }
 
 .foot-problem {
@@ -1307,6 +1308,8 @@ body[data-status="off"] .meta {
 		text-underline-offset: 3px;
 	}
 
+	.col-title a:hover,
+	.col-title a:focus-visible,
 	.comments:hover,
 	.comments:focus-visible,
 	.site:hover,

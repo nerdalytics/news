@@ -192,8 +192,13 @@ export class Column {
 	private renderHead(): HTMLElement {
 		const head = el('header', 'col-head')
 		const titles = el('div')
-		const title = el('h2', 'col-title', this.source.name)
+		const title = el('h2', 'col-title')
 		title.id = `title-${this.source.id}`
+		const link = el('a', undefined, this.source.name)
+		link.href = this.source.home
+		link.rel = 'noopener'
+		if (getSettings().newTab) link.target = '_blank'
+		title.append(link)
 		titles.append(title, el('p', 'col-tagline', this.source.tagline))
 		const settings = el('button', 'icon-btn col-settings')
 		settings.type = 'button'
@@ -302,10 +307,7 @@ export class Column {
 				? (generatedAt(this.source.id) ?? this.shown.fetchedAt)
 				: this.shown.fetchedAt
 		)
-		const home = el('a', undefined, hostOf(this.source.home))
-		home.href = this.source.home
-		home.rel = 'noopener'
-		this.foot.replaceChildren(el('span', undefined, updated), el('span', 'dot', '·'), home)
+		this.foot.replaceChildren(el('span', undefined, updated))
 		if (!problem) return
 		const warning = el('p', 'foot-problem', `Could not refresh. ${problem} `)
 		warning.setAttribute('role', 'status')
