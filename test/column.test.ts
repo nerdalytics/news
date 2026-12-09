@@ -50,6 +50,46 @@ describe('siteOf', () => {
 	})
 })
 
+describe('Column status row', () => {
+	beforeEach(() => {
+		localStorage.clear()
+		globalThis.IntersectionObserver = FakeObserver as unknown as typeof IntersectionObserver
+	})
+
+	afterEach(() => {
+		vi.resetModules()
+	})
+
+	async function columnFor(sourceId: string, hostedRecord?: number) {
+		if (hostedRecord !== undefined) {
+			localStorage.setItem('thenews:hosted:v1', JSON.stringify({ [sourceId]: hostedRecord }))
+		}
+		localStorage.setItem(
+			`thenews:feed:v1:${sourceId}`,
+			JSON.stringify({ fetchedAt: Date.now(), items: [item('https://example.com/a')] })
+		)
+		const { Column } = await import('../src/ui/column')
+		const { sourceById: byId } = await import('../src/sources/index')
+		const column = new Column(
+			byId(sourceId)!,
+			() => {},
+			() => {}
+		)
+		await column.activate()
+		return column
+	}
+
+	it('shows the live fetch time for a browser source despite a stale hosted record', async () => {
+		const column = await columnFor('hn', Date.now() - 8 * 3600 * 1000)
+		expect(column.el.querySelector('.col-foot')?.textContent).toContain('Updated just now')
+	})
+
+	it('keeps showing the publish time for a hosted source', async () => {
+		const column = await columnFor('lobsters', Date.now() - 2 * 3600 * 1000)
+		expect(column.el.querySelector('.col-foot')?.textContent).toContain('Updated 2h ago')
+	})
+})
+
 describe('Column novelty', () => {
 	const A = 'https://example.com/a'
 	const B = 'https://example.com/b'

@@ -297,7 +297,11 @@ export class Column {
 			this.foot.replaceChildren()
 			return
 		}
-		const updated = updatedLabel(generatedAt(this.source.id) ?? this.shown.fetchedAt)
+		const updated = updatedLabel(
+			this.source.hosted
+				? (generatedAt(this.source.id) ?? this.shown.fetchedAt)
+				: this.shown.fetchedAt
+		)
 		const home = el('a', undefined, hostOf(this.source.home))
 		home.href = this.source.home
 		home.rel = 'noopener'
