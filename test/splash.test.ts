@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const SPLASH_MS = 822
-const LOGO_LEAD_MS = 31
+const SPLASH_MS = 844
+const LOGO_LEAD_MS = 22
 
 let splash: HTMLElement
 
@@ -19,7 +19,7 @@ afterEach(() => {
 })
 
 describe('splash', () => {
-	it('stays online 822ms even when the first source settles immediately', async () => {
+	it('stays online 844ms even when the first source settles immediately', async () => {
 		const { hideSplash } = await import('../src/ui/splash')
 		hideSplash()
 		vi.advanceTimersByTime(SPLASH_MS - LOGO_LEAD_MS - 1)
@@ -28,7 +28,7 @@ describe('splash', () => {
 		expect(splash.classList.contains('is-leaving')).toBe(true)
 	})
 
-	it('waits for the first source when it settles after the 822ms floor', async () => {
+	it('waits for the first source when it settles after the 844ms floor', async () => {
 		const { hideSplash } = await import('../src/ui/splash')
 		vi.advanceTimersByTime(SPLASH_MS + 100)
 		expect(splash.classList.contains('is-leaving')).toBe(false)

@@ -1,5 +1,5 @@
-const SPLASH_MS = 822
-const LOGO_LEAD_MS = 31
+const SPLASH_MS = 844
+const LOGO_LEAD_MS = 22
 
 const started = (window as Window & { __splashT0?: number }).__splashT0 ?? performance.now()
 let finishing = false

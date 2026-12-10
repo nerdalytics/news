@@ -67,21 +67,35 @@
 				.splash-logo {
 					opacity: 0;
 					animation: splash-in 11ms ease 11ms forwards;
-					transition: opacity 20ms ease;
 				}
 				#splash.is-leaving {
-					transition:
-						opacity 11ms ease 20ms,
-						visibility 0s linear 31ms;
+					animation: splash-out 11ms ease 11ms both;
 				}
 				#splash.is-leaving .splash-logo {
-					animation: none;
-					opacity: 0;
+					animation: logo-out 11ms ease both;
 				}
 			}
 			@keyframes splash-in {
 				to {
 					opacity: 1;
+				}
+			}
+			@keyframes logo-out {
+				from {
+					opacity: 1;
+				}
+				to {
+					opacity: 0;
+				}
+			}
+			@keyframes splash-out {
+				from {
+					opacity: 1;
+					visibility: visible;
+				}
+				to {
+					opacity: 0;
+					visibility: hidden;
 				}
 			}
 		</style>
