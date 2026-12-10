@@ -1549,11 +1549,11 @@ body[data-status="off"] .meta {
 	}
 
 	.tab:active .badge {
-		animation: badge-pop var(--micro) ease;
+		animation: badge-pop calc(var(--micro) + var(--fast)) ease;
 	}
 
-	.src:active .badge {
-		animation: badge-pop var(--micro) ease;
+	.src-main:active .badge {
+		animation: badge-pop calc(var(--micro) + var(--fast)) ease;
 	}
 
 	.src.is-highlighted {
