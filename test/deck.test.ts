@@ -420,3 +420,15 @@ describe('engagement heat', () => {
 		expect(temperature('hn', 'all')).toBeCloseTo(0.9)
 	})
 })
+
+describe('tab badge pop', () => {
+	it('pops on tap and clears when the animation ends', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github'])
+		const tab = tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')
+		tab?.click()
+		expect(tab?.classList.contains('is-tapped')).toBe(true)
+		tab?.querySelector('.badge')?.dispatchEvent(new Event('animationend', { bubbles: true }))
+		expect(tab?.classList.contains('is-tapped')).toBe(false)
+	})
+})

@@ -1548,7 +1548,7 @@ body[data-status="off"] .meta {
 		animation: check-pop var(--micro) ease;
 	}
 
-	.tab:active .badge {
+	.tab.is-tapped .badge {
 		animation: badge-pop calc(var(--micro) + var(--fast)) ease;
 	}
 
