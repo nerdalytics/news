@@ -1,3 +1,5 @@
+import type { SourceMeta } from '../sources/types'
+
 export function el<K extends keyof HTMLElementTagNameMap>(
 	tag: K,
 	className?: string,
@@ -23,6 +25,17 @@ export function icon(name: keyof typeof ICONS): HTMLSpanElement {
 	const wrapper = el('span', 'icon')
 	wrapper.innerHTML = ICONS[name]
 	return wrapper
+}
+
+export function mountBadgeIcon(badge: HTMLElement, source: SourceMeta): void {
+	if (!source.icon) return
+	const image = new Image()
+	image.onload = () => {
+		image.className = source.iconMono ? 'badge-icon badge-icon-mono' : 'badge-icon'
+		image.alt = ''
+		badge.replaceChildren(image)
+	}
+	image.src = source.icon
 }
 
 export function popBadge(node: HTMLElement): void {

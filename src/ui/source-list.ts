@@ -3,7 +3,7 @@ import { sourceById } from '../sources/index'
 import type { SourceMeta } from '../sources/types'
 import { HEAT, hasHeat, recordHeat, temperature, type Window } from '../temperature'
 import { openBlocklistDialog } from './blocklist-dialog'
-import { el, icon, popBadge } from './dom'
+import { el, icon, mountBadgeIcon, popBadge } from './dom'
 import { enableReorder } from './reorder'
 import { thermo } from './thermo'
 
@@ -36,6 +36,7 @@ function renderRow(source: SourceMeta, enabled: boolean, fraction: number): HTML
 	const badge = el('span', 'badge', source.mark)
 	badge.style.setProperty('--badge-bg', source.badge[0])
 	badge.style.setProperty('--badge-fg', source.badge[1])
+	mountBadgeIcon(badge, source)
 	const text = el('span', 'src-text')
 	text.append(el('span', 'src-name', source.name), el('span', 'src-tag', describe(source)))
 	const gauge = el('span', 'src-thermo')

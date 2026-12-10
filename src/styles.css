@@ -290,6 +290,7 @@ button {
 }
 
 .badge {
+	position: relative;
 	display: grid;
 	place-items: center;
 	flex: none;
@@ -304,6 +305,23 @@ button {
 	letter-spacing: -0.02em;
 	line-height: 1;
 	transition: transform var(--fast);
+}
+
+.badge-icon {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.badge-icon-mono {
+	inset: 25%;
+	width: 50%;
+	height: 50%;
+	object-fit: contain;
+	filter: brightness(0) invert(1);
 }
 
 .tab:active .badge {

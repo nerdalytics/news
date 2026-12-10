@@ -4,7 +4,7 @@ import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../
 import { sourceById } from '../sources/index'
 import { HEAT, recordHeat, recordRead } from '../temperature'
 import { Column } from './column'
-import { el, popBadge, prefersReducedMotion, slideView, whenIdle } from './dom'
+import { el, mountBadgeIcon, popBadge, prefersReducedMotion, slideView, whenIdle } from './dom'
 import { navDirection, SWIPE_LABELS, type SwipeAction } from './gestures'
 import { capacity, topsChanged, windowStart, windowStep } from './layout'
 import { openInBrowser } from './open'
@@ -286,6 +286,7 @@ export class Deck {
 			const badge = el('span', 'badge', source.mark)
 			badge.style.setProperty('--badge-bg', source.badge[0])
 			badge.style.setProperty('--badge-fg', source.badge[1])
+			mountBadgeIcon(badge, source)
 			tab.append(badge, el('span', 'visually-hidden', source.name))
 			this.tabs.set(id, tab)
 			return [tab]

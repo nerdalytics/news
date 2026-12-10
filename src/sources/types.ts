@@ -37,6 +37,8 @@ export interface SourceMeta {
 	tagline: string
 	mark: string
 	badge: readonly [background: string, foreground: string]
+	icon?: string
+	iconMono?: true
 	accent: readonly [light: string, dark: string]
 	home: string
 	comments: boolean

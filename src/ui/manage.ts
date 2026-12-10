@@ -19,7 +19,7 @@ import {
 	WINDOWS,
 	type Window,
 } from '../temperature'
-import { el, enableOutsideDismiss } from './dom'
+import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
 import { createSourceList, type SourceList } from './source-list'
 
@@ -239,6 +239,7 @@ function renderPreview(): void {
 			const badge = el('span', 'badge preview-badge', source.mark)
 			badge.style.setProperty('--badge-bg', source.badge[0])
 			badge.style.setProperty('--badge-fg', source.badge[1])
+			mountBadgeIcon(badge, source)
 			badge.dataset.id = source.id
 			if (source.id === activeId) badge.classList.add('is-active')
 			return badge
