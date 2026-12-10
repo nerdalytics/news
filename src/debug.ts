@@ -24,6 +24,19 @@ addEventListener('thenews:fetch', (event) => {
 	log(`${id} ${error ? `failed after ${ms} ms: ${error}` : `loaded in ${ms} ms`}`)
 })
 
+for (const type of ['pointerdown', 'pointerup', 'click', 'change']) {
+	addEventListener(
+		type,
+		(event) => {
+			const row = (event.target as Element | null)?.closest?.<HTMLElement>('.src')
+			if (!row) return
+			const check = row.querySelector<HTMLInputElement>('.check')
+			log(`${type} ${row.dataset.id} prevented=${event.defaultPrevented} checked=${check?.checked}`)
+		},
+		true
+	)
+}
+
 export interface FetchReport {
 	id: string
 	ms: number
