@@ -25,10 +25,6 @@ export function enablePullToRefresh(options: PullOptions): void {
 	let refreshing = false
 	let spin: Animation | undefined
 
-	const setActive = (active: boolean): void => {
-		document.documentElement.classList.toggle('is-pull-active', active)
-	}
-
 	const place = (value: number): void => {
 		distance = value
 		indicator.style.setProperty('--pull', `${value}px`)
@@ -61,7 +57,6 @@ export function enablePullToRefresh(options: PullOptions): void {
 		await options.onRefresh(target).catch(() => {})
 		indicator.classList.remove('is-refreshing')
 		refreshing = false
-		setActive(false)
 		place(0)
 		setTimeout(() => {
 			spin?.cancel()
@@ -82,7 +77,6 @@ export function enablePullToRefresh(options: PullOptions): void {
 			if (dy < SLOP_PX) return
 			pulling = true
 			indicator.classList.add('is-pulling')
-			setActive(true)
 		}
 		if (event.cancelable) event.preventDefault()
 		place(pullDistance(dy))
@@ -96,7 +90,6 @@ export function enablePullToRefresh(options: PullOptions): void {
 			void refresh(commit)
 			return
 		}
-		setActive(false)
 		place(0)
 		spinFrom(from, false)
 	}

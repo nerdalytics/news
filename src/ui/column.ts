@@ -226,7 +226,6 @@ export class Column {
 	}
 
 	private async fetch(priority: RequestPriority): Promise<void> {
-		this.el.dataset.state = 'loading'
 		if (!this.shown) this.body.replaceChildren(renderSkeleton())
 		try {
 			this.render(await refresh(this.source, priority))
@@ -275,7 +274,6 @@ export class Column {
 
 	private render(feed: Feed): void {
 		this.shown = feed
-		this.el.dataset.state = 'ready'
 		if (feed.items.length === 0) {
 			this.body.replaceChildren(el('p', 'notice', 'This source returned no entries.'))
 		} else {
@@ -315,7 +313,6 @@ export class Column {
 	}
 
 	private renderError(message: string): void {
-		this.el.dataset.state = 'error'
 		if (this.shown) {
 			this.renderFoot(message)
 			return
