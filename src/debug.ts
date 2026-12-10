@@ -5,7 +5,7 @@ const panel = document.createElement('pre')
 panel.className = 'debug'
 document.body.append(panel)
 
-const lines: string[] = [`TheNews debug`, navigator.userAgent]
+const lines: string[] = [`TheNews debug ${__BUILD_ID__}`, navigator.userAgent]
 
 function render(): void {
 	panel.textContent = lines.slice(-3).join('\n')
