@@ -302,11 +302,19 @@ describe('sync, tabs and hash', () => {
 		expect(currentTabId(tabsEl)).toBe('devto')
 	})
 
-	it('wraps to the first column when the disabled source was last', () => {
+	it('stays at the new last column when the disabled source was last', () => {
 		const { deck, tabsEl } = makeDeck()
 		deck.sync(['hn', 'github', 'devto'])
 		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
 		deck.sync(['hn', 'github'])
+		expect(currentTabId(tabsEl)).toBe('github')
+	})
+
+	it('skips disabled neighbors when falling back to the left', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
+		deck.sync(['hn'])
 		expect(currentTabId(tabsEl)).toBe('hn')
 	})
 

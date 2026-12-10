@@ -75,7 +75,9 @@ export class Deck {
 		this.renderTabs()
 		if (!this.current || !this.columns.has(this.current)) {
 			const at = lost ? previous.indexOf(lost) : -1
-			const next = previous.slice(at + 1).find((id) => this.columns.has(id))
+			const next =
+				previous.slice(at + 1).find((id) => this.columns.has(id)) ??
+				previous.slice(0, Math.max(at, 0)).findLast((id) => this.columns.has(id))
 			this.current = next ?? this.order[0]
 			scrollTo({ behavior: 'instant', top: 0 })
 		}
