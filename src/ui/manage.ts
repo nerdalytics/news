@@ -176,7 +176,6 @@ function listedSources(): SourceSetting[] {
 }
 
 const CONFIRM_WINDOW_MS = 5000
-const MS_PER_S = 1000
 const RESET_LABEL = 'Start fresh'
 const CONFIRM_LABEL = 'Tap again to delete everything'
 
@@ -409,19 +408,6 @@ export function openManageDialog(focusSource?: string): void {
 	dialog.showModal()
 	renderPreview()
 	updateBulkToggle()
-	if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-		const root = getComputedStyle(document.documentElement)
-		const ms = Number.parseFloat(root.getPropertyValue('--sheet-move')) * MS_PER_S
-		const rise = root.getPropertyValue('--gutter').trim()
-		if (ms > 0)
-			dialog.animate(
-				[
-					{ translate: `0 ${rise}`, opacity: 0 },
-					{ translate: '0 0', opacity: 1 },
-				],
-				{ duration: ms, easing: 'ease' }
-			)
-	}
 	if (focusSource) {
 		const row = dialog.querySelector<HTMLElement>(`.src[data-id="${focusSource}"]`)
 		row?.scrollIntoView({ block: 'center' })

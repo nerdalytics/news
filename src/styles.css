@@ -720,6 +720,20 @@ button {
 	display: flex;
 	translate: 0 0;
 	opacity: 1;
+	transition:
+		background-color var(--micro),
+		color var(--micro),
+		translate var(--sheet-move) ease,
+		opacity var(--sheet-move) ease,
+		display var(--sheet-move) allow-discrete,
+		overlay var(--sheet-move) allow-discrete;
+}
+
+@starting-style {
+	.sheet[open] {
+		translate: 0 var(--gutter);
+		opacity: 0;
+	}
 }
 
 .sheet:not([open]) {
