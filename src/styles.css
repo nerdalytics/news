@@ -36,7 +36,7 @@
 	--preview-text: 0.75rem;
 	--preview-track: 0.05em;
 	--preview-scale: 1.1;
-	--item-pad: var(--gutter);
+	--item-pad: calc(var(--gutter) - var(--gap-xs));
 	--src-pad: 12px;
 	--sheet-radius: 20px;
 	--tap: 44px;
