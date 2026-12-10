@@ -40,6 +40,8 @@
 			#splash {
 				position: fixed;
 				inset: 0;
+				height: 100vh;
+				height: 100svh;
 				z-index: 100;
 				display: grid;
 				place-items: center;
@@ -52,7 +54,7 @@
 				font-weight: 800;
 				letter-spacing: -0.025em;
 			}
-			#splash.is-done {
+			#splash.is-leaving {
 				animation: none;
 				opacity: 0;
 				visibility: hidden;
@@ -61,16 +63,18 @@
 				#splash {
 					opacity: 0;
 					animation: splash-in 11ms ease forwards;
-					transition:
-						opacity 11ms ease,
-						visibility 11ms;
 				}
 				.splash-logo {
 					opacity: 0;
 					animation: splash-in 11ms ease 11ms forwards;
 					transition: opacity 20ms ease;
 				}
-				#splash.is-logo-done .splash-logo {
+				#splash.is-leaving {
+					transition:
+						opacity 11ms ease 20ms,
+						visibility 0s linear 31ms;
+				}
+				#splash.is-leaving .splash-logo {
 					animation: none;
 					opacity: 0;
 				}
