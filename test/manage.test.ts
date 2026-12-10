@@ -70,6 +70,7 @@ beforeEach(() => {
 	}
 	HTMLDialogElement.prototype.close = function () {
 		this.removeAttribute('open')
+		this.dispatchEvent(new Event('close'))
 	}
 	setGeneratedAt('hn', Date.now())
 	updateSettings({
@@ -427,5 +428,57 @@ describe('bulk actions', () => {
 		const ids = getSettings().sources.map((source) => source.id)
 		expect([...ids].sort()).toEqual(['devto', 'github', 'hn'])
 		expect(ids).not.toEqual(['hn', 'github', 'devto'])
+	})
+})
+
+describe('close jump', () => {
+	const check = (id: string): HTMLInputElement => {
+		const input = row(id).querySelector<HTMLInputElement>('input.check')
+		if (!input) throw new Error(`check for ${id} missing`)
+		return input
+	}
+	const close = (): void => {
+		sheet().querySelector<HTMLButtonElement>('.done')?.click()
+	}
+
+	it('jumps to the last source enabled in the session', () => {
+		location.hash = '#hn'
+		openManageDialog()
+		setChecked(check('github'), true)
+		close()
+		expect(location.hash).toBe('#github')
+	})
+
+	it('jumps to the last of several enables', () => {
+		location.hash = '#hn'
+		updateSettings({
+			sources: [
+				{ id: 'hn', enabled: true },
+				{ id: 'github', enabled: false },
+				{ id: 'devto', enabled: false },
+			],
+		})
+		openManageDialog()
+		setChecked(check('github'), true)
+		setChecked(check('devto'), true)
+		close()
+		expect(location.hash).toBe('#devto')
+	})
+
+	it('keeps the view when nothing was enabled', () => {
+		location.hash = '#hn'
+		openManageDialog()
+		setChecked(check('hn'), false)
+		close()
+		expect(location.hash).toBe('#hn')
+	})
+
+	it('ignores enables undone before close', () => {
+		location.hash = '#hn'
+		openManageDialog()
+		setChecked(check('github'), true)
+		setChecked(check('github'), false)
+		close()
+		expect(location.hash).toBe('#hn')
 	})
 })

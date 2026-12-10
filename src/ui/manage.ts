@@ -3,8 +3,10 @@ import { hiddenCount, showAllHidden } from '../hidden'
 import { checkHosted } from '../hosted-check'
 import {
 	DESC_MAX,
+	enabledIds,
 	getSettings,
 	type SourceSetting,
+	subscribe,
 	type Theme,
 	updateSettings,
 	withHiddenSources,
@@ -32,6 +34,14 @@ const THEMES: ReadonlyArray<readonly [value: Theme, label: string]> = [
 let dialog: HTMLDialogElement | undefined
 let sources: SourceList | undefined
 let activeWindow: Window = 'day'
+let sessionEnabled: string[] = []
+let knownEnabled = new Set(enabledIds())
+
+subscribe((settings) => {
+	const now = enabledIds(settings)
+	if (dialog?.open) for (const id of now) if (!knownEnabled.has(id)) sessionEnabled.push(id)
+	knownEnabled = new Set(now)
+})
 
 function renderThemePicker(): HTMLElement {
 	const group = el('fieldset', 'pref')
@@ -342,6 +352,14 @@ function build(): HTMLDialogElement {
 	const done = el('button', 'link-btn done', 'Done')
 	done.type = 'button'
 	done.addEventListener('click', () => sheet.close())
+	sheet.addEventListener('close', () => {
+		const target = sessionEnabled.findLast((id) => {
+			const source = sourceById(id)
+			return source !== undefined && knownEnabled.has(id) && isAvailable(source)
+		})
+		sessionEnabled = []
+		if (target && location.hash.slice(1) !== target) location.hash = `#${target}`
+	})
 	head.append(title, done)
 
 	previewWrap = el('div', 'strip-preview')
@@ -386,6 +404,7 @@ function build(): HTMLDialogElement {
 export function openManageDialog(focusSource?: string): void {
 	dialog?.remove()
 	dialog = build()
+	sessionEnabled = []
 	sources?.render(listedSources(), activeWindow)
 	dialog.showModal()
 	renderPreview()
