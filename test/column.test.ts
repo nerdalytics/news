@@ -416,4 +416,24 @@ describe('Column entrance', () => {
 		await column.activate()
 		expect(column.el.querySelector('.list.is-new')).not.toBe(null)
 	})
+
+	it('holds the entrance until the running view transition finishes', async () => {
+		const column = await columnWithCache()
+		await column.prefetch()
+		let finish!: () => void
+		const finished = new Promise<void>((resolve) => {
+			finish = resolve
+		})
+		Object.defineProperty(document, 'activeViewTransition', {
+			configurable: true,
+			value: { finished },
+		})
+		column.setVisible(true)
+		expect(column.el.querySelector('.list.is-new')).toBe(null)
+		finish()
+		await finished
+		await Promise.resolve()
+		expect(column.el.querySelector('.list.is-new')).not.toBe(null)
+		Reflect.deleteProperty(document, 'activeViewTransition')
+	})
 })
