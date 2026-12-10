@@ -38,12 +38,6 @@ export function mountBadgeIcon(badge: HTMLElement, source: SourceMeta): void {
 	image.src = source.icon
 }
 
-export function popBadge(node: HTMLElement): void {
-	node.classList.remove('is-tapped')
-	void node.offsetWidth
-	node.classList.add('is-tapped')
-}
-
 export function prefersReducedMotion(): boolean {
 	return matchMedia('(prefers-reduced-motion: reduce)').matches
 }

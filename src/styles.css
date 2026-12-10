@@ -1548,11 +1548,11 @@ body[data-status="off"] .meta {
 		animation: check-pop var(--micro) ease;
 	}
 
-	.tab.is-tapped .badge {
+	.tab:active .badge {
 		animation: badge-pop var(--micro) ease;
 	}
 
-	.src.is-tapped .badge {
+	.src:active .badge {
 		animation: badge-pop var(--micro) ease;
 	}
 

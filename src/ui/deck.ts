@@ -4,7 +4,7 @@ import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../
 import { sourceById } from '../sources/index'
 import { HEAT, recordHeat, recordRead } from '../temperature'
 import { Column } from './column'
-import { el, mountBadgeIcon, popBadge, prefersReducedMotion, slideView, whenIdle } from './dom'
+import { el, mountBadgeIcon, prefersReducedMotion, slideView, whenIdle } from './dom'
 import { navDirection, SWIPE_LABELS, type SwipeAction } from './gestures'
 import { capacity, topsChanged, windowStart, windowStep } from './layout'
 import { openInBrowser } from './open'
@@ -284,7 +284,6 @@ export class Deck {
 			const tab = el('a', 'tab')
 			tab.href = `#${id}`
 			tab.dataset.id = id
-			tab.addEventListener('animationend', () => tab.classList.remove('is-tapped'))
 			const badge = el('span', 'badge', source.mark)
 			badge.style.setProperty('--badge-bg', source.badge[0])
 			badge.style.setProperty('--badge-fg', source.badge[1])
@@ -333,7 +332,6 @@ export class Deck {
 		const id = tab?.dataset.id
 		if (!id || event.metaKey || event.ctrlKey || event.shiftKey) return
 		event.preventDefault()
-		if (tab) popBadge(tab)
 		if (this.visible.has(id)) scrollTo({ behavior: scrollBehavior(), top: 0 })
 		else this.show(id, true)
 		this.writeHash(id)
