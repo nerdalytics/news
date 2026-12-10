@@ -6,7 +6,6 @@ import {
 	enabledIds,
 	getSettings,
 	type SourceSetting,
-	subscribe,
 	type Theme,
 	updateSettings,
 	withHiddenSources,
@@ -35,13 +34,6 @@ let dialog: HTMLDialogElement | undefined
 let sources: SourceList | undefined
 let activeWindow: Window = 'day'
 let sessionEnabled: string[] = []
-let knownEnabled = new Set(enabledIds())
-
-subscribe((settings) => {
-	const now = enabledIds(settings)
-	if (dialog?.open) for (const id of now) if (!knownEnabled.has(id)) sessionEnabled.push(id)
-	knownEnabled = new Set(now)
-})
 
 function renderThemePicker(): HTMLElement {
 	const group = el('fieldset', 'pref')
@@ -353,9 +345,10 @@ function build(): HTMLDialogElement {
 	done.type = 'button'
 	done.addEventListener('click', () => sheet.close())
 	sheet.addEventListener('close', () => {
+		const enabled = new Set(enabledIds())
 		const target = sessionEnabled.findLast((id) => {
 			const source = sourceById(id)
-			return source !== undefined && knownEnabled.has(id) && isAvailable(source)
+			return source !== undefined && enabled.has(id) && isAvailable(source)
 		})
 		sessionEnabled = []
 		if (target && location.hash.slice(1) !== target) location.hash = `#${target}`
@@ -371,6 +364,9 @@ function build(): HTMLDialogElement {
 	const body = el('div', 'sheet-body')
 	sources = createSourceList({
 		onChange: (next) => {
+			const before = new Set(enabledIds())
+			for (const setting of next)
+				if (setting.enabled && !before.has(setting.id)) sessionEnabled.push(setting.id)
 			updateSettings({ sources: withHiddenSources(next) })
 			renderPreview()
 		},

@@ -481,4 +481,19 @@ describe('close jump', () => {
 		close()
 		expect(location.hash).toBe('#hn')
 	})
+
+	it('does not jump after bulk enable all', () => {
+		location.hash = '#hn'
+		updateSettings({
+			sources: [
+				{ id: 'hn', enabled: true },
+				{ id: 'github', enabled: false },
+				{ id: 'devto', enabled: false },
+			],
+		})
+		openManageDialog()
+		sheet().querySelector<HTMLButtonElement>('.bulk-toggle')?.click()
+		close()
+		expect(location.hash).toBe('#hn')
+	})
 })
