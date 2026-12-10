@@ -1321,24 +1321,26 @@ body[data-status="off"] .meta {
 
 .debug {
 	position: fixed;
-	inset: auto 0 0;
+	inset: auto var(--gap-s) calc(var(--safe-bottom) + var(--gap-s)) auto;
 	z-index: 200;
-	max-height: 40dvh;
+	width: min(18rem, calc(100vw - 2 * var(--gap-s)));
+	max-height: calc(11px * 1.4 * 3 + 2 * var(--gap-s));
 	margin: 0;
-	padding: 8px 8px calc(var(--safe-bottom) + 8px);
-	overflow: auto;
-	pointer-events: none;
+	padding: var(--gap-s);
+	overflow: hidden;
 	color: #7dff9b;
 	background: rgb(0 0 0 / 0.88);
+	border-radius: var(--gap-s);
 	font:
 		11px / 1.4 ui-monospace,
 		SFMono-Regular,
 		Menlo,
 		monospace;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-	user-select: text;
-	-webkit-user-select: text;
+	white-space: pre;
+	touch-action: none;
+	cursor: grab;
+	user-select: none;
+	-webkit-user-select: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
