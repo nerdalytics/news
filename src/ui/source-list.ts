@@ -84,9 +84,10 @@ export function createSourceList(options: SourceListOptions): SourceList {
 
 	list.addEventListener('click', (event) => {
 		const target = event.target as Element | null
-		if (target?.closest('.handle') || target?.closest('.check')) return
+		if (target?.closest('.handle')) return
 		const check = target?.closest<HTMLElement>('.src')?.querySelector<HTMLInputElement>('.check')
 		if (!check) return
+		event.preventDefault()
 		check.checked = !check.checked
 		check.dispatchEvent(new Event('change', { bubbles: true }))
 	})

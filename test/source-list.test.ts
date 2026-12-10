@@ -71,11 +71,10 @@ describe('row tap toggle', () => {
 		expect(onChange).toHaveBeenCalledTimes(1)
 	})
 
-	it('does not double toggle when the checkbox itself is clicked', () => {
+	it('toggles once when the checkbox itself is clicked', () => {
 		const { onChange, source } = tracked()
 		const check = source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="hn"] .check')
 		check?.click()
-		check?.dispatchEvent(new Event('change', { bubbles: true }))
 		expect(check?.checked).toBe(false)
 		expect(onChange).toHaveBeenCalledTimes(1)
 	})
