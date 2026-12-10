@@ -63,27 +63,85 @@ describe('row tap toggle', () => {
 		return { onChange, source }
 	}
 
-	it('toggles once when the row body is tapped', () => {
+	function pointer(node: Element, type: string, x: number, y: number): void {
+		node.dispatchEvent(
+			new PointerEvent(type, {
+				clientX: x,
+				clientY: y,
+				pointerId: 1,
+				isPrimary: true,
+				bubbles: true,
+			})
+		)
+	}
+
+	const checked = (source: ReturnType<typeof tracked>['source']): boolean | undefined =>
+		source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="hn"] .check')?.checked
+
+	it('toggles once on a clean pointer tap', () => {
 		const { onChange, source } = tracked()
 		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')
-		row?.querySelector('.src-name')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-		expect(row?.querySelector<HTMLInputElement>('.check')?.checked).toBe(false)
+		const name = row?.querySelector('.src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointerup', 10, 10)
+		expect(checked(source)).toBe(false)
 		expect(onChange).toHaveBeenCalledTimes(1)
 	})
 
-	it('toggles once when the checkbox itself is clicked', () => {
+	it('does not toggle when the pointer moved past the slop', () => {
+		const { onChange, source } = tracked()
+		const name = source.nodes[0].querySelector('.src[data-id="hn"] .src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointermove', 40, 10)
+		pointer(name, 'pointerup', 40, 10)
+		expect(checked(source)).toBe(true)
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('toggles once when iOS cancels an unmoved tap', () => {
+		const { onChange, source } = tracked()
+		const name = source.nodes[0].querySelector('.src[data-id="hn"] .src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointercancel', 10, 10)
+		pointer(name, 'pointerup', 10, 10)
+		expect(checked(source)).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not toggle a canceled pointer that moved', () => {
+		const { onChange, source } = tracked()
+		const name = source.nodes[0].querySelector('.src[data-id="hn"] .src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointermove', 40, 10)
+		pointer(name, 'pointercancel', 40, 10)
+		expect(checked(source)).toBe(true)
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('does not double toggle when the synthesized click arrives', () => {
+		const { onChange, source } = tracked()
+		const name = source.nodes[0].querySelector('.src[data-id="hn"] .src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointerup', 10, 10)
+		name.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))
+		expect(checked(source)).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('toggles on keyboard activation', () => {
 		const { onChange, source } = tracked()
 		const check = source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="hn"] .check')
-		check?.click()
-		expect(check?.checked).toBe(false)
+		check?.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true, cancelable: true }))
+		expect(checked(source)).toBe(false)
 		expect(onChange).toHaveBeenCalledTimes(1)
 	})
 
 	it('leaves reorder handle taps alone', () => {
 		const { onChange, source } = tracked()
-		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')
-		row?.querySelectorAll('.handle')[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-		expect(row?.querySelector<HTMLInputElement>('.check')?.checked).toBe(true)
+		const handle = source.nodes[0].querySelectorAll('.handle')[1] as Element
+		pointer(handle, 'pointerdown', 10, 10)
+		pointer(handle, 'pointerup', 10, 10)
+		expect(checked(source)).toBe(true)
 		expect(onChange).not.toHaveBeenCalled()
 	})
 })

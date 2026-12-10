@@ -4,6 +4,7 @@ import type { SourceMeta } from '../sources/types'
 import { HEAT, hasHeat, recordHeat, temperature, type Window } from '../temperature'
 import { openBlocklistDialog } from './blocklist-dialog'
 import { el, icon, mountBadgeIcon } from './dom'
+import { SLOP_PX } from './gestures'
 import { enableReorder } from './reorder'
 import { thermo } from './thermo'
 
@@ -82,14 +83,45 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		live.textContent = `${name}, position ${position} of ${rows.length}`
 	}
 
+	const toggle = (check: HTMLInputElement): void => {
+		check.checked = !check.checked
+		check.dispatchEvent(new Event('change', { bubbles: true }))
+	}
+
+	let tap: { x: number; y: number; moved: boolean; canceled: boolean } | null = null
+
+	list.addEventListener('pointerdown', (event) => {
+		if (!event.isPrimary) return
+		tap = { x: event.clientX, y: event.clientY, moved: false, canceled: false }
+	})
+
+	list.addEventListener('pointermove', (event) => {
+		if (!tap || !event.isPrimary) return
+		if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > SLOP_PX) tap.moved = true
+	})
+
+	const tapToggle = (event: PointerEvent): void => {
+		const state = tap
+		tap = null
+		if (!state || state.moved || !event.isPrimary) return
+		if (list.classList.contains('is-sorting')) return
+		const target = event.target as Element | null
+		if (target?.closest('.handle')) return
+		const check = target?.closest<HTMLElement>('.src')?.querySelector<HTMLInputElement>('.check')
+		if (check) toggle(check)
+	}
+
+	list.addEventListener('pointercancel', tapToggle)
+
+	list.addEventListener('pointerup', tapToggle)
+
 	list.addEventListener('click', (event) => {
 		const target = event.target as Element | null
 		if (target?.closest('.handle')) return
 		const check = target?.closest<HTMLElement>('.src')?.querySelector<HTMLInputElement>('.check')
 		if (!check) return
 		event.preventDefault()
-		check.checked = !check.checked
-		check.dispatchEvent(new Event('change', { bubbles: true }))
+		if (event.detail === 0) toggle(check)
 	})
 
 	list.addEventListener('change', (event) => {
