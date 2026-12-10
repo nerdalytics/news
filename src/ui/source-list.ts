@@ -134,7 +134,9 @@ export function createSourceList(options: SourceListOptions): SourceList {
 				rows.push(row)
 			}
 			for (const row of existing.values()) row.remove()
-			list.append(...rows)
+			const current = rowsOf()
+			if (current.length !== rows.length || current.some((row, index) => row !== rows[index]))
+				list.append(...rows)
 		},
 	}
 }

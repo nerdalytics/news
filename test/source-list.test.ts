@@ -33,6 +33,16 @@ describe('source list reconcile', () => {
 		expect(checks.map((check) => check.checked)).toEqual([false, true])
 	})
 
+	it('does not touch the DOM when a re-render keeps the same order', () => {
+		const source = list()
+		source.render(settings)
+		const observer = new MutationObserver(() => {})
+		observer.observe(source.nodes[0], { childList: true })
+		source.render(settings)
+		expect(observer.takeRecords()).toEqual([])
+		observer.disconnect()
+	})
+
 	it('drops rows that leave the list and appends new ones', () => {
 		const source = list()
 		source.render(settings)
