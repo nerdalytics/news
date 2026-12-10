@@ -116,13 +116,25 @@ export function createSourceList(options: SourceListOptions): SourceList {
 			}
 			const temps = new Map(sources.map((setting) => [setting.id, temperature(setting.id, window)]))
 			const max = Math.max(0, ...temps.values())
-			const rows = sources.flatMap((setting) => {
+			const existing = new Map(rowsOf().map((row) => [row.dataset.id, row]))
+			const rows: HTMLElement[] = []
+			for (const setting of sources) {
 				const source = sourceById(setting.id)
-				if (!source) return []
+				if (!source) continue
 				const fraction = max > 0 ? (temps.get(setting.id) ?? 0) / max : 0
-				return [renderRow(source, setting.enabled, fraction)]
-			})
-			list.replaceChildren(...rows)
+				let row = existing.get(setting.id)
+				if (row) {
+					const check = row.querySelector<HTMLInputElement>('.check')
+					if (check) check.checked = setting.enabled
+					const gauge = row.querySelector<HTMLElement>('.src-thermo')
+					gauge?.classList.toggle('is-cold', !hasHeat(setting.id))
+					gauge?.querySelector<SVGElement>('.thermo')?.style.setProperty('--heat', String(fraction))
+					existing.delete(setting.id)
+				} else row = renderRow(source, setting.enabled, fraction)
+				rows.push(row)
+			}
+			for (const row of existing.values()) row.remove()
+			list.append(...rows)
 		},
 	}
 }
