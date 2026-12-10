@@ -165,8 +165,18 @@ export class Column {
 		this.visible = visible
 		this.fresh.clear()
 		this.paintFresh()
-		if (visible) this.observeRows()
-		else this.observer?.disconnect()
+		if (visible) {
+			this.playEntrance()
+			this.observeRows()
+		} else this.observer?.disconnect()
+	}
+
+	private playEntrance(): void {
+		const list = this.body.querySelector<HTMLElement>('.list')
+		if (!list) return
+		list.classList.remove('is-new')
+		void list.offsetWidth
+		list.classList.add('is-new')
 	}
 
 	endVisit(): void {
@@ -280,7 +290,7 @@ export class Column {
 			this.body.replaceChildren(el('p', 'notice', 'This source returned no entries.'))
 		} else {
 			const list = el('ol', 'list')
-			if (entering) list.classList.add('is-new')
+			if (entering && this.visible) list.classList.add('is-new')
 			list.append(...feed.items.map((item, index) => renderItem(item, index, this.source)))
 			this.body.replaceChildren(list)
 		}

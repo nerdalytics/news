@@ -362,3 +362,58 @@ describe('Column novelty', () => {
 		expect(unseenUrls(column)).toEqual([])
 	})
 })
+
+describe('Column entrance', () => {
+	beforeEach(() => {
+		localStorage.clear()
+		globalThis.IntersectionObserver = FakeObserver as unknown as typeof IntersectionObserver
+	})
+
+	afterEach(() => {
+		vi.resetModules()
+	})
+
+	async function columnWithCache() {
+		localStorage.setItem(
+			'thenews:feed:v1:hn',
+			JSON.stringify({ fetchedAt: Date.now(), items: [item('https://example.com/a')] })
+		)
+		const { Column } = await import('../src/ui/column')
+		const { sourceById: byId } = await import('../src/sources/index')
+		return new Column(
+			byId('hn')!,
+			() => {},
+			() => {}
+		)
+	}
+
+	it('does not play the entrance while the column is hidden', async () => {
+		const column = await columnWithCache()
+		await column.prefetch()
+		expect(column.el.querySelector('.list.is-new')).toBe(null)
+	})
+
+	it('plays the entrance when a prefetched column becomes visible', async () => {
+		const column = await columnWithCache()
+		await column.prefetch()
+		column.setVisible(true)
+		expect(column.el.querySelector('.list.is-new')).not.toBe(null)
+	})
+
+	it('replays the entrance on every later visibility gain', async () => {
+		const column = await columnWithCache()
+		await column.prefetch()
+		column.setVisible(true)
+		column.el.querySelector('.list')?.classList.remove('is-new')
+		column.setVisible(false)
+		column.setVisible(true)
+		expect(column.el.querySelector('.list.is-new')).not.toBe(null)
+	})
+
+	it('plays the entrance on a first render that happens in view', async () => {
+		const column = await columnWithCache()
+		column.setVisible(true)
+		await column.activate()
+		expect(column.el.querySelector('.list.is-new')).not.toBe(null)
+	})
+})
