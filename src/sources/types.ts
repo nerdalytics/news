@@ -31,10 +31,22 @@ export interface SourceAdapter {
 
 export type FetchType = 'browser' | 'rss' | 'api'
 
+export const GROUPS = [
+	{ id: 'aggregators', label: 'Aggregators & community' },
+	{ id: 'news', label: 'Tech news' },
+	{ id: 'design', label: 'Design & creative' },
+	{ id: 'security', label: 'Security' },
+	{ id: 'science', label: 'Science & engineering' },
+	{ id: 'blogs', label: 'Blogs & people' },
+] as const
+
+export type GroupId = (typeof GROUPS)[number]['id']
+
 export interface SourceMeta {
 	id: string
 	name: string
 	tagline: string
+	group: GroupId
 	mark: string
 	badge: readonly [background: string, foreground: string]
 	icon?: string

@@ -30,6 +30,7 @@ const source = (over: Partial<SourceMeta>): SourceMeta => ({
 	id: 'x',
 	name: 'X',
 	tagline: '',
+	group: 'news',
 	mark: 'X',
 	badge: ['#000000', '#ffffff'],
 	accent: ['#000000', '#ffffff'],

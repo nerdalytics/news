@@ -517,6 +517,14 @@ describe('source registry', () => {
 		expect(marks.filter((mark, index) => marks.indexOf(mark) !== index)).toEqual([])
 	})
 
+	it('places every source in a non-empty editorial group', async () => {
+		const { SOURCES } = await import('../src/sources/index')
+		const { GROUPS } = await import('../src/sources/types')
+		const ids = GROUPS.map((group) => group.id)
+		for (const source of SOURCES) expect(ids).toContain(source.group)
+		for (const id of ids) expect(SOURCES.some((source) => source.group === id)).toBe(true)
+	})
+
 	it('keeps hosted refreshHours in step with the publish workflow cron', async () => {
 		const { readFileSync } = await import('node:fs')
 		const { SOURCES } = await import('../src/sources/index')

@@ -23,6 +23,7 @@ function source(id: string): SourceMeta {
 		fetch: 'browser',
 		home: 'https://example.com/',
 		id,
+		group: 'news',
 		mark: id,
 		name: id,
 		tagline: '',
