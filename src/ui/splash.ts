@@ -5,6 +5,9 @@ const SPLASH_LEAD_MS = 11
 const started = (window as Window & { __splashT0?: number }).__splashT0 ?? performance.now()
 let finishing = false
 
+const box = document.getElementById('splash')
+if (box) box.style.height = `${innerHeight}px`
+
 export function hideSplash(): void {
 	if (finishing) return
 	finishing = true
