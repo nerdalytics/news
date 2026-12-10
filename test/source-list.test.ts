@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createSourceList } from '../src/ui/source-list'
 
 function list() {
@@ -52,5 +52,39 @@ describe('source list reconcile', () => {
 		])
 		const ids = [...source.nodes[0].querySelectorAll<HTMLElement>('.src')].map((r) => r.dataset.id)
 		expect(ids).toEqual(['github', 'devto'])
+	})
+})
+
+describe('row tap toggle', () => {
+	function tracked() {
+		const onChange = vi.fn()
+		const source = createSourceList({ scroller: document.createElement('div'), onChange })
+		source.render(settings)
+		return { onChange, source }
+	}
+
+	it('toggles once when the row body is tapped', () => {
+		const { onChange, source } = tracked()
+		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')
+		row?.querySelector('.src-name')?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+		expect(row?.querySelector<HTMLInputElement>('.check')?.checked).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not double toggle when the checkbox itself is clicked', () => {
+		const { onChange, source } = tracked()
+		const check = source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="hn"] .check')
+		check?.click()
+		check?.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(check?.checked).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('leaves reorder handle taps alone', () => {
+		const { onChange, source } = tracked()
+		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')
+		row?.querySelectorAll('.handle')[1]?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+		expect(row?.querySelector<HTMLInputElement>('.check')?.checked).toBe(true)
+		expect(onChange).not.toHaveBeenCalled()
 	})
 })

@@ -29,10 +29,11 @@ function renderRow(source: SourceMeta, enabled: boolean, fraction: number): HTML
 	const row = el('li', 'src')
 	row.dataset.id = source.id
 
-	const main = el('label', 'src-main')
+	const main = el('div', 'src-main')
 	const check = el('input', 'check')
 	check.type = 'checkbox'
 	check.checked = enabled
+	check.setAttribute('aria-label', source.name)
 	const badge = el('span', 'badge', source.mark)
 	badge.style.setProperty('--badge-bg', source.badge[0])
 	badge.style.setProperty('--badge-fg', source.badge[1])
@@ -80,6 +81,15 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		const name = row.querySelector('.src-name')?.textContent ?? ''
 		live.textContent = `${name}, position ${position} of ${rows.length}`
 	}
+
+	list.addEventListener('click', (event) => {
+		const target = event.target as Element | null
+		if (target?.closest('.handle') || target?.closest('.check')) return
+		const check = target?.closest<HTMLElement>('.src')?.querySelector<HTMLInputElement>('.check')
+		if (!check) return
+		check.checked = !check.checked
+		check.dispatchEvent(new Event('change', { bubbles: true }))
+	})
 
 	list.addEventListener('change', (event) => {
 		const row = (event.target as Element).closest<HTMLElement>('.src')
