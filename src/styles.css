@@ -64,6 +64,7 @@
 	--danger: light-dark(#b42318, #ff8a7a);
 	--bone: light-dark(#e4e4e9, #2b2e35);
 	--bar-height: 72px;
+	--bar-shadow: 0 -2px 10px light-dark(rgb(0 0 0 / 0.1), rgb(154 157 166 / 0.1));
 	--gutter: 20px;
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -210,12 +211,11 @@ button {
 	height: calc(var(--bar-height) + var(--safe-bottom));
 	padding: 0 8px var(--safe-bottom) 0;
 	background: var(--bg);
-	border-top: 1px solid var(--line);
+	box-shadow: var(--bar-shadow);
 	transition:
 		translate var(--bar-move) ease,
 		background-color var(--micro),
-		color var(--micro),
-		border-color var(--micro);
+		color var(--micro);
 }
 
 .bar.is-hidden {
