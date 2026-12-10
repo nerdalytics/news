@@ -482,6 +482,18 @@ describe('close jump', () => {
 		expect(location.hash).toBe('#hn')
 	})
 
+	it('closes declaratively when invoker commands exist', () => {
+		Object.defineProperty(HTMLButtonElement.prototype, 'commandForElement', {
+			configurable: true,
+			value: null,
+		})
+		openManageDialog()
+		const done = sheet().querySelector<HTMLButtonElement>('.done')
+		expect(done?.getAttribute('command')).toBe('close')
+		expect(done?.getAttribute('commandfor')).toBe('manage-sheet')
+		Reflect.deleteProperty(HTMLButtonElement.prototype, 'commandForElement')
+	})
+
 	it('does not jump after bulk enable all', () => {
 		location.hash = '#hn'
 		updateSettings({

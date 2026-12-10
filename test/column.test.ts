@@ -363,20 +363,24 @@ describe('Column novelty', () => {
 	})
 })
 
-describe('Column entrance', () => {
+describe('Column stagger index', () => {
 	beforeEach(() => {
 		localStorage.clear()
 		globalThis.IntersectionObserver = FakeObserver as unknown as typeof IntersectionObserver
 	})
 
 	afterEach(() => {
+		vi.unstubAllGlobals()
 		vi.resetModules()
 	})
 
 	async function columnWithCache() {
 		localStorage.setItem(
 			'thenews:feed:v1:hn',
-			JSON.stringify({ fetchedAt: Date.now(), items: [item('https://example.com/a')] })
+			JSON.stringify({
+				fetchedAt: Date.now(),
+				items: [item('https://example.com/a'), item('https://example.com/b')],
+			})
 		)
 		const { Column } = await import('../src/ui/column')
 		const { sourceById: byId } = await import('../src/sources/index')
@@ -387,53 +391,23 @@ describe('Column entrance', () => {
 		)
 	}
 
-	it('does not play the entrance while the column is hidden', async () => {
+	it('writes a 1-based fallback index when sibling-index() is unsupported', async () => {
+		vi.stubGlobal('CSS', { supports: () => false })
 		const column = await columnWithCache()
 		await column.prefetch()
-		expect(column.el.querySelector('.list.is-new')).toBe(null)
+		const indices = [...column.el.querySelectorAll<HTMLElement>('.item')].map((row) =>
+			row.style.getPropertyValue('--sibling-index')
+		)
+		expect(indices).toEqual(['1', '2'])
 	})
 
-	it('plays the entrance when a prefetched column becomes visible', async () => {
+	it('skips the fallback write when sibling-index() is supported', async () => {
+		vi.stubGlobal('CSS', { supports: () => true })
 		const column = await columnWithCache()
 		await column.prefetch()
-		column.setVisible(true)
-		expect(column.el.querySelector('.list.is-new')).not.toBe(null)
-	})
-
-	it('replays the entrance on every later visibility gain', async () => {
-		const column = await columnWithCache()
-		await column.prefetch()
-		column.setVisible(true)
-		column.el.querySelector('.list')?.classList.remove('is-new')
-		column.setVisible(false)
-		column.setVisible(true)
-		expect(column.el.querySelector('.list.is-new')).not.toBe(null)
-	})
-
-	it('plays the entrance on a first render that happens in view', async () => {
-		const column = await columnWithCache()
-		column.setVisible(true)
-		await column.activate()
-		expect(column.el.querySelector('.list.is-new')).not.toBe(null)
-	})
-
-	it('holds the entrance until the running view transition finishes', async () => {
-		const column = await columnWithCache()
-		await column.prefetch()
-		let finish!: () => void
-		const finished = new Promise<void>((resolve) => {
-			finish = resolve
-		})
-		Object.defineProperty(document, 'activeViewTransition', {
-			configurable: true,
-			value: { finished },
-		})
-		column.setVisible(true)
-		expect(column.el.querySelector('.list.is-new')).toBe(null)
-		finish()
-		await finished
-		await Promise.resolve()
-		expect(column.el.querySelector('.list.is-new')).not.toBe(null)
-		Reflect.deleteProperty(document, 'activeViewTransition')
+		const indices = [...column.el.querySelectorAll<HTMLElement>('.item')].map((row) =>
+			row.style.getPropertyValue('--sibling-index')
+		)
+		expect(indices).toEqual(['', ''])
 	})
 })

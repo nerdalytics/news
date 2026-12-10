@@ -1475,10 +1475,22 @@ body[data-status="off"] .meta {
 		animation: pulse 1.2s ease-in-out infinite alternate;
 	}
 
-	.list.is-new .item:not(.is-blocked, .is-read) {
+	.column:not([hidden]) .item:not(.is-blocked, .is-read) {
 		--stagger-step: calc(var(--micro) / 6);
 		animation: row-in var(--micro) ease backwards;
-		animation-delay: min(calc(var(--i) * var(--stagger-step)), var(--micro));
+		animation-delay: calc(
+			var(--sheet-move) +
+			min(calc((var(--sibling-index, 1) - 1) * var(--stagger-step)), var(--micro))
+		);
+	}
+
+	@supports (animation-delay: calc(sibling-index() * 0.1s)) {
+		.column:not([hidden]) .item:not(.is-blocked, .is-read) {
+			animation-delay: calc(
+				var(--sheet-move) +
+				min(calc((sibling-index() - 1) * var(--stagger-step)), var(--micro))
+			);
+		}
 	}
 
 	.item.is-unseen::before {

@@ -11,6 +11,7 @@ import type { FeedItem, SourceMeta } from '../sources/types'
 import { el, icon } from './dom'
 
 const SKELETON_ROWS = 8
+const SIBLING_INDEX = CSS.supports('animation-delay: calc(sibling-index() * 0.1s)')
 
 function externalLink(className: string, href: string, text: string): HTMLAnchorElement {
 	const link = el('a', className, text)
@@ -91,7 +92,7 @@ function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIEl
 	row.dataset.url = item.url
 	row.dataset.title = item.title
 	row.dataset.source = source.id
-	row.style.setProperty('--i', String(index))
+	if (!SIBLING_INDEX) row.style.setProperty('--sibling-index', String(index + 1))
 	const site = siteOf(item, source)
 	if (site) row.dataset.site = site
 	applyState(row)
@@ -165,25 +166,8 @@ export class Column {
 		this.visible = visible
 		this.fresh.clear()
 		this.paintFresh()
-		if (visible) {
-			this.playEntrance()
-			this.observeRows()
-		} else this.observer?.disconnect()
-	}
-
-	private playEntrance(): void {
-		const list = this.body.querySelector<HTMLElement>('.list')
-		if (!list) return
-		const play = (): void => {
-			list.classList.remove('is-new')
-			void list.offsetWidth
-			list.classList.add('is-new')
-		}
-		const transition = (
-			document as Document & { activeViewTransition?: { finished: Promise<void> } }
-		).activeViewTransition
-		if (transition) void transition.finished.then(play, play)
-		else play()
+		if (visible) this.observeRows()
+		else this.observer?.disconnect()
 	}
 
 	endVisit(): void {
@@ -290,7 +274,6 @@ export class Column {
 	}
 
 	private render(feed: Feed): void {
-		const entering = this.shown === undefined
 		this.shown = feed
 		this.el.dataset.state = 'ready'
 		if (feed.items.length === 0) {
@@ -299,7 +282,6 @@ export class Column {
 			const list = el('ol', 'list')
 			list.append(...feed.items.map((item, index) => renderItem(item, index, this.source)))
 			this.body.replaceChildren(list)
-			if (entering && this.visible) this.playEntrance()
 		}
 		this.paintFresh()
 		if (this.visible) this.observeRows()

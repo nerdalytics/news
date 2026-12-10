@@ -329,6 +329,7 @@ function renderBulkBar(): HTMLElement {
 
 function build(): HTMLDialogElement {
 	const sheet = el('dialog', 'sheet')
+	sheet.id = 'manage-sheet'
 	sheet.setAttribute('aria-labelledby', 'manage-title')
 	sheet.setAttribute('closedby', 'any')
 	enableOutsideDismiss(sheet)
@@ -343,7 +344,10 @@ function build(): HTMLDialogElement {
 	title.id = 'manage-title'
 	const done = el('button', 'link-btn done', 'Done')
 	done.type = 'button'
-	done.addEventListener('click', () => sheet.close())
+	if ('commandForElement' in HTMLButtonElement.prototype) {
+		done.setAttribute('commandfor', sheet.id)
+		done.setAttribute('command', 'close')
+	} else done.addEventListener('click', () => sheet.close())
 	sheet.addEventListener('close', () => {
 		const enabled = new Set(enabledIds())
 		const target = sessionEnabled.findLast((id) => {
