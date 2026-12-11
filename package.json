@@ -22,7 +22,7 @@
 		"ci": "biome check && tsc --noEmit && vitest run && vite build && npm run lint:comments && npm run adr:check"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.8",
+		"@biomejs/biome": "2.6.10",
 		"@types/node": "26.6.11",
 		"jsdom": "31.0.1",
 		"typescript": "7.0.2",
