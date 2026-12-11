@@ -295,13 +295,41 @@ function scanHtml(src, comments) {
 	}
 }
 
+const INLINE = /<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/gi
+
+function scanInline(src, comments) {
+	const regions = []
+	for (const match of src.matchAll(INLINE)) {
+		const body = match[2]
+		regions.push({ kind: match[1].toLowerCase(), body, index: match.index + match[0].indexOf(body) })
+	}
+	for (const region of regions) {
+		const found = []
+		if (region.kind === 'style') scanCss(region.body, found)
+		else scan(region.body, 0, 1, found, false)
+		const base = src.slice(0, region.index).split('\n').length - 1
+		for (const comment of found) {
+			comments.push({
+				...comment,
+				startOffset: comment.startOffset + region.index,
+				endOffset: comment.endOffset + region.index,
+				startLine: comment.startLine + base,
+				endLine: comment.endLine + base,
+			})
+		}
+	}
+}
+
 export function extract(path) {
 	const src = readFileSync(path, 'utf8')
 	const comments = []
 	const ext = extname(path)
 	if (ext === '.css') scanCss(src, comments)
-	else if (ext === '.html') scanHtml(src, comments)
-	else scan(src, 0, 1, comments, false)
+	else if (ext === '.html') {
+		scanHtml(src, comments)
+		scanInline(src, comments)
+		comments.sort((a, b) => a.startOffset - b.startOffset)
+	} else scan(src, 0, 1, comments, false)
 	return comments
 }
 
