@@ -1,6 +1,5 @@
 name: "Source: Product Hunt"
 
-# Once an hour. Needs the repository secret PRODUCTHUNT_TOKEN.
 on:
   schedule:
     - cron: "53 * * * *"

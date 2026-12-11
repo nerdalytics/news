@@ -15,12 +15,16 @@ count down over time; `npm run lint:comments` (part of `npm run ci`) fails above
 - `node scripts/comments.mjs` — per-file comment counts and total comment lines.
 - `node scripts/comments.mjs --json` — full inventory: every comment with `path`,
   `startLine`, `endLine`, `type`, and `text`. Save it before deleting anything.
-- `node scripts/strip-comments.mjs` — deletes every comment except functional
-  `biome-ignore` suppressions. Run only after the decision records are saved to ADRs.
+- `node scripts/strip-comments.mjs` — deletes every comment except the exempt ones. Run
+  only after the decision records are saved to ADRs.
 - `node scripts/lint-comments.mjs` — fails if non-exempt comments exceed `comment-budget`.
 - `node scripts/lint-comments.mjs --write-budget` — ratchet the budget to the current count.
 
-`biome-ignore` comments are functional lint suppressions and are always exempt.
+The scanner covers `src`, `scripts`, `test`, `.github` (YAML) plus `vite.config.ts` and
+`index.html`, including comments inside inline `<script>` and `<style>` blocks.
+
+Exempt comments are functional, not prose: `biome-ignore` suppressions and the release
+note next to a pinned action (`# v7.0.1`, see ADR 0015).
 
 ## Procedure
 
@@ -51,5 +55,7 @@ count down over time; `npm run lint:comments` (part of `npm run ci`) fails above
   is a decision record, not a tautology.
 - A documented browser fallback (e.g. `document.cookie` where the Cookie Store API is
   unsupported) is a decision record, not an excuse; the `biome-ignore` stays.
+- The release note next to a pinned action (`# v7.0.1`) is metadata that Dependabot keeps
+  in step with the pin. It is exempt and stays in the file (ADR 0015).
 - When unsure whether a comment is a decision record, keep it as an ADR rather than lose
   the knowledge.

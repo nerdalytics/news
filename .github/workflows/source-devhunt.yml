@@ -1,6 +1,5 @@
 name: "Source: DevHunt"
 
-# Every three hours. The ranking covers a whole week and moves slowly.
 on:
   schedule:
     - cron: "7 * * * *"

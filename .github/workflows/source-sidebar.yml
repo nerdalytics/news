@@ -1,6 +1,5 @@
 name: "Source: Sidebar"
 
-# Every three hours. The list refreshes once a day.
 on:
   schedule:
     - cron: "40 * * * *"

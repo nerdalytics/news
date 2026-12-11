@@ -1,6 +1,5 @@
 name: "Source: Land-book"
 
-# Every three hours. A curated gallery adds a few entries a day.
 on:
   schedule:
     - cron: "0 * * * *"

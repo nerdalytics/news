@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { extract, files, commentLines } from './comments.mjs'
 
-const EXEMPT = /biome-ignore/
+const EXEMPT = /biome-ignore|^# v\d+\.\d+\.\d+$/
 
 function strip(src, comments) {
 	const doomed = comments.filter((c) => !EXEMPT.test(c.text)).sort((a, b) => b.startOffset - a.startOffset)

@@ -1,6 +1,5 @@
 name: "Source: Netflix Tech Blog"
 
-# Every three hours. The blog posts a few times a month.
 on:
   schedule:
     - cron: "22 * * * *"

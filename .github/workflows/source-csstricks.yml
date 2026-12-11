@@ -1,6 +1,5 @@
 name: "Source: CSS-Tricks"
 
-# Every three hours. The blog posts a few times a week.
 on:
   schedule:
     - cron: "10 * * * *"
