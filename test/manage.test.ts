@@ -545,3 +545,36 @@ describe('close jump', () => {
 		expect(location.hash).toBe('#hn')
 	})
 })
+
+describe('sheet sections', () => {
+	function sections(): HTMLDetailsElement[] {
+		return Array.from(sheet().querySelectorAll<HTMLDetailsElement>('details.sheet-section'))
+	}
+
+	it('opens with sources expanded and settings collapsed', () => {
+		openManageDialog()
+		expect(sections().map((section) => section.querySelector('summary')?.textContent)).toEqual([
+			'Sources',
+			'Settings',
+		])
+		expect(sections()[0]?.open).toBe(true)
+		expect(sections()[1]?.open).toBe(false)
+	})
+
+	it('keeps the source list and the preferences in their own section', () => {
+		openManageDialog()
+		expect(sections()[0]?.querySelector('.src-list')).not.toBeNull()
+		expect(sections()[0]?.querySelector('.prefs')).toBeNull()
+		expect(sections()[1]?.querySelector('.prefs')).not.toBeNull()
+		expect(sections()[1]?.querySelector('.src-list')).toBeNull()
+	})
+
+	it('toggles a section from its header', () => {
+		openManageDialog()
+		const settings = sections()[1]
+		settings?.querySelector('summary')?.click()
+		expect(settings?.open).toBe(true)
+		settings?.querySelector('summary')?.click()
+		expect(settings?.open).toBe(false)
+	})
+})

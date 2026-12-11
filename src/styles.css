@@ -64,6 +64,7 @@
 	--danger: light-dark(#b42318, #ff8a7a);
 	--bone: light-dark(#e4e4e9, #2b2e35);
 	--bar-height: 72px;
+	--section-head-h: 48px;
 	--bar-shadow: 0 -2px 10px light-dark(rgb(0 0 0 / 0.1), rgb(154 157 166 / 0.1));
 	--thermo-bottom: 26px;
 	--thermo-tube: 24px;
@@ -777,6 +778,49 @@ button {
 	overscroll-behavior: contain;
 }
 
+.sheet-section {
+	display: block;
+}
+
+.section-head {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-s);
+	height: var(--section-head-h);
+	color: var(--text);
+	background: var(--bg);
+	border-bottom: 1px solid var(--line);
+	font-size: 1.0625rem;
+	font-weight: 700;
+	cursor: pointer;
+	list-style: none;
+}
+
+.section-head::-webkit-details-marker {
+	display: none;
+}
+
+.section-head::before {
+	content: "";
+	width: 8px;
+	height: 8px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	rotate: -45deg;
+	transition: rotate var(--fast) ease;
+}
+
+.sheet-section[open] > .section-head::before {
+	rotate: 45deg;
+}
+
+.sheet-section + .sheet-section {
+	margin-top: var(--gap-s);
+}
+
 .src-search-wrap {
 	display: block;
 	margin-bottom: var(--gap-s);
@@ -826,7 +870,7 @@ button {
 
 .strip-preview {
 	position: sticky;
-	top: 0;
+	top: var(--section-head-h);
 	z-index: 2;
 	pointer-events: none;
 	background: var(--bg);
