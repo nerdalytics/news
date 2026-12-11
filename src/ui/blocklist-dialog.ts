@@ -27,7 +27,7 @@ function render(): void {
 	const hint = el(
 		'p',
 		undefined,
-		'Keywords or phrases, one per line. Matching entries are dimmed and crossed out, like a blocked site. Matching is case-insensitive and checks both the title and the link.'
+		'Enter one keyword or phrase per line. Matching entries are dimmed and crossed out. Matching ignores case and checks the title and the link.'
 	)
 	const keywords = el('textarea', 'blocklist-keywords')
 	keywords.rows = 4

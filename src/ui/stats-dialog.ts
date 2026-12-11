@@ -122,7 +122,7 @@ export function openStatsDialog(): void {
 		el(
 			'p',
 			'stat-avg',
-			'Heat is decayed engagement per window; hosted sources are scaled by their publish cadence, so a slow feed is not punished for publishing less.'
+			'Heat is engagement that decays over time. Hosted sources are scaled by how often they publish, so a slow feed is not punished for publishing less.'
 		)
 	)
 	const sourceRows = [...SOURCES]

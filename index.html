@@ -15,7 +15,6 @@
 		<meta name="apple-mobile-web-app-title" content="TheNews" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<script>
-			// Apply the stored theme before the first paint, so the page does not flash in the wrong theme.
 			;(() => {
 				window.__splashT0 = performance.now()
 				const stored = /(?:^|; )thenews_theme=(light|dark)/.exec(document.cookie)
@@ -23,7 +22,6 @@
 			})()
 		</script>
 		<style>
-			/* Inline styles for the theme and the splash, which render before the stylesheet loads. */
 			:root {
 				color-scheme: light dark;
 			}
@@ -105,10 +103,10 @@
 		<div id="splash" aria-hidden="true">
 			<span class="splash-logo">TheNews</span>
 		</div>
+		<main id="deck" class="deck"></main>
 		<header class="bar">
 			<nav id="tabs" class="tabs" aria-label="Sources"></nav>
 		</header>
-		<main id="deck" class="deck"></main>
 		<noscript>
 			<p style="padding: 24px; font-family: system-ui, sans-serif">
 				TheNews fetches its feeds in your browser, so it needs JavaScript.

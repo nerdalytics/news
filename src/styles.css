@@ -107,7 +107,6 @@ html:has(dialog[open]) {
 body {
 	min-height: 100dvh;
 	margin: 0;
-	padding-bottom: calc(var(--bar-height) + var(--safe-bottom));
 	color: var(--text);
 	background: var(--bg);
 	-webkit-font-smoothing: antialiased;
@@ -204,8 +203,8 @@ button {
 }
 
 .bar {
-	position: fixed;
-	inset: calc(100dvh - var(--bar-height) - var(--safe-bottom)) 0 auto;
+	position: sticky;
+	bottom: 0;
 	z-index: 10;
 	display: flex;
 	align-items: center;
@@ -371,6 +370,7 @@ button {
 .deck {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column-min)), 1fr));
+	min-height: calc(100dvh - var(--bar-height) - var(--safe-bottom));
 	--row-offset: 0px;
 	--view-offset: 0px;
 }

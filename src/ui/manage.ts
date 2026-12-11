@@ -210,7 +210,7 @@ function renderReset(): HTMLElement {
 		el(
 			'p',
 			undefined,
-			'TheNews saves everything in this browser, in cookies and local storage; it has no accounts and no server of its own. Start fresh deletes your sources, blocked sites, opened links and cached feeds, then shows the first-run screen.'
+			'TheNews saves everything in this browser, in cookies and local storage. It has no accounts and no server of its own. Start fresh deletes your sources, blocked sites, opened links and cached feeds, then shows the first-run screen.'
 		),
 		button
 	)

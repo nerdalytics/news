@@ -64,5 +64,5 @@ export function describeError(error: unknown, online = navigator.onLine): string
 		return 'The source took too long to answer.'
 	}
 	if (error instanceof TypeError) return 'TheNews could not reach the source.'
-	return 'TheNews could not read the response of the source.'
+	return 'TheNews could not read the response from the source.'
 }
