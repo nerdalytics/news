@@ -9,6 +9,7 @@ const PROBES = [
 	['landbook', 'https://land-book.com/feed/'],
 	['sidebar', 'https://sidebar.io/feed.xml'],
 	['siteinspire', 'https://www.siteinspire.com/websites/feed'],
+	['smashing', 'https://www.smashingmagazine.com/feed/'],
 	['techcrunch', 'https://techcrunch.com/feed/'],
 	['wired', 'https://www.wired.com/feed/rss'],
 	['thehackernews', 'https://feeds.feedburner.com/TheHackersNews'],
