@@ -551,14 +551,14 @@ describe('sheet sections', () => {
 		return Array.from(sheet().querySelectorAll<HTMLDetailsElement>('details.sheet-section'))
 	}
 
-	it('opens with sources expanded and settings collapsed', () => {
+	it('opens with sources expanded and the preferences shown without a header', () => {
 		openManageDialog()
 		expect(sections().map((section) => section.querySelector('summary')?.textContent)).toEqual([
 			'Sources',
-			'Settings',
+			undefined,
 		])
 		expect(sections()[0]?.open).toBe(true)
-		expect(sections()[1]?.open).toBe(false)
+		expect(sections()[1]?.open).toBe(true)
 	})
 
 	it('keeps the source list and the preferences in their own section', () => {
@@ -569,12 +569,11 @@ describe('sheet sections', () => {
 		expect(sections()[1]?.querySelector('.src-list')).toBeNull()
 	})
 
-	it('toggles a section from its header', () => {
+	it('jumps to the preferences from the settings button', () => {
 		openManageDialog()
 		const settings = sections()[1]
-		settings?.querySelector('summary')?.click()
+		const jump = sheet().querySelector<HTMLButtonElement>('.settings-jump')
+		jump?.click()
 		expect(settings?.open).toBe(true)
-		settings?.querySelector('summary')?.click()
-		expect(settings?.open).toBe(false)
 	})
 })

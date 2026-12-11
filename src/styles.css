@@ -913,13 +913,13 @@ button {
 	z-index: 2;
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	justify-content: flex-start;
 	gap: var(--gap-xs);
 	width: 100%;
 	min-height: 48px;
 	margin-top: var(--gap-s);
 	padding: var(--gap-s) var(--gutter);
-	color: var(--accent);
+	color: var(--text);
 	background: var(--bg);
 	border: 0;
 	border-top: 1px solid var(--line);
