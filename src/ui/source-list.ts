@@ -18,6 +18,7 @@ interface SourceListOptions {
 export interface SourceList {
 	nodes: [HTMLUListElement, HTMLElement]
 	search: HTMLInputElement
+	searchWrap: HTMLElement
 	setAll(enabled: boolean): void
 	render(sources: readonly SourceSetting[], window?: Window): void
 	read(): SourceSetting[]
@@ -85,12 +86,19 @@ export function createSourceList(options: SourceListOptions): SourceList {
 			(child) => child.tagName === 'LI' && !child.classList.contains('src-group')
 		)
 
+	const searchWrap = el('search', 'src-search-wrap')
+	const searchLabel = el('label', 'visually-hidden', 'Search sources')
+	searchLabel.htmlFor = 'src-search'
 	const search = el('input', 'src-search')
+	search.id = 'src-search'
 	search.type = 'search'
 	search.placeholder = 'Search sources'
-	search.setAttribute('aria-label', 'Search sources')
 	search.setAttribute('autocomplete', 'off')
+	search.setAttribute('autocorrect', 'off')
+	search.setAttribute('autocapitalize', 'none')
+	search.setAttribute('spellcheck', 'false')
 	search.setAttribute('enterkeyhint', 'search')
+	searchWrap.append(searchLabel, search)
 	let query = ''
 
 	const applyFilter = (): void => {
@@ -208,6 +216,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	return {
 		nodes: [list, live],
 		search,
+		searchWrap,
 		setAll,
 		read,
 		render(sources, window = 'day') {

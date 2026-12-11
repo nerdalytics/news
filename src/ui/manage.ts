@@ -368,7 +368,7 @@ function build(): HTMLDialogElement {
 		renderTemperatureBar(),
 		renderBulkBar(),
 		previewWrap,
-		sources.search,
+		sources.searchWrap,
 		...sources.nodes
 	)
 	body.append(sourcesWrap, prefs)

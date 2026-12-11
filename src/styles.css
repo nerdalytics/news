@@ -777,16 +777,22 @@ button {
 	overscroll-behavior: contain;
 }
 
+.src-search-wrap {
+	display: block;
+	margin-bottom: var(--gap-s);
+}
+
 .src-search {
 	display: block;
 	width: 100%;
-	margin-bottom: var(--gap-s);
+	min-height: 3rem;
 	padding: var(--gap-s) var(--gutter);
 	color: var(--text);
 	background: var(--bg);
 	border: 1px solid var(--line);
 	border-radius: var(--gap-s);
 	font: inherit;
+	font-size: max(1rem, 1em);
 }
 
 .src-group {

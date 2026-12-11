@@ -89,7 +89,7 @@ export function showOnboarding(): void {
 
 	const foot = el('footer', 'onboarding-foot')
 	foot.append(hint, start)
-	body.append(mark, title, intro, bulk, list.search, ...list.nodes)
+	body.append(mark, title, intro, bulk, list.searchWrap, ...list.nodes)
 	screen.append(body, foot)
 	document.body.append(screen)
 	screen.showModal()
