@@ -3,6 +3,7 @@ import { parseCookies } from '../src/cookies'
 import {
 	DESC_MAX,
 	parseBlocked,
+	parseBlockedMode,
 	parseDescLines,
 	parseFavorites,
 	parseShowStatus,
@@ -23,6 +24,7 @@ function source(id: string): SourceMeta {
 		fetch: 'browser',
 		home: 'https://example.com/',
 		id,
+		group: 'news',
 		mark: id,
 		name: id,
 		tagline: '',
@@ -47,6 +49,13 @@ describe('display prefs', () => {
 		expect(parseShowStatus(undefined)).toBe(true)
 		expect(parseShowStatus('1')).toBe(true)
 		expect(parseShowStatus('0')).toBe(false)
+	})
+
+	it('defaults blocked domains to dimming and only hides on explicit hide', () => {
+		expect(parseBlockedMode(undefined)).toBe('dim')
+		expect(parseBlockedMode('dim')).toBe('dim')
+		expect(parseBlockedMode('hide')).toBe('hide')
+		expect(parseBlockedMode('junk')).toBe('dim')
 	})
 })
 
@@ -204,17 +213,7 @@ describe('catalogue', () => {
 	})
 
 	it('labels each source with how it is fetched', () => {
-		const api = new Set([
-			'lobsters',
-			'producthunt',
-			'ghadvisories',
-			'cisakev',
-			'hibp',
-			'hn',
-			'lemmy',
-			'piefed',
-			'discuit',
-		])
+		const api = new Set(['lobsters', 'producthunt', 'cisakev', 'discuit'])
 		for (const source of SOURCES) {
 			const expected = !source.hosted ? 'browser' : api.has(source.id) ? 'api' : 'rss'
 			expect(source.fetch).toBe(expected)

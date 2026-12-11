@@ -1,0 +1,227 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createSourceList } from '../src/ui/source-list'
+
+function list() {
+	return createSourceList({
+		grouped: false,
+		scroller: document.createElement('div'),
+		onChange: () => {},
+	})
+}
+
+const settings = [
+	{ id: 'hn', enabled: true },
+	{ id: 'github', enabled: false },
+]
+
+describe('source list reconcile', () => {
+	it('keeps row nodes across re-renders so an in-flight tap survives', () => {
+		const source = list()
+		source.render(settings)
+		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')
+		source.render(settings)
+		expect(source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')).toBe(row)
+	})
+
+	it('updates checked state and heat on existing rows', () => {
+		const source = list()
+		source.render(settings)
+		source.render([
+			{ id: 'hn', enabled: false },
+			{ id: 'github', enabled: true },
+		])
+		const checks = [...source.nodes[0].querySelectorAll<HTMLInputElement>('.check')]
+		expect(checks.map((check) => check.checked)).toEqual([false, true])
+	})
+
+	it('does not touch the DOM when a re-render keeps the same order', () => {
+		const source = list()
+		source.render(settings)
+		const observer = new MutationObserver(() => {})
+		observer.observe(source.nodes[0], { childList: true })
+		source.render(settings)
+		expect(observer.takeRecords()).toEqual([])
+		observer.disconnect()
+	})
+
+	it('drops rows that leave the list and appends new ones', () => {
+		const source = list()
+		source.render(settings)
+		source.render([
+			{ id: 'github', enabled: false },
+			{ id: 'devto', enabled: false },
+		])
+		const ids = [...source.nodes[0].querySelectorAll<HTMLElement>('.src')].map((r) => r.dataset.id)
+		expect(ids).toEqual(['github', 'devto'])
+	})
+})
+
+describe('row tap toggle', () => {
+	function tracked() {
+		const onChange = vi.fn()
+		const source = createSourceList({
+			grouped: false,
+			scroller: document.createElement('div'),
+			onChange,
+		})
+		source.render(settings)
+		return { onChange, source }
+	}
+
+	function pointer(node: Element, type: string, x: number, y: number): void {
+		node.dispatchEvent(
+			new PointerEvent(type, {
+				clientX: x,
+				clientY: y,
+				pointerId: 1,
+				isPrimary: true,
+				bubbles: true,
+			})
+		)
+	}
+
+	const checked = (source: ReturnType<typeof tracked>['source']): boolean | undefined =>
+		source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="hn"] .check')?.checked
+
+	it('toggles once on a clean pointer tap', () => {
+		const { onChange, source } = tracked()
+		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')
+		const name = row?.querySelector('.src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointerup', 10, 10)
+		expect(checked(source)).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not toggle when the pointer moved past the slop', () => {
+		const { onChange, source } = tracked()
+		const name = source.nodes[0].querySelector('.src[data-id="hn"] .src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointermove', 40, 10)
+		pointer(name, 'pointerup', 40, 10)
+		expect(checked(source)).toBe(true)
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('toggles once when iOS cancels an unmoved tap', () => {
+		const { onChange, source } = tracked()
+		const name = source.nodes[0].querySelector('.src[data-id="hn"] .src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointercancel', 10, 10)
+		pointer(name, 'pointerup', 10, 10)
+		expect(checked(source)).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not toggle a canceled pointer that moved', () => {
+		const { onChange, source } = tracked()
+		const name = source.nodes[0].querySelector('.src[data-id="hn"] .src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointermove', 40, 10)
+		pointer(name, 'pointercancel', 40, 10)
+		expect(checked(source)).toBe(true)
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('does not double toggle when the synthesized click arrives', () => {
+		const { onChange, source } = tracked()
+		const name = source.nodes[0].querySelector('.src[data-id="hn"] .src-name') as Element
+		pointer(name, 'pointerdown', 10, 10)
+		pointer(name, 'pointerup', 10, 10)
+		name.dispatchEvent(new MouseEvent('click', { detail: 1, bubbles: true, cancelable: true }))
+		expect(checked(source)).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('toggles on keyboard activation', () => {
+		const { onChange, source } = tracked()
+		const check = source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="hn"] .check')
+		check?.dispatchEvent(new MouseEvent('click', { detail: 0, bubbles: true, cancelable: true }))
+		expect(checked(source)).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('leaves reorder handle taps alone', () => {
+		const { onChange, source } = tracked()
+		const handle = source.nodes[0].querySelectorAll('.handle')[1] as Element
+		pointer(handle, 'pointerdown', 10, 10)
+		pointer(handle, 'pointerup', 10, 10)
+		expect(checked(source)).toBe(true)
+		expect(onChange).not.toHaveBeenCalled()
+	})
+})
+
+describe('grouped and searchable list', () => {
+	function tracked(grouped = true) {
+		const onChange = vi.fn()
+		const source = createSourceList({
+			grouped,
+			scroller: document.createElement('div'),
+			onChange,
+		})
+		source.render(settings)
+		return { onChange, source }
+	}
+
+	it('renders a flat list in the given order without headers', () => {
+		const { source } = tracked(false)
+		expect(source.nodes[0].querySelectorAll('.src-group')).toHaveLength(0)
+		const ids = [...source.nodes[0].querySelectorAll<HTMLElement>('.src')].map(
+			(row) => row.dataset.id
+		)
+		expect(ids).toEqual(['hn', 'github'])
+	})
+
+	it('marks each flat row with its group color dot', () => {
+		const { source } = tracked(false)
+		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')
+		expect(row?.querySelector('.src-dot')).not.toBeNull()
+		expect(row?.style.getPropertyValue('--group-color')).not.toBe('')
+	})
+
+	it('colors the group headers in the grouped list', () => {
+		const { source } = tracked()
+		const header = source.nodes[0].querySelector<HTMLElement>('.src-group')
+		expect(header?.querySelector('.src-dot')).not.toBeNull()
+		expect(header?.style.getPropertyValue('--group-color')).not.toBe('')
+	})
+
+	it('renders a header per non-empty group in catalog order', () => {
+		const { source } = tracked()
+		const headers = [...source.nodes[0].querySelectorAll<HTMLElement>('.src-group')]
+		expect(headers.map((h) => h.dataset.group)).toEqual(['aggregators'])
+		expect(headers[0]?.textContent).toContain('Aggregators & community')
+	})
+
+	it('fuzzy filters rows and hides empty group headers', () => {
+		const { source } = tracked()
+		source.search.value = 'gthb'
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		const visible = [...source.nodes[0].querySelectorAll<HTMLElement>('.src')].filter(
+			(row) => !row.hidden
+		)
+		expect(visible.map((row) => row.dataset.id)).toEqual(['github'])
+		const headers = [...source.nodes[0].querySelectorAll<HTMLElement>('.src-group')]
+		expect(headers.map((h) => h.hidden)).toEqual([false])
+	})
+
+	it('shows everything again when the query clears', () => {
+		const { source } = tracked()
+		source.search.value = 'gthb'
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		source.search.value = ''
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		const hidden = [...source.nodes[0].querySelectorAll<HTMLElement>('.src')].filter(
+			(row) => row.hidden
+		)
+		expect(hidden).toEqual([])
+	})
+
+	it('setAll enables every row and reports once', () => {
+		const { onChange, source } = tracked()
+		source.setAll(true)
+		const checks = [...source.nodes[0].querySelectorAll<HTMLInputElement>('.check')]
+		expect(checks.map((check) => check.checked)).toEqual([true, true])
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+})

@@ -70,6 +70,7 @@ beforeEach(() => {
 	}
 	HTMLDialogElement.prototype.close = function () {
 		this.removeAttribute('open')
+		this.dispatchEvent(new Event('close'))
 	}
 	setGeneratedAt('hn', Date.now())
 	updateSettings({
@@ -77,6 +78,7 @@ beforeEach(() => {
 		newTab: false,
 		descLines: DESC_MAX,
 		showStatus: true,
+		blockedMode: 'dim',
 		swipe: {},
 		sources: [
 			{ id: 'hn', enabled: true },
@@ -170,6 +172,17 @@ describe('appearance and entry prefs', () => {
 		setChecked(toggle, false)
 		expect(getSettings().showStatus).toBe(false)
 	})
+
+	it('reflects and updates the blocked-domain behaviour', () => {
+		openManageDialog()
+		const select = swipeSelect('Blocked domains')
+		expect(Array.from(select.options).map((option) => option.value)).toEqual(['dim', 'hide'])
+		expect(select.value).toBe('dim')
+		select.value = 'hide'
+		select.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(getSettings().blockedMode).toBe('hide')
+		expect(document.cookie).toContain('thenews_blockedmode=hide')
+	})
 })
 
 describe('swipe selects', () => {
@@ -193,33 +206,43 @@ describe('swipe selects', () => {
 	})
 })
 
-describe('hidden entries', () => {
-	it('shows the zero state without a restore button', () => {
+describe('reading statistics', () => {
+	const openStats = (): HTMLElement => {
 		openManageDialog()
-		const line = sheet().querySelector('.hidden-entries')
-		expect(line?.childNodes[0]?.textContent).toBe('0 hidden entries. ')
-		expect(line?.querySelector('button')).toBeNull()
+		const button = [...sheet().querySelectorAll<HTMLButtonElement>('button')].find(
+			(node) => node.textContent === 'Reading statistics'
+		)
+		button?.click()
+		return document.querySelector('.stats-sheet') as HTMLElement
+	}
+
+	it('replaces the hidden line with a statistics button in its own section', () => {
+		openManageDialog()
+		expect(sheet().querySelector('.hidden-entries')).toBeNull()
+		const button = [...sheet().querySelectorAll('button')].find(
+			(node) => node.textContent === 'Reading statistics'
+		)
+		expect(button?.closest('.pref-stats')).not.toBeNull()
+		expect(button?.closest('.pref-swipe')).toBeNull()
 	})
 
-	it('uses the singular for one hidden entry and restores on demand', () => {
+	it('shows the hidden count and restores on demand', () => {
 		hide('https://a.example/')
-		openManageDialog()
-		const line = sheet().querySelector('.hidden-entries')
-		expect(line?.childNodes[0]?.textContent).toBe('1 hidden entry. ')
-		line?.querySelector<HTMLButtonElement>('button')?.click()
+		const stats = openStats()
+		expect(stats.textContent).toContain('Hidden entries')
+		const unhide = [...stats.querySelectorAll<HTMLButtonElement>('button')].find(
+			(node) => node.textContent === 'Show them again'
+		)
+		unhide?.click()
 		expect(hiddenCount()).toBe(0)
-		expect(sheet().querySelector('.hidden-entries')?.childNodes[0]?.textContent).toBe(
-			'0 hidden entries. '
-		)
 	})
 
-	it('uses the plural for several hidden entries', () => {
-		hide('https://a.example/')
-		hide('https://b.example/')
-		openManageDialog()
-		expect(sheet().querySelector('.hidden-entries')?.childNodes[0]?.textContent).toBe(
-			'2 hidden entries. '
-		)
+	it('lists activity periods, groups and per-source heat', () => {
+		const stats = openStats()
+		expect(stats.textContent).toContain('Today')
+		expect(stats.textContent).toContain('Total')
+		expect(stats.textContent).toContain('Groups')
+		expect(stats.querySelectorAll('.stats-table')).toHaveLength(2)
 	})
 })
 
@@ -300,7 +323,9 @@ describe('source list and preview', () => {
 			],
 		})
 		openManageDialog()
-		expect(row('hn').querySelector('.src-tag')?.textContent).toBe('Top stories · comments · api')
+		expect(row('hn').querySelector('.src-tag')?.textContent).toBe(
+			'Top stories · comments · browser'
+		)
 		expect(row('lobsters').querySelector('.src-tag')?.textContent).toBe(
 			'Hottest stories · comments · api'
 		)
@@ -325,6 +350,20 @@ describe('availability changes', () => {
 		expect(sheet().querySelector(`.src[data-id="${hosted.id}"]`)).not.toBeNull()
 		setGeneratedAt(hosted.id, undefined)
 		expect(sheet().querySelector(`.src[data-id="${hosted.id}"]`)).toBeNull()
+	})
+})
+
+describe('source groups', () => {
+	it('renders the groups as a color legend instead of list sections', () => {
+		openManageDialog()
+		const legend = sheet().querySelectorAll('.src-legend .src-legend-item')
+		expect(legend.length).toBe(6)
+		expect(sheet().querySelectorAll('.src-group')).toHaveLength(0)
+	})
+
+	it('tints each source with a dot instead of the whole row', () => {
+		openManageDialog()
+		expect(row('hn').querySelector('.src-dot')).not.toBeNull()
 	})
 })
 
@@ -425,5 +464,117 @@ describe('bulk actions', () => {
 		const ids = getSettings().sources.map((source) => source.id)
 		expect([...ids].sort()).toEqual(['devto', 'github', 'hn'])
 		expect(ids).not.toEqual(['hn', 'github', 'devto'])
+	})
+})
+
+describe('close jump', () => {
+	const check = (id: string): HTMLInputElement => {
+		const input = row(id).querySelector<HTMLInputElement>('input.check')
+		if (!input) throw new Error(`check for ${id} missing`)
+		return input
+	}
+	const close = (): void => {
+		sheet().querySelector<HTMLButtonElement>('.done')?.click()
+	}
+
+	it('jumps to the last source enabled in the session', () => {
+		location.hash = '#hn'
+		openManageDialog()
+		setChecked(check('github'), true)
+		close()
+		expect(location.hash).toBe('#github')
+	})
+
+	it('jumps to the last of several enables', () => {
+		location.hash = '#hn'
+		updateSettings({
+			sources: [
+				{ id: 'hn', enabled: true },
+				{ id: 'github', enabled: false },
+				{ id: 'devto', enabled: false },
+			],
+		})
+		openManageDialog()
+		setChecked(check('github'), true)
+		setChecked(check('devto'), true)
+		close()
+		expect(location.hash).toBe('#devto')
+	})
+
+	it('keeps the view when nothing was enabled', () => {
+		location.hash = '#hn'
+		openManageDialog()
+		setChecked(check('hn'), false)
+		close()
+		expect(location.hash).toBe('#hn')
+	})
+
+	it('ignores enables undone before close', () => {
+		location.hash = '#hn'
+		openManageDialog()
+		setChecked(check('github'), true)
+		setChecked(check('github'), false)
+		close()
+		expect(location.hash).toBe('#hn')
+	})
+
+	it('closes declaratively when invoker commands exist', () => {
+		Object.defineProperty(HTMLButtonElement.prototype, 'commandForElement', {
+			configurable: true,
+			value: null,
+		})
+		openManageDialog()
+		const done = sheet().querySelector<HTMLButtonElement>('.done')
+		expect(done?.getAttribute('command')).toBe('close')
+		expect(done?.getAttribute('commandfor')).toBe('manage-sheet')
+		Reflect.deleteProperty(HTMLButtonElement.prototype, 'commandForElement')
+	})
+
+	it('does not jump after bulk enable all', () => {
+		location.hash = '#hn'
+		updateSettings({
+			sources: [
+				{ id: 'hn', enabled: true },
+				{ id: 'github', enabled: false },
+				{ id: 'devto', enabled: false },
+			],
+		})
+		openManageDialog()
+		sheet().querySelector<HTMLButtonElement>('.bulk-toggle')?.click()
+		close()
+		expect(location.hash).toBe('#hn')
+	})
+})
+
+describe('sheet sections', () => {
+	function sections(): HTMLDetailsElement[] {
+		return Array.from(sheet().querySelectorAll<HTMLDetailsElement>('details.sheet-section'))
+	}
+
+	it('opens with sources expanded and settings collapsed', () => {
+		openManageDialog()
+		expect(sections().map((section) => section.querySelector('summary')?.textContent)).toEqual([
+			'Sources',
+			'Settings',
+		])
+		expect(sections()[0]?.open).toBe(true)
+		expect(sections()[1]?.open).toBe(false)
+	})
+
+	it('keeps the source list and the preferences in their own section', () => {
+		openManageDialog()
+		expect(sections()[0]?.querySelector('.src-list')).not.toBeNull()
+		expect(sections()[0]?.querySelector('.prefs')).toBeNull()
+		expect(sections()[1]?.querySelector('.prefs')).not.toBeNull()
+		expect(sections()[1]?.querySelector('.src-list')).toBeNull()
+	})
+
+	it('toggles a section from its header', () => {
+		openManageDialog()
+		const settings = sections()[1]
+		settings?.querySelector('summary')?.click()
+		expect(settings?.open).toBe(true)
+		settings?.querySelector('summary')?.click()
+		expect(settings?.open).toBe(false)
 	})
 })

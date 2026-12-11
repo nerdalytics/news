@@ -1,16 +1,17 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, extname } from 'node:path'
 
-const ROOTS = ['src', 'scripts', 'test']
+const ROOTS = ['src', 'scripts', 'test', '.github']
 const EXTRA = ['vite.config.ts', 'index.html']
 const SKIP = new Set(['node_modules', 'dist', '.git'])
+const EXTENSIONS = ['.ts', '.mjs', '.js', '.css', '.html', '.yml', '.yaml']
 
 function walk(dir, out) {
 	for (const name of readdirSync(dir)) {
 		if (SKIP.has(name)) continue
 		const path = join(dir, name)
 		if (statSync(path).isDirectory()) walk(path, out)
-		else if (['.ts', '.mjs', '.js', '.css', '.html'].includes(extname(name))) out.push(path)
+		else if (EXTENSIONS.includes(extname(name))) out.push(path)
 	}
 	return out
 }
@@ -295,12 +296,76 @@ function scanHtml(src, comments) {
 	}
 }
 
+const INLINE = /<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/gi
+
+function scanInline(src, comments) {
+	const regions = []
+	for (const match of src.matchAll(INLINE)) {
+		const body = match[2]
+		regions.push({ kind: match[1].toLowerCase(), body, index: match.index + match[0].indexOf(body) })
+	}
+	for (const region of regions) {
+		const found = []
+		if (region.kind === 'style') scanCss(region.body, found)
+		else scan(region.body, 0, 1, found, false)
+		const base = src.slice(0, region.index).split('\n').length - 1
+		for (const comment of found) {
+			comments.push({
+				...comment,
+				startOffset: comment.startOffset + region.index,
+				endOffset: comment.endOffset + region.index,
+				startLine: comment.startLine + base,
+				endLine: comment.endLine + base,
+			})
+		}
+	}
+}
+
+function scanYaml(src, comments) {
+	const n = src.length
+	let i = 0
+	let line = 1
+	while (i < n) {
+		const c = src[i]
+		if (c === '\n') {
+			line++
+			i++
+			continue
+		}
+		if (c === '"' || c === "'") {
+			const r = scanCssQuoted(src, i, line)
+			i = r.i
+			line = r.line
+			continue
+		}
+		if (c === '#' && (i === 0 || /\s/.test(src[i - 1]))) {
+			let j = i
+			while (j < n && src[j] !== '\n') j++
+			comments.push({
+				startLine: line,
+				endLine: line,
+				startOffset: i,
+				endOffset: j,
+				type: 'line',
+				text: src.slice(i, j),
+			})
+			i = j
+			continue
+		}
+		i++
+	}
+}
+
 export function extract(path) {
 	const src = readFileSync(path, 'utf8')
 	const comments = []
 	const ext = extname(path)
 	if (ext === '.css') scanCss(src, comments)
-	else if (ext === '.html') scanHtml(src, comments)
+	else if (ext === '.html') {
+		scanHtml(src, comments)
+		scanInline(src, comments)
+		comments.sort((a, b) => a.startOffset - b.startOffset)
+	} else if (ext === '.yml' || ext === '.yaml') scanYaml(src, comments)
 	else scan(src, 0, 1, comments, false)
 	return comments
 }

@@ -1,5 +1,6 @@
 import { adapterFor } from './sources/index'
 import type { FeedItem, SourceMeta } from './sources/types'
+import { recordRefresh } from './stats'
 import { DAY, MINUTE } from './time'
 
 export interface Feed {
@@ -76,6 +77,7 @@ async function timedFetch(source: SourceMeta, priority: RequestPriority): Promis
 export function refresh(source: SourceMeta, priority: RequestPriority): Promise<Feed> {
 	const pending = inflight.get(source.id)
 	if (pending) return pending
+	recordRefresh(source.id)
 	const request = timedFetch(source, priority).finally(() => inflight.delete(source.id))
 	inflight.set(source.id, request)
 	return request

@@ -1,13 +1,15 @@
 import type { SourceSetting } from '../settings'
 import { sourceById } from '../sources/index'
-import type { SourceMeta } from '../sources/types'
+import { GROUPS, type GroupId, groupColor, type SourceMeta } from '../sources/types'
 import { HEAT, hasHeat, recordHeat, temperature, type Window } from '../temperature'
 import { openBlocklistDialog } from './blocklist-dialog'
-import { el, icon, popBadge } from './dom'
+import { el, icon, mountBadgeIcon } from './dom'
+import { SLOP_PX } from './gestures'
 import { enableReorder } from './reorder'
 import { thermo } from './thermo'
 
 interface SourceListOptions {
+	grouped: boolean
 	scroller: HTMLElement
 	onChange: (sources: SourceSetting[]) => void
 	refresh?: () => void
@@ -16,8 +18,20 @@ interface SourceListOptions {
 
 export interface SourceList {
 	nodes: [HTMLUListElement, HTMLElement]
+	search: HTMLInputElement
+	searchWrap: HTMLElement
+	setAll(enabled: boolean): void
 	render(sources: readonly SourceSetting[], window?: Window): void
 	read(): SourceSetting[]
+}
+
+function fuzzyMatch(query: string, text: string): boolean {
+	let at = 0
+	for (const char of query) {
+		at = text.indexOf(char, at) + 1
+		if (at === 0) return false
+	}
+	return true
 }
 
 function describe(source: SourceMeta): string {
@@ -25,19 +39,31 @@ function describe(source: SourceMeta): string {
 	return `${source.tagline} · ${marks.join(' · ')}`
 }
 
-function renderRow(source: SourceMeta, enabled: boolean, fraction: number): HTMLLIElement {
+function renderRow(
+	source: SourceMeta,
+	enabled: boolean,
+	fraction: number,
+	grouped: boolean
+): HTMLLIElement {
 	const row = el('li', 'src')
 	row.dataset.id = source.id
+	row.dataset.group = source.group
+	row.style.setProperty('--group-color', groupColor(source.group))
 
-	const main = el('label', 'src-main')
+	const main = el('div', 'src-main')
 	const check = el('input', 'check')
 	check.type = 'checkbox'
 	check.checked = enabled
+	check.setAttribute('aria-label', source.name)
 	const badge = el('span', 'badge', source.mark)
 	badge.style.setProperty('--badge-bg', source.badge[0])
 	badge.style.setProperty('--badge-fg', source.badge[1])
+	mountBadgeIcon(badge, source)
+	const name = el('span', 'src-name')
+	if (!grouped) name.append(el('span', 'src-dot'))
+	name.append(source.name)
 	const text = el('span', 'src-text')
-	text.append(el('span', 'src-name', source.name), el('span', 'src-tag', describe(source)))
+	text.append(name, el('span', 'src-tag', describe(source)))
 	const gauge = el('span', 'src-thermo')
 	gauge.classList.toggle('is-cold', !hasHeat(source.id))
 	gauge.append(thermo(fraction))
@@ -60,12 +86,64 @@ function renderRow(source: SourceMeta, enabled: boolean, fraction: number): HTML
 
 export function createSourceList(options: SourceListOptions): SourceList {
 	const list = el('ul', 'src-list')
+	list.classList.toggle('is-grouped', options.grouped)
 	const live = el('p', 'visually-hidden')
 	live.setAttribute('aria-live', 'polite')
+	const headers = new Map<GroupId, HTMLElement>()
 	let pendingRefresh = false
 
 	const rowsOf = (): HTMLElement[] =>
-		(Array.from(list.children) as HTMLElement[]).filter((child) => child.tagName === 'LI')
+		(Array.from(list.children) as HTMLElement[]).filter(
+			(child) => child.tagName === 'LI' && !child.classList.contains('src-group')
+		)
+
+	const searchWrap = el('search', 'src-search-wrap')
+	const searchLabel = el('label', 'visually-hidden', 'Search sources')
+	searchLabel.htmlFor = 'src-search'
+	const search = el('input', 'src-search')
+	search.id = 'src-search'
+	search.type = 'search'
+	search.placeholder = 'Search sources'
+	search.setAttribute('autocomplete', 'off')
+	search.setAttribute('autocorrect', 'off')
+	search.setAttribute('autocapitalize', 'none')
+	search.setAttribute('spellcheck', 'false')
+	search.setAttribute('enterkeyhint', 'search')
+	searchWrap.append(searchLabel, search)
+	let query = ''
+
+	const applyFilter = (): void => {
+		list.classList.toggle('is-filtered', query !== '')
+		const visible = new Map<GroupId, boolean>()
+		for (const row of rowsOf()) {
+			const source = sourceById(row.dataset.id ?? '')
+			const haystack = `${source?.name ?? ''} ${source?.id ?? ''}`.toLowerCase()
+			const match = query === '' || fuzzyMatch(query, haystack)
+			row.hidden = !match
+			const group = (row.dataset.group ?? '') as GroupId
+			visible.set(group, (visible.get(group) ?? false) || match)
+		}
+		for (const child of Array.from(list.children) as HTMLElement[]) {
+			if (child.classList.contains('src-group'))
+				child.hidden = !(visible.get((child.dataset.group ?? '') as GroupId) ?? false)
+		}
+	}
+
+	search.addEventListener('input', () => {
+		query = search.value.trim().toLowerCase()
+		applyFilter()
+	})
+
+	const setAll = (enabled: boolean): void => {
+		for (const row of rowsOf()) {
+			const check = row.querySelector<HTMLInputElement>('.check')
+			const id = row.dataset.id
+			if (!check || !id || check.checked === enabled) continue
+			check.checked = enabled
+			recordHeat(id, enabled ? HEAT.enable : HEAT.disable)
+		}
+		options.onChange(read())
+	}
 
 	const read = (): SourceSetting[] =>
 		rowsOf().map((row) => ({
@@ -80,9 +158,49 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		live.textContent = `${name}, position ${position} of ${rows.length}`
 	}
 
+	const toggle = (check: HTMLInputElement): void => {
+		check.checked = !check.checked
+		check.dispatchEvent(new Event('change', { bubbles: true }))
+	}
+
+	let tap: { x: number; y: number; moved: boolean; canceled: boolean } | null = null
+
+	list.addEventListener('pointerdown', (event) => {
+		if (!event.isPrimary) return
+		tap = { x: event.clientX, y: event.clientY, moved: false, canceled: false }
+	})
+
+	list.addEventListener('pointermove', (event) => {
+		if (!tap || !event.isPrimary) return
+		if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > SLOP_PX) tap.moved = true
+	})
+
+	const tapToggle = (event: PointerEvent): void => {
+		const state = tap
+		tap = null
+		if (!state || state.moved || !event.isPrimary) return
+		if (list.classList.contains('is-sorting')) return
+		const target = event.target as Element | null
+		if (target?.closest('.handle')) return
+		const check = target?.closest<HTMLElement>('.src')?.querySelector<HTMLInputElement>('.check')
+		if (check) toggle(check)
+	}
+
+	list.addEventListener('pointercancel', tapToggle)
+
+	list.addEventListener('pointerup', tapToggle)
+
+	list.addEventListener('click', (event) => {
+		const target = event.target as Element | null
+		if (target?.closest('.handle')) return
+		const check = target?.closest<HTMLElement>('.src')?.querySelector<HTMLInputElement>('.check')
+		if (!check) return
+		event.preventDefault()
+		if (event.detail === 0) toggle(check)
+	})
+
 	list.addEventListener('change', (event) => {
 		const row = (event.target as Element).closest<HTMLElement>('.src')
-		if (row) popBadge(row)
 		const input = event.target
 		const id = row?.dataset.id
 		if (id && input instanceof HTMLInputElement) {
@@ -90,11 +208,13 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		}
 		options.onChange(read())
 	})
-	list.addEventListener('animationend', (event) => {
-		const row = (event.target as Element).closest<HTMLElement>('.src')
-		row?.classList.remove('is-tapped')
-	})
 	enableReorder(list, {
+		...(options.grouped
+			? {
+					constrain: (dragged: HTMLElement, other: HTMLElement) =>
+						dragged.dataset.group === other.dataset.group,
+				}
+			: {}),
 		onChange: () => options.onChange(read()),
 		onMove: (row) => {
 			announce(row)
@@ -112,6 +232,9 @@ export function createSourceList(options: SourceListOptions): SourceList {
 
 	return {
 		nodes: [list, live],
+		search,
+		searchWrap,
+		setAll,
 		read,
 		render(sources, window = 'day') {
 			if (list.classList.contains('is-sorting')) {
@@ -120,13 +243,49 @@ export function createSourceList(options: SourceListOptions): SourceList {
 			}
 			const temps = new Map(sources.map((setting) => [setting.id, temperature(setting.id, window)]))
 			const max = Math.max(0, ...temps.values())
-			const rows = sources.flatMap((setting) => {
+			const existing = new Map(rowsOf().map((row) => [row.dataset.id, row]))
+			const sequence: HTMLElement[] = []
+			const pushRow = (setting: SourceSetting): void => {
 				const source = sourceById(setting.id)
-				if (!source) return []
+				if (!source) return
 				const fraction = max > 0 ? (temps.get(setting.id) ?? 0) / max : 0
-				return [renderRow(source, setting.enabled, fraction)]
-			})
-			list.replaceChildren(...rows)
+				let row = existing.get(setting.id)
+				if (row) {
+					const check = row.querySelector<HTMLInputElement>('.check')
+					if (check) check.checked = setting.enabled
+					const gauge = row.querySelector<HTMLElement>('.src-thermo')
+					gauge?.classList.toggle('is-cold', !hasHeat(setting.id))
+					gauge?.querySelector<SVGElement>('.thermo')?.style.setProperty('--heat', String(fraction))
+					existing.delete(setting.id)
+				} else row = renderRow(source, setting.enabled, fraction, options.grouped)
+				sequence.push(row)
+			}
+			if (options.grouped) {
+				for (const group of GROUPS) {
+					const members = sources.filter((setting) => sourceById(setting.id)?.group === group.id)
+					if (members.length === 0) continue
+					let header = headers.get(group.id)
+					if (!header) {
+						header = el('li', 'src-group')
+						header.dataset.group = group.id
+						header.style.setProperty('--group-color', group.color)
+						header.append(el('span', 'src-dot'), el('h3', undefined, group.label))
+						headers.set(group.id, header)
+					}
+					sequence.push(header)
+					for (const setting of members) pushRow(setting)
+				}
+			} else {
+				for (const setting of sources) pushRow(setting)
+			}
+			for (const row of existing.values()) row.remove()
+			const current = Array.from(list.children) as HTMLElement[]
+			if (
+				current.length !== sequence.length ||
+				current.some((child, index) => child !== sequence[index])
+			)
+				list.append(...sequence)
+			applyFilter()
 		},
 	}
 }

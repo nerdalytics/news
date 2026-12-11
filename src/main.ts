@@ -13,21 +13,18 @@ import { autoHideBar } from './ui/bar'
 import { Deck } from './ui/deck'
 import { whenIdle } from './ui/dom'
 import { enablePullToRefresh } from './ui/pull'
+import { coverUpdate, hideSplash } from './ui/splash'
 import { enableSwipe } from './ui/swipe'
 import { watchForUpdates } from './update'
 
 const SPLASH_LIMIT_MS = 3000
 
-const THEME_COLOR = { dark: '#0f1012', light: '#ffffff' }
+const THEME_COLOR = { dark: '#131416', light: '#ffffff' }
 
 function required<T extends Element>(selector: string): T {
 	const node = document.querySelector<T>(selector)
 	if (!node) throw new Error(`Missing ${selector}`)
 	return node
-}
-
-function hideSplash(): void {
-	document.getElementById('splash')?.classList.add('is-done')
 }
 
 function applyTheme(theme: Settings['theme']): void {
@@ -104,7 +101,10 @@ apply(getSettings())
 deck.showFromHash()
 subscribe(apply)
 onAvailabilityChange(() => apply(getSettings()))
-watchForUpdates()
+watchForUpdates(() => {
+	coverUpdate()
+	location.reload()
+})
 
 whenIdle(() => {
 	const enabled = new Set(enabledIds())

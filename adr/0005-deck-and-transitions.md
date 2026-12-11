@@ -1,4 +1,4 @@
-# 9. The deck window, scroll restore, and source transitions
+# 5. The deck window, scroll restore, and source transitions
 
 Status: Accepted
 

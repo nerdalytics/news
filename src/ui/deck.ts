@@ -2,9 +2,10 @@ import { hide } from '../hidden'
 import { markRead, markUnread } from '../read'
 import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../settings'
 import { sourceById } from '../sources/index'
+import { recordClick, recordOpen, recordScroll } from '../stats'
 import { HEAT, recordHeat, recordRead } from '../temperature'
 import { Column } from './column'
-import { el, popBadge, prefersReducedMotion, slideView, whenIdle } from './dom'
+import { el, mountBadgeIcon, popBadge, prefersReducedMotion, slideView, whenIdle } from './dom'
 import { navDirection, SWIPE_LABELS, type SwipeAction } from './gestures'
 import { capacity, topsChanged, windowStart, windowStep } from './layout'
 import { openInBrowser } from './open'
@@ -66,13 +67,19 @@ export class Deck {
 	}
 
 	sync(ids: readonly string[]): void {
+		const previous = this.order
+		const lost = this.current && !ids.includes(this.current) ? this.current : undefined
 		this.order = ids.filter((id) => sourceById(id))
 		this.removeStale()
 		for (const [index, id] of this.order.entries()) this.place(id, index)
 		this.renderEmptyState()
 		this.renderTabs()
 		if (!this.current || !this.columns.has(this.current)) {
-			this.current = this.order[0]
+			const at = lost ? previous.indexOf(lost) : -1
+			const next =
+				previous.slice(at + 1).find((id) => this.columns.has(id)) ??
+				previous.slice(0, Math.max(at, 0)).findLast((id) => this.columns.has(id))
+			this.current = next ?? this.order[0]
 			scrollTo({ behavior: 'instant', top: 0 })
 		}
 		this.size = this.measure()
@@ -184,6 +191,7 @@ export class Deck {
 		const delta = Math.abs(y - this.lastScrollY)
 		this.lastScrollY = y
 		if (delta === 0) return
+		recordScroll(id, delta)
 		const height = column.el.scrollHeight
 		if (height <= 0) return
 		const distance = (this.scrollDistance.get(id) ?? 0) + delta
@@ -209,7 +217,10 @@ export class Deck {
 		const link = target.closest<HTMLAnchorElement>('a.title, a.comments')
 		if (!link || event.button > 1) return
 		const sourceId = target.closest<HTMLElement>('[id^="source-"]')?.id.replace('source-', '')
-		if (sourceId) recordRead(sourceId)
+		if (sourceId) {
+			recordRead(sourceId)
+			recordClick(sourceId)
+		}
 		if (link.classList.contains('title')) {
 			markRead(link.href)
 			this.restyle()
@@ -282,6 +293,7 @@ export class Deck {
 			const badge = el('span', 'badge', source.mark)
 			badge.style.setProperty('--badge-bg', source.badge[0])
 			badge.style.setProperty('--badge-fg', source.badge[1])
+			mountBadgeIcon(badge, source)
 			tab.append(badge, el('span', 'visually-hidden', source.name))
 			this.tabs.set(id, tab)
 			return [tab]
@@ -334,6 +346,7 @@ export class Deck {
 
 	private show(id: string, animate = false): void {
 		if (!this.columns.has(id)) return
+		recordOpen(id)
 		const from = this.current ? this.order.indexOf(this.current) : 0
 		const to = this.order.indexOf(id)
 		const update = (): void => {

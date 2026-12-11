@@ -31,12 +31,30 @@ export interface SourceAdapter {
 
 export type FetchType = 'browser' | 'rss' | 'api'
 
+export const GROUPS = [
+	{ id: 'aggregators', label: 'Aggregators & community', color: '#4f7cff' },
+	{ id: 'news', label: 'Tech news', color: '#e2574c' },
+	{ id: 'design', label: 'Design & creative', color: '#c14dd6' },
+	{ id: 'security', label: 'Security', color: '#d9a520' },
+	{ id: 'science', label: 'Science & engineering', color: '#1f9d74' },
+	{ id: 'blogs', label: 'Blogs & people', color: '#8a6cf0' },
+] as const
+
+export type GroupId = (typeof GROUPS)[number]['id']
+
+export function groupColor(id: GroupId): string {
+	return GROUPS.find((group) => group.id === id)?.color ?? 'transparent'
+}
+
 export interface SourceMeta {
 	id: string
 	name: string
 	tagline: string
+	group: GroupId
 	mark: string
 	badge: readonly [background: string, foreground: string]
+	icon?: string
+	iconMono?: true
 	accent: readonly [light: string, dark: string]
 	home: string
 	comments: boolean

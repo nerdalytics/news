@@ -1,9 +1,8 @@
-name: "Source: Lemmy"
+name: "Source: Smashing Magazine"
 
-# Once an hour. Hot posts on lemmy.world/c/technology.
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "10 */6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -13,4 +12,4 @@ jobs:
   fetch:
     uses: ./.github/workflows/hosted-source.yml
     with:
-      source: lemmy
+      source: smashing

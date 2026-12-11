@@ -9,20 +9,19 @@
 			content="TheNews shows the top 20 entries of Hacker News, GitHub and other developer sources on one page."
 		/>
 		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1012" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131416" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="apple-mobile-web-app-title" content="TheNews" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<script>
-			// Apply the stored theme before the first paint, so the page does not flash in the wrong theme.
 			;(() => {
+				window.__splashT0 = performance.now()
 				const stored = /(?:^|; )thenews_theme=(light|dark)/.exec(document.cookie)
 				if (stored) document.documentElement.dataset.theme = stored[1]
 			})()
 		</script>
 		<style>
-			/* Inline styles for the theme and the splash, which render before the stylesheet loads. */
 			:root {
 				color-scheme: light dark;
 			}
@@ -34,31 +33,44 @@
 			}
 			body {
 				margin: 0;
-				background: light-dark(#ffffff, #0f1012);
+				background: light-dark(#ffffff, #131416);
 			}
 			#splash {
 				position: fixed;
 				inset: 0;
+				height: 100vh;
+				height: 100svh;
 				z-index: 100;
 				display: grid;
 				place-items: center;
-				background: light-dark(#ffffff, #0f1012);
+				background: light-dark(#ffffff, #131416);
 			}
-			#splash.is-done {
+			.splash-logo {
+				color: light-dark(#f0652f, #f1f1f3);
+				font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+				font-size: 2.5rem;
+				font-weight: 800;
+				letter-spacing: -0.025em;
+			}
+			#splash.is-leaving {
+				animation: none;
 				opacity: 0;
 				visibility: hidden;
 			}
-			/* Motion is opt-in, matching the stylesheet. Without it the splash shows and hides instantly. */
 			@media (prefers-reduced-motion: no-preference) {
 				#splash {
-					transition:
-						opacity 0.18s ease,
-						visibility 0.18s;
-				}
-				/* The mark fades in after 150 ms, so a fast load never shows it. */
-				#splash svg {
 					opacity: 0;
-					animation: splash-in 0.2s 0.15s ease forwards;
+					animation: splash-in 11ms ease forwards;
+				}
+				.splash-logo {
+					opacity: 0;
+					animation: splash-in 11ms ease 11ms forwards;
+				}
+				#splash.is-leaving {
+					animation: splash-out 11ms ease 11ms both;
+				}
+				#splash.is-leaving .splash-logo {
+					animation: logo-out 11ms ease both;
 				}
 			}
 			@keyframes splash-in {
@@ -66,20 +78,35 @@
 					opacity: 1;
 				}
 			}
+			@keyframes logo-out {
+				from {
+					opacity: 1;
+				}
+				to {
+					opacity: 0;
+				}
+			}
+			@keyframes splash-out {
+				from {
+					opacity: 1;
+					visibility: visible;
+				}
+				to {
+					opacity: 0;
+					visibility: hidden;
+				}
+			}
 		</style>
 		<link rel="stylesheet" href="/src/styles.css" />
 	</head>
 	<body>
 		<div id="splash" aria-hidden="true">
-			<svg viewBox="0 0 64 64" width="56" height="56">
-				<rect width="64" height="64" rx="15" fill="#f0652f" />
-				<path d="M18 22h28M18 32h20M18 42h12" stroke="#fff" stroke-width="6" stroke-linecap="round" />
-			</svg>
+			<span class="splash-logo">TheNews</span>
 		</div>
+		<main id="deck" class="deck"></main>
 		<header class="bar">
 			<nav id="tabs" class="tabs" aria-label="Sources"></nav>
 		</header>
-		<main id="deck" class="deck"></main>
 		<noscript>
 			<p style="padding: 24px; font-family: system-ui, sans-serif">
 				TheNews fetches its feeds in your browser, so it needs JavaScript.

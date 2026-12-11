@@ -1,4 +1,4 @@
-# 8. Update detection for a long-lived page
+# 4. Update detection for a long-lived page
 
 Status: Accepted
 

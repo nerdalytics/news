@@ -50,6 +50,46 @@ describe('siteOf', () => {
 	})
 })
 
+describe('Column status row', () => {
+	beforeEach(() => {
+		localStorage.clear()
+		globalThis.IntersectionObserver = FakeObserver as unknown as typeof IntersectionObserver
+	})
+
+	afterEach(() => {
+		vi.resetModules()
+	})
+
+	async function columnFor(sourceId: string, hostedRecord?: number) {
+		if (hostedRecord !== undefined) {
+			localStorage.setItem('thenews:hosted:v1', JSON.stringify({ [sourceId]: hostedRecord }))
+		}
+		localStorage.setItem(
+			`thenews:feed:v1:${sourceId}`,
+			JSON.stringify({ fetchedAt: Date.now(), items: [item('https://example.com/a')] })
+		)
+		const { Column } = await import('../src/ui/column')
+		const { sourceById: byId } = await import('../src/sources/index')
+		const column = new Column(
+			byId(sourceId)!,
+			() => {},
+			() => {}
+		)
+		await column.activate()
+		return column
+	}
+
+	it('shows the live fetch time for a browser source despite a stale hosted record', async () => {
+		const column = await columnFor('hn', Date.now() - 8 * 3600 * 1000)
+		expect(column.el.querySelector('.col-foot')?.textContent).toContain('Updated just now')
+	})
+
+	it('keeps showing the publish time for a hosted source', async () => {
+		const column = await columnFor('lobsters', Date.now() - 2 * 3600 * 1000)
+		expect(column.el.querySelector('.col-foot')?.textContent).toContain('Updated 2h ago')
+	})
+})
+
 describe('Column novelty', () => {
 	const A = 'https://example.com/a'
 	const B = 'https://example.com/b'
@@ -186,6 +226,23 @@ describe('Column novelty', () => {
 		expect(urls(column, '.item.is-blocked')).toEqual([C])
 	})
 
+	it('keeps blocked items visible and dimmed by default', async () => {
+		const blocked = 'https://blocked.example/x'
+		localStorage.setItem('thenews:blocked:v1', JSON.stringify(['blocked.example']))
+		const column = await columnWith([item(blocked), item(A)])
+		expect(urls(column, '.item[data-url]:not([hidden])')).toEqual([blocked, A])
+	})
+
+	it('hides entries from blocked domains when the reader chooses to hide them', async () => {
+		const blocked = 'https://blocked.example/x'
+		localStorage.setItem('thenews:blocked:v1', JSON.stringify(['blocked.example']))
+		const column = await columnWith([item(blocked), item(A)])
+		const { updateSettings } = await import('../src/settings')
+		updateSettings({ blockedMode: 'hide' })
+		column.restyle()
+		expect(urls(column, '.item[data-url]:not([hidden])')).toEqual([A])
+	})
+
 	it('drops the bold and flash when a site is blocked mid-visit', async () => {
 		const column = await columnWith([item(A)])
 		column.setVisible(true)
@@ -320,5 +377,54 @@ describe('Column novelty', () => {
 		column.setVisible(true)
 		observer().intersect(B, C)
 		expect(unseenUrls(column)).toEqual([])
+	})
+})
+
+describe('Column stagger index', () => {
+	beforeEach(() => {
+		localStorage.clear()
+		globalThis.IntersectionObserver = FakeObserver as unknown as typeof IntersectionObserver
+	})
+
+	afterEach(() => {
+		vi.unstubAllGlobals()
+		vi.resetModules()
+	})
+
+	async function columnWithCache() {
+		localStorage.setItem(
+			'thenews:feed:v1:hn',
+			JSON.stringify({
+				fetchedAt: Date.now(),
+				items: [item('https://example.com/a'), item('https://example.com/b')],
+			})
+		)
+		const { Column } = await import('../src/ui/column')
+		const { sourceById: byId } = await import('../src/sources/index')
+		return new Column(
+			byId('hn')!,
+			() => {},
+			() => {}
+		)
+	}
+
+	it('writes a 1-based fallback index when sibling-index() is unsupported', async () => {
+		vi.stubGlobal('CSS', { supports: () => false })
+		const column = await columnWithCache()
+		await column.prefetch()
+		const indices = [...column.el.querySelectorAll<HTMLElement>('.item')].map((row) =>
+			row.style.getPropertyValue('--sibling-index')
+		)
+		expect(indices).toEqual(['1', '2'])
+	})
+
+	it('skips the fallback write when sibling-index() is supported', async () => {
+		vi.stubGlobal('CSS', { supports: () => true })
+		const column = await columnWithCache()
+		await column.prefetch()
+		const indices = [...column.el.querySelectorAll<HTMLElement>('.item')].map((row) =>
+			row.style.getPropertyValue('--sibling-index')
+		)
+		expect(indices).toEqual(['', ''])
 	})
 })

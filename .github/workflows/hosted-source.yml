@@ -1,9 +1,5 @@
 name: Fetch a hosted source
 
-# Called by the workflow of each hosted source. It fetches the source, and only
-# if that worked it replaces the single file on the branch `data-<source>`.
-# A failed run publishes nothing, so the app keeps reading the last good feed.
-
 on:
   workflow_call:
     inputs:
@@ -40,8 +36,6 @@ jobs:
           PRODUCTHUNT_TOKEN: ${{ secrets.PRODUCTHUNT_TOKEN }}
         run: node scripts/hosted/run.mjs "$SOURCE" "$RUNNER_TEMP/feed/feed.json"
 
-      # The branch holds one commit with one file. Each run replaces it, so the
-      # repository does not grow with every update.
       - name: Publish the feed
         env:
           GITHUB_TOKEN: ${{ github.token }}

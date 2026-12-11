@@ -102,18 +102,18 @@ describe('recordHeat', () => {
 
 describe('cadence normalization', () => {
 	it('compensates a slow source against an hourly one for equal reads', () => {
-		recordRead('hibp', 0)
+		recordRead('cisakev', 0)
 		recordRead('spectrumclimate', 0)
-		expect(temperature('hibp', 'day', 0)).toBe(12 * temperature('spectrumclimate', 'day', 0))
-		expect(sortByTemperature(['spectrumclimate', 'hibp'], 'day', 0)).toEqual([
-			'hibp',
+		expect(temperature('cisakev', 'day', 0)).toBe(12 * temperature('spectrumclimate', 'day', 0))
+		expect(sortByTemperature(['spectrumclimate', 'cisakev'], 'day', 0)).toEqual([
+			'cisakev',
 			'spectrumclimate',
 		])
 	})
 
 	it('scales by the hosted refresh interval relative to the fastest hosted cadence', () => {
-		expect(cadenceFactor('hibp') / cadenceFactor('spectrumclimate')).toBe(12)
-		expect(cadenceFactor('ghadvisories')).toBe(6)
+		expect(cadenceFactor('cisakev') / cadenceFactor('spectrumclimate')).toBe(12)
+		expect(cadenceFactor('gitguardian')).toBe(12)
 	})
 
 	it('leaves live browser-fetched sources unscaled', () => {

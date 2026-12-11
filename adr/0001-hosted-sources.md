@@ -1,4 +1,4 @@
-# 4. Hosted sources are fetched by GitHub workflows
+# 1. Hosted sources are fetched by GitHub workflows
 
 Status: Accepted
 
@@ -14,6 +14,9 @@ The app is a static page with no server of its own.
   on a schedule, which force-pushes one file, `feed.json`, to a branch `data-<source>`.
   The app reads that file through `raw.githubusercontent.com`, which sends
   `Access-Control-Allow-Origin: *`.
+- A run publishes only after the fetch succeeded, so a failed run leaves the last good
+  feed in place. Each `data-<source>` branch holds one commit with that one file, and
+  every run replaces it, so the repository does not grow with every update.
 - The feed file is produced by this project but is still validated like any other input
   (minimum entries, generation time).
 - A hosted source is listed only after the app has read a feed recent enough. A workflow

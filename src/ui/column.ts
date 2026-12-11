@@ -11,6 +11,7 @@ import type { FeedItem, SourceMeta } from '../sources/types'
 import { el, icon } from './dom'
 
 const SKELETON_ROWS = 8
+const SIBLING_INDEX = CSS.supports('animation-delay: calc(sibling-index() * 0.1s)')
 
 function externalLink(className: string, href: string, text: string): HTMLAnchorElement {
 	const link = el('a', className, text)
@@ -77,7 +78,9 @@ function rowBlocked(row: HTMLElement, sourceId?: string): boolean {
 
 function applyState(row: HTMLElement): void {
 	const { site, url } = row.dataset
-	row.hidden = url !== undefined && isHidden(url)
+	const siteBlocked = site !== undefined && isBlocked(site)
+	row.hidden =
+		(url !== undefined && isHidden(url)) || (siteBlocked && getSettings().blockedMode === 'hide')
 	const read = url !== undefined && isRead(url)
 	row.classList.toggle('is-read', read)
 	const blocked = rowBlocked(row)
@@ -91,7 +94,7 @@ function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIEl
 	row.dataset.url = item.url
 	row.dataset.title = item.title
 	row.dataset.source = source.id
-	row.style.setProperty('--i', String(index))
+	if (!SIBLING_INDEX) row.style.setProperty('--sibling-index', String(index + 1))
 	const site = siteOf(item, source)
 	if (site) row.dataset.site = site
 	applyState(row)
@@ -192,8 +195,13 @@ export class Column {
 	private renderHead(): HTMLElement {
 		const head = el('header', 'col-head')
 		const titles = el('div')
-		const title = el('h2', 'col-title', this.source.name)
+		const title = el('h2', 'col-title')
 		title.id = `title-${this.source.id}`
+		const link = el('a', undefined, this.source.name)
+		link.href = this.source.home
+		link.rel = 'noopener'
+		if (getSettings().newTab) link.target = '_blank'
+		title.append(link)
 		titles.append(title, el('p', 'col-tagline', this.source.tagline))
 		const settings = el('button', 'icon-btn col-settings')
 		settings.type = 'button'
@@ -220,7 +228,6 @@ export class Column {
 	}
 
 	private async fetch(priority: RequestPriority): Promise<void> {
-		this.el.dataset.state = 'loading'
 		if (!this.shown) this.body.replaceChildren(renderSkeleton())
 		try {
 			this.render(await refresh(this.source, priority))
@@ -268,14 +275,11 @@ export class Column {
 	}
 
 	private render(feed: Feed): void {
-		const entering = this.shown === undefined
 		this.shown = feed
-		this.el.dataset.state = 'ready'
 		if (feed.items.length === 0) {
 			this.body.replaceChildren(el('p', 'notice', 'This source returned no entries.'))
 		} else {
 			const list = el('ol', 'list')
-			if (entering) list.classList.add('is-new')
 			list.append(...feed.items.map((item, index) => renderItem(item, index, this.source)))
 			this.body.replaceChildren(list)
 		}
@@ -297,11 +301,12 @@ export class Column {
 			this.foot.replaceChildren()
 			return
 		}
-		const updated = updatedLabel(generatedAt(this.source.id) ?? this.shown.fetchedAt)
-		const home = el('a', undefined, hostOf(this.source.home))
-		home.href = this.source.home
-		home.rel = 'noopener'
-		this.foot.replaceChildren(el('span', undefined, updated), el('span', 'dot', '·'), home)
+		const updated = updatedLabel(
+			this.source.hosted
+				? (generatedAt(this.source.id) ?? this.shown.fetchedAt)
+				: this.shown.fetchedAt
+		)
+		this.foot.replaceChildren(el('span', undefined, updated))
 		if (!problem) return
 		const warning = el('p', 'foot-problem', `Could not refresh. ${problem} `)
 		warning.setAttribute('role', 'status')
@@ -310,7 +315,6 @@ export class Column {
 	}
 
 	private renderError(message: string): void {
-		this.el.dataset.state = 'error'
 		if (this.shown) {
 			this.renderFoot(message)
 			return

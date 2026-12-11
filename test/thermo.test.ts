@@ -6,24 +6,22 @@ function fill(svg: SVGElement): SVGElement {
 }
 
 describe('thermo gauge', () => {
-	it('fills the tube proportionally to the fraction', () => {
-		expect(fill(thermo(0.5)).getAttribute('height')).toBe('12')
-		expect(fill(thermo(0.25)).getAttribute('height')).toBe('6')
-	})
-
-	it('is empty at zero and full at one', () => {
-		expect(fill(thermo(0)).getAttribute('height')).toBe('0')
-		expect(fill(thermo(1)).getAttribute('height')).toBe('24')
+	it('stores the fraction for CSS to turn into geometry and color', () => {
+		expect(thermo(0.5).style.getPropertyValue('--heat')).toBe('0.5')
+		expect(thermo(0.25).style.getPropertyValue('--heat')).toBe('0.25')
 	})
 
 	it('clamps out-of-range fractions', () => {
-		expect(fill(thermo(2)).getAttribute('height')).toBe('24')
-		expect(fill(thermo(-1)).getAttribute('height')).toBe('0')
+		expect(thermo(2).style.getPropertyValue('--heat')).toBe('1')
+		expect(thermo(-1).style.getPropertyValue('--heat')).toBe('0')
 	})
 
-	it('warms from blue to red as it fills', () => {
-		expect(fill(thermo(0)).getAttribute('fill')).toContain('hsl(220')
-		expect(fill(thermo(1)).getAttribute('fill')).toContain('hsl(0')
+	it('leaves fill geometry and color to the stylesheet', () => {
+		const node = fill(thermo(0.5))
+		expect(node.getAttribute('y')).toBe(null)
+		expect(node.getAttribute('height')).toBe(null)
+		expect(node.getAttribute('fill')).toBe(null)
+		expect(thermo(0.5).querySelector('.thermo-bulb')?.getAttribute('fill')).toBe(null)
 	})
 
 	it('renders a vertical thermometer with a bulb', () => {

@@ -1,8 +1,9 @@
 import { isAvailable, onAvailabilityChange } from '../availability'
-import { hiddenCount, showAllHidden } from '../hidden'
 import { checkHosted } from '../hosted-check'
 import {
+	type BlockedMode,
 	DESC_MAX,
+	enabledIds,
 	getSettings,
 	type SourceSetting,
 	type Theme,
@@ -10,18 +11,12 @@ import {
 	withHiddenSources,
 } from '../settings'
 import { sourceById } from '../sources/index'
-import {
-	anyHeat,
-	HEAT,
-	recordHeat,
-	temperature,
-	WINDOW_LABELS,
-	WINDOWS,
-	type Window,
-} from '../temperature'
-import { el, enableOutsideDismiss } from './dom'
+import { GROUPS } from '../sources/types'
+import { anyHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
+import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
 import { createSourceList, type SourceList } from './source-list'
+import { openStatsDialog } from './stats-dialog'
 
 const THEMES: ReadonlyArray<readonly [value: Theme, label: string]> = [
 	['auto', 'Auto'],
@@ -32,6 +27,8 @@ const THEMES: ReadonlyArray<readonly [value: Theme, label: string]> = [
 let dialog: HTMLDialogElement | undefined
 let sources: SourceList | undefined
 let activeWindow: Window = 'day'
+let sessionEnabled: string[] = []
+let bulkApplying = false
 
 function renderThemePicker(): HTMLElement {
 	const group = el('fieldset', 'pref')
@@ -103,30 +100,21 @@ function renderSwipeSelect(slot: SwipeSlot, label: string): HTMLElement {
 	return row
 }
 
-function renderHiddenEntries(): HTMLElement {
-	const row = el('p', 'hidden-entries')
-	const render = (): void => {
-		const count = hiddenCount()
-		row.replaceChildren(count === 1 ? '1 hidden entry. ' : `${count} hidden entries. `)
-		if (count === 0) return
-		const button = el('button', 'link-btn', 'Show them again')
-		button.type = 'button'
-		button.addEventListener('click', () => {
-			showAllHidden()
-			updateSettings({})
-			render()
-		})
-		row.append(button)
-	}
-	render()
-	return row
-}
-
 function renderSwipeSettings(): HTMLElement {
 	const section = el('section', 'pref pref-swipe')
 	const grid = el('div', 'swipe-grid')
 	grid.append(...SLOT_LABELS.map(([slot, label]) => renderSwipeSelect(slot, label)))
-	section.append(el('h3', undefined, 'Swipe gestures'), grid, renderHiddenEntries())
+	section.append(el('h3', undefined, 'Swipe gestures'), grid)
+	return section
+}
+
+function renderStatsSection(): HTMLElement {
+	const section = el('section', 'pref pref-stats')
+	section.setAttribute('aria-label', 'Statistics')
+	const stats = el('button', 'link-btn', 'Reading statistics')
+	stats.type = 'button'
+	stats.addEventListener('click', () => openStatsDialog())
+	section.append(stats)
 	return section
 }
 
@@ -154,6 +142,24 @@ function renderDescSlider(): HTMLElement {
 	return row
 }
 
+const BLOCKED_MODES: ReadonlyArray<readonly [value: BlockedMode, label: string]> = [
+	['dim', 'Dim and cross out'],
+	['hide', 'Hide entries'],
+]
+
+function renderBlockedModeSelect(): HTMLElement {
+	const row = el('label', 'select-row')
+	const select = el('select', 'select')
+	for (const [value, label] of BLOCKED_MODES) select.append(new Option(label, value))
+	select.value = getSettings().blockedMode
+	select.addEventListener('change', () => {
+		const mode = BLOCKED_MODES.find(([value]) => value === select.value)?.[0]
+		if (mode) updateSettings({ blockedMode: mode })
+	})
+	row.append(el('span', undefined, 'Blocked domains'), select)
+	return row
+}
+
 function renderEntries(): HTMLElement {
 	const section = el('section', 'pref')
 	section.append(
@@ -161,7 +167,8 @@ function renderEntries(): HTMLElement {
 		renderDescSlider(),
 		renderSwitch('Show status row', getSettings().showStatus, (showStatus) =>
 			updateSettings({ showStatus })
-		)
+		),
+		renderBlockedModeSelect()
 	)
 	return section
 }
@@ -174,7 +181,6 @@ function listedSources(): SourceSetting[] {
 }
 
 const CONFIRM_WINDOW_MS = 5000
-const MS_PER_S = 1000
 const RESET_LABEL = 'Start fresh'
 const CONFIRM_LABEL = 'Tap again to delete everything'
 
@@ -204,7 +210,7 @@ function renderReset(): HTMLElement {
 		el(
 			'p',
 			undefined,
-			'TheNews saves everything in this browser, in cookies and local storage; it has no accounts and no server of its own. Start fresh deletes your sources, blocked sites, opened links and cached feeds, then shows the first-run screen.'
+			'TheNews saves everything in this browser, in cookies and local storage. It has no accounts and no server of its own. Start fresh deletes your sources, blocked sites, opened links and cached feeds, then shows the first-run screen.'
 		),
 		button
 	)
@@ -239,6 +245,7 @@ function renderPreview(): void {
 			const badge = el('span', 'badge preview-badge', source.mark)
 			badge.style.setProperty('--badge-bg', source.badge[0])
 			badge.style.setProperty('--badge-fg', source.badge[1])
+			mountBadgeIcon(badge, source)
 			badge.dataset.id = source.id
 			if (source.id === activeId) badge.classList.add('is-active')
 			return badge
@@ -284,21 +291,26 @@ function updateBulkToggle(): void {
 	if (button) button.textContent = allEnabled() ? 'Disable all' : 'Enable all'
 }
 
+function renderGroupLegend(): HTMLElement {
+	const legend = el('ul', 'src-legend')
+	legend.setAttribute('aria-label', 'Source groups')
+	for (const group of GROUPS) {
+		const item = el('li', 'src-legend-item')
+		item.style.setProperty('--group-color', group.color)
+		item.append(el('span', 'src-dot'), el('span', undefined, group.label))
+		legend.append(item)
+	}
+	return legend
+}
+
 function renderBulkBar(): HTMLElement {
 	const bar = el('div', 'bulk-bar')
 	const toggle = el('button', 'link-btn bulk-toggle', allEnabled() ? 'Disable all' : 'Enable all')
 	toggle.type = 'button'
 	toggle.addEventListener('click', () => {
-		const enable = !allEnabled()
-		const next = listedSources().map((setting) => {
-			if (setting.enabled !== enable) {
-				recordHeat(setting.id, enable ? HEAT.enable : HEAT.disable)
-			}
-			return { ...setting, enabled: enable }
-		})
-		updateSettings({ sources: withHiddenSources(next) })
-		sources?.render(listedSources(), activeWindow)
-		renderPreview()
+		bulkApplying = true
+		sources?.setAll(!allEnabled())
+		bulkApplying = false
 		updateBulkToggle()
 	})
 	const shuffle = el('button', 'link-btn bulk-shuffle', 'Shuffle enabled')
@@ -326,6 +338,7 @@ function renderBulkBar(): HTMLElement {
 
 function build(): HTMLDialogElement {
 	const sheet = el('dialog', 'sheet')
+	sheet.id = 'manage-sheet'
 	sheet.setAttribute('aria-labelledby', 'manage-title')
 	sheet.setAttribute('closedby', 'any')
 	enableOutsideDismiss(sheet)
@@ -340,7 +353,19 @@ function build(): HTMLDialogElement {
 	title.id = 'manage-title'
 	const done = el('button', 'link-btn done', 'Done')
 	done.type = 'button'
-	done.addEventListener('click', () => sheet.close())
+	if ('commandForElement' in HTMLButtonElement.prototype) {
+		done.setAttribute('commandfor', sheet.id)
+		done.setAttribute('command', 'close')
+	} else done.addEventListener('click', () => sheet.close())
+	sheet.addEventListener('close', () => {
+		const enabled = new Set(enabledIds())
+		const target = sessionEnabled.findLast((id) => {
+			const source = sourceById(id)
+			return source !== undefined && enabled.has(id) && isAvailable(source)
+		})
+		sessionEnabled = []
+		if (target && location.hash.slice(1) !== target) location.hash = `#${target}`
+	})
 	head.append(title, done)
 
 	previewWrap = el('div', 'strip-preview')
@@ -351,7 +376,13 @@ function build(): HTMLDialogElement {
 
 	const body = el('div', 'sheet-body')
 	sources = createSourceList({
+		grouped: false,
 		onChange: (next) => {
+			if (!bulkApplying) {
+				const before = new Set(enabledIds())
+				for (const setting of next)
+					if (setting.enabled && !before.has(setting.id)) sessionEnabled.push(setting.id)
+			}
 			updateSettings({ sources: withHiddenSources(next) })
 			renderPreview()
 		},
@@ -371,11 +402,24 @@ function build(): HTMLDialogElement {
 		renderNewTabSwitch(),
 		renderEntries(),
 		renderSwipeSettings(),
+		renderStatsSection(),
 		renderReset()
 	)
 	const sourcesWrap = el('div', 'sources-wrap')
-	sourcesWrap.append(renderTemperatureBar(), renderBulkBar(), previewWrap, ...sources.nodes)
-	body.append(sourcesWrap, prefs)
+	sourcesWrap.append(
+		renderTemperatureBar(),
+		renderBulkBar(),
+		previewWrap,
+		sources.searchWrap,
+		renderGroupLegend(),
+		...sources.nodes
+	)
+	const sourcesSection = el('details', 'sheet-section')
+	sourcesSection.open = true
+	sourcesSection.append(el('summary', 'section-head', 'Sources'), sourcesWrap)
+	const settingsSection = el('details', 'sheet-section')
+	settingsSection.append(el('summary', 'section-head', 'Settings'), prefs)
+	body.append(sourcesSection, settingsSection)
 
 	sheet.append(head, body)
 	document.body.append(sheet)
@@ -385,23 +429,11 @@ function build(): HTMLDialogElement {
 export function openManageDialog(focusSource?: string): void {
 	dialog?.remove()
 	dialog = build()
+	sessionEnabled = []
 	sources?.render(listedSources(), activeWindow)
 	dialog.showModal()
 	renderPreview()
 	updateBulkToggle()
-	if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-		const root = getComputedStyle(document.documentElement)
-		const ms = Number.parseFloat(root.getPropertyValue('--sheet-move')) * MS_PER_S
-		const rise = root.getPropertyValue('--gutter').trim()
-		if (ms > 0)
-			dialog.animate(
-				[
-					{ translate: `0 ${rise}`, opacity: 0 },
-					{ translate: '0 0', opacity: 1 },
-				],
-				{ duration: ms, easing: 'ease' }
-			)
-	}
 	if (focusSource) {
 		const row = dialog.querySelector<HTMLElement>(`.src[data-id="${focusSource}"]`)
 		row?.scrollIntoView({ block: 'center' })

@@ -294,6 +294,30 @@ describe('sync, tabs and hash', () => {
 		expect(currentTabId(tabsEl)).toBe('github')
 	})
 
+	it('focuses the next column when the current source is disabled', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')?.click()
+		deck.sync(['hn', 'devto'])
+		expect(currentTabId(tabsEl)).toBe('devto')
+	})
+
+	it('stays at the new last column when the disabled source was last', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
+		deck.sync(['hn', 'github'])
+		expect(currentTabId(tabsEl)).toBe('github')
+	})
+
+	it('skips disabled neighbors when falling back to the left', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
+		deck.sync(['hn'])
+		expect(currentTabId(tabsEl)).toBe('hn')
+	})
+
 	it('propagates setNewTab to every column', () => {
 		const { deck, deckEl } = makeDeck()
 		deck.sync(['hn', 'github'])
@@ -394,5 +418,17 @@ describe('engagement heat', () => {
 		deck.sync(['hn', 'github'])
 		deck.swipe(row({ url: 'https://x.example/' }), 'next')
 		expect(temperature('hn', 'all')).toBeCloseTo(0.9)
+	})
+})
+
+describe('tab badge pop', () => {
+	it('pops on tap and clears when the animation ends', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github'])
+		const tab = tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')
+		tab?.click()
+		expect(tab?.classList.contains('is-tapped')).toBe(true)
+		tab?.querySelector('.badge')?.dispatchEvent(new Event('animationend', { bubbles: true }))
+		expect(tab?.classList.contains('is-tapped')).toBe(false)
 	})
 })

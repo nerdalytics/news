@@ -17,7 +17,9 @@
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
 		"lint:comments": "node scripts/lint-comments.mjs",
-		"ci": "biome check && tsc --noEmit && vitest run && vite build && npm run lint:comments"
+		"adr": "sh scripts/adr.sh",
+		"adr:check": "sh scripts/adr.sh --check",
+		"ci": "biome check && tsc --noEmit && vitest run && vite build && npm run lint:comments && npm run adr:check"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.8",
@@ -25,6 +27,6 @@
 		"jsdom": "31.0.1",
 		"typescript": "7.0.2",
 		"vite": "8.3.8",
-		"vitest": "5.1.0"
+		"vitest": "5.1.2"
 	}
 }

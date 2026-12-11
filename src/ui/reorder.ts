@@ -1,4 +1,5 @@
 interface ReorderOptions {
+	constrain?: (dragged: HTMLElement, other: HTMLElement) => boolean
 	scroller: HTMLElement
 	onMove: (row: HTMLElement) => void
 	onChange: () => void
@@ -44,7 +45,9 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 	}
 
 	const rowsOf = (): HTMLElement[] =>
-		(Array.from(list.children) as HTMLElement[]).filter((child) => child.tagName === 'LI')
+		(Array.from(list.children) as HTMLElement[]).filter(
+			(child) => child.tagName === 'LI' && !child.classList.contains('src-group')
+		)
 
 	function glide(
 		child: HTMLElement,
@@ -101,7 +104,7 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 		if (!current) return
 		for (let guard = list.children.length; guard > 0; guard -= 1) {
 			const hit = rowUnderPointer()
-			if (!hit) break
+			if (!hit || options.constrain?.(current, hit) === false) break
 			const rect = current.getBoundingClientRect()
 			const children = rowsOf()
 			const from = children.indexOf(current)
@@ -153,6 +156,7 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 	}
 
 	list.addEventListener('pointerdown', (event) => {
+		if (list.classList.contains('is-filtered')) return
 		const target = rowOf(event.target)
 		if (!target || event.button !== 0) return
 		event.preventDefault()
@@ -188,13 +192,12 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 	list.addEventListener('keydown', (event) => {
 		const target = rowOf(event.target)
 		if (!target) return
-		const sibling =
-			event.key === 'ArrowUp'
-				? target.previousElementSibling
-				: event.key === 'ArrowDown'
-					? target.nextElementSibling
-					: null
-		if (!sibling) return
+		const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+		if (step === 0) return
+		let sibling = step < 0 ? target.previousElementSibling : target.nextElementSibling
+		while (sibling?.classList.contains('src-group'))
+			sibling = step < 0 ? sibling.previousElementSibling : sibling.nextElementSibling
+		if (!sibling || options.constrain?.(target, sibling as HTMLElement) === false) return
 		event.preventDefault()
 		if (event.key === 'ArrowUp') glidePush(target, () => sibling.before(target))
 		else glidePush(target, () => sibling.after(target))

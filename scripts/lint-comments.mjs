@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { extract, files } from './comments.mjs'
 
-const EXEMPT = /biome-ignore/
+const EXEMPT = /biome-ignore|^# v\d+\.\d+\.\d+$/
 const BUDGET_FILE = 'comment-budget'
 
 const offenders = []

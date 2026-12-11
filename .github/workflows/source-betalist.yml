@@ -1,6 +1,5 @@
 name: "Source: BetaList"
 
-# Every three hours. The feed gains a few entries a day.
 on:
   schedule:
     - cron: "41 * * * *"

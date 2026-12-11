@@ -1,4 +1,4 @@
-# 6. iOS home-screen web app integration
+# 3. iOS home-screen web app integration
 
 Status: Accepted
 

@@ -1,6 +1,5 @@
 name: "Source: TechCrunch"
 
-# Hourly. A news feed publishes throughout the day.
 on:
   schedule:
     - cron: "5 * * * *"
