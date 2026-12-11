@@ -204,14 +204,14 @@ describe('reading statistics', () => {
 		return document.querySelector('.stats-sheet') as HTMLElement
 	}
 
-	it('replaces the hidden line with a statistics button', () => {
+	it('replaces the hidden line with a statistics button in its own section', () => {
 		openManageDialog()
 		expect(sheet().querySelector('.hidden-entries')).toBeNull()
-		expect(
-			[...sheet().querySelectorAll('button')].some(
-				(node) => node.textContent === 'Reading statistics'
-			)
-		).toBe(true)
+		const button = [...sheet().querySelectorAll('button')].find(
+			(node) => node.textContent === 'Reading statistics'
+		)
+		expect(button?.closest('.pref-stats')).not.toBeNull()
+		expect(button?.closest('.pref-swipe')).toBeNull()
 	})
 
 	it('shows the hidden count and restores on demand', () => {

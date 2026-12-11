@@ -102,10 +102,16 @@ function renderSwipeSettings(): HTMLElement {
 	const section = el('section', 'pref pref-swipe')
 	const grid = el('div', 'swipe-grid')
 	grid.append(...SLOT_LABELS.map(([slot, label]) => renderSwipeSelect(slot, label)))
+	section.append(el('h3', undefined, 'Swipe gestures'), grid)
+	return section
+}
+
+function renderStatsSection(): HTMLElement {
+	const section = el('section', 'pref pref-stats')
 	const stats = el('button', 'link-btn', 'Reading statistics')
 	stats.type = 'button'
 	stats.addEventListener('click', () => openStatsDialog())
-	section.append(el('h3', undefined, 'Swipe gestures'), grid, stats)
+	section.append(stats)
 	return section
 }
 
@@ -361,6 +367,7 @@ function build(): HTMLDialogElement {
 		renderNewTabSwitch(),
 		renderEntries(),
 		renderSwipeSettings(),
+		renderStatsSection(),
 		renderReset()
 	)
 	const sourcesWrap = el('div', 'sources-wrap')
