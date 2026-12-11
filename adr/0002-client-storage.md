@@ -1,4 +1,4 @@
-# 5. Client storage is best-effort
+# 2. Client storage is best-effort
 
 Status: Accepted
 

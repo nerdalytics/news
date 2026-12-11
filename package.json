@@ -17,6 +17,8 @@
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
 		"lint:comments": "node scripts/lint-comments.mjs",
+		"adr": "sh scripts/adr.sh",
+		"adr:check": "sh scripts/adr.sh --check",
 		"ci": "biome check && tsc --noEmit && vitest run && vite build && npm run lint:comments"
 	},
 	"devDependencies": {
