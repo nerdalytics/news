@@ -821,6 +821,12 @@ button {
 	margin-top: var(--gap-s);
 }
 
+.sheet-body > .sheet-section:last-child:not([open]) {
+	position: sticky;
+	bottom: calc(-1 * (var(--safe-bottom) + 24px));
+	z-index: 2;
+}
+
 .src-search-wrap {
 	display: block;
 	margin-bottom: var(--gap-s);
