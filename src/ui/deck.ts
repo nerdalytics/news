@@ -2,6 +2,7 @@ import { hide } from '../hidden'
 import { markRead, markUnread } from '../read'
 import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../settings'
 import { sourceById } from '../sources/index'
+import { recordClick, recordOpen, recordScroll } from '../stats'
 import { HEAT, recordHeat, recordRead } from '../temperature'
 import { Column } from './column'
 import { el, mountBadgeIcon, popBadge, prefersReducedMotion, slideView, whenIdle } from './dom'
@@ -190,6 +191,7 @@ export class Deck {
 		const delta = Math.abs(y - this.lastScrollY)
 		this.lastScrollY = y
 		if (delta === 0) return
+		recordScroll(id, delta)
 		const height = column.el.scrollHeight
 		if (height <= 0) return
 		const distance = (this.scrollDistance.get(id) ?? 0) + delta
@@ -215,7 +217,10 @@ export class Deck {
 		const link = target.closest<HTMLAnchorElement>('a.title, a.comments')
 		if (!link || event.button > 1) return
 		const sourceId = target.closest<HTMLElement>('[id^="source-"]')?.id.replace('source-', '')
-		if (sourceId) recordRead(sourceId)
+		if (sourceId) {
+			recordRead(sourceId)
+			recordClick(sourceId)
+		}
 		if (link.classList.contains('title')) {
 			markRead(link.href)
 			this.restyle()
@@ -341,6 +346,7 @@ export class Deck {
 
 	private show(id: string, animate = false): void {
 		if (!this.columns.has(id)) return
+		recordOpen(id)
 		const from = this.current ? this.order.indexOf(this.current) : 0
 		const to = this.order.indexOf(id)
 		const update = (): void => {
