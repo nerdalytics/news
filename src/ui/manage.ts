@@ -414,7 +414,12 @@ function build(): HTMLDialogElement {
 		renderGroupLegend(),
 		...sources.nodes
 	)
-	body.append(sourcesWrap, prefs)
+	const sourcesSection = el('details', 'sheet-section')
+	sourcesSection.open = true
+	sourcesSection.append(el('summary', 'section-head', 'Sources'), sourcesWrap)
+	const settingsSection = el('details', 'sheet-section')
+	settingsSection.append(el('summary', 'section-head', 'Settings'), prefs)
+	body.append(sourcesSection, settingsSection)
 
 	sheet.append(head, body)
 	document.body.append(sheet)
