@@ -88,13 +88,16 @@ export function bucketFor(store: StatsStore, id: string, period: Period, now = D
 
 export function totalsFor(store: StatsStore, period: Period, now = Date.now()): Bucket {
 	const total = { at: periodStart(period, now), opens: 0, clicks: 0, refreshes: 0, scroll: 0 }
+	let earliest = now
 	for (const id of Object.keys(store)) {
 		const bucket = bucketFor(store, id, period, now)
 		total.opens += bucket.opens
 		total.clicks += bucket.clicks
 		total.refreshes += bucket.refreshes
 		total.scroll += bucket.scroll
+		earliest = Math.min(earliest, bucket.at)
 	}
+	if (period === 'all') total.at = earliest
 	return total
 }
 
