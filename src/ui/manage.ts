@@ -108,6 +108,7 @@ function renderSwipeSettings(): HTMLElement {
 
 function renderStatsSection(): HTMLElement {
 	const section = el('section', 'pref pref-stats')
+	section.setAttribute('aria-label', 'Statistics')
 	const stats = el('button', 'link-btn', 'Reading statistics')
 	stats.type = 'button'
 	stats.addEventListener('click', () => openStatsDialog())
