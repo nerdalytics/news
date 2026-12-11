@@ -3,6 +3,7 @@ import { createSourceList } from '../src/ui/source-list'
 
 function list() {
 	return createSourceList({
+		grouped: false,
 		scroller: document.createElement('div'),
 		onChange: () => {},
 	})
@@ -58,7 +59,11 @@ describe('source list reconcile', () => {
 describe('row tap toggle', () => {
 	function tracked() {
 		const onChange = vi.fn()
-		const source = createSourceList({ scroller: document.createElement('div'), onChange })
+		const source = createSourceList({
+			grouped: false,
+			scroller: document.createElement('div'),
+			onChange,
+		})
 		source.render(settings)
 		return { onChange, source }
 	}
@@ -147,12 +152,39 @@ describe('row tap toggle', () => {
 })
 
 describe('grouped and searchable list', () => {
-	function tracked() {
+	function tracked(grouped = true) {
 		const onChange = vi.fn()
-		const source = createSourceList({ scroller: document.createElement('div'), onChange })
+		const source = createSourceList({
+			grouped,
+			scroller: document.createElement('div'),
+			onChange,
+		})
 		source.render(settings)
 		return { onChange, source }
 	}
+
+	it('renders a flat list in the given order without headers', () => {
+		const { source } = tracked(false)
+		expect(source.nodes[0].querySelectorAll('.src-group')).toHaveLength(0)
+		const ids = [...source.nodes[0].querySelectorAll<HTMLElement>('.src')].map(
+			(row) => row.dataset.id
+		)
+		expect(ids).toEqual(['hn', 'github'])
+	})
+
+	it('marks each flat row with its group color dot', () => {
+		const { source } = tracked(false)
+		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')
+		expect(row?.querySelector('.src-dot')).not.toBeNull()
+		expect(row?.style.getPropertyValue('--group-color')).not.toBe('')
+	})
+
+	it('colors the group headers in the grouped list', () => {
+		const { source } = tracked()
+		const header = source.nodes[0].querySelector<HTMLElement>('.src-group')
+		expect(header?.querySelector('.src-dot')).not.toBeNull()
+		expect(header?.style.getPropertyValue('--group-color')).not.toBe('')
+	})
 
 	it('renders a header per non-empty group in catalog order', () => {
 		const { source } = tracked()

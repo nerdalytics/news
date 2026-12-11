@@ -10,6 +10,7 @@ import {
 	withHiddenSources,
 } from '../settings'
 import { sourceById } from '../sources/index'
+import { GROUPS } from '../sources/types'
 import { anyHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
 import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
@@ -270,6 +271,18 @@ function updateBulkToggle(): void {
 	if (button) button.textContent = allEnabled() ? 'Disable all' : 'Enable all'
 }
 
+function renderGroupLegend(): HTMLElement {
+	const legend = el('ul', 'src-legend')
+	legend.setAttribute('aria-label', 'Source groups')
+	for (const group of GROUPS) {
+		const item = el('li', 'src-legend-item')
+		item.style.setProperty('--group-color', group.color)
+		item.append(el('span', 'src-dot'), el('span', undefined, group.label))
+		legend.append(item)
+	}
+	return legend
+}
+
 function renderBulkBar(): HTMLElement {
 	const bar = el('div', 'bulk-bar')
 	const toggle = el('button', 'link-btn bulk-toggle', allEnabled() ? 'Disable all' : 'Enable all')
@@ -343,6 +356,7 @@ function build(): HTMLDialogElement {
 
 	const body = el('div', 'sheet-body')
 	sources = createSourceList({
+		grouped: false,
 		onChange: (next) => {
 			if (!bulkApplying) {
 				const before = new Set(enabledIds())
@@ -377,6 +391,7 @@ function build(): HTMLDialogElement {
 		renderBulkBar(),
 		previewWrap,
 		sources.searchWrap,
+		renderGroupLegend(),
 		...sources.nodes
 	)
 	body.append(sourcesWrap, prefs)

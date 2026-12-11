@@ -341,6 +341,20 @@ describe('availability changes', () => {
 	})
 })
 
+describe('source groups', () => {
+	it('renders the groups as a color legend instead of list sections', () => {
+		openManageDialog()
+		const legend = sheet().querySelectorAll('.src-legend .src-legend-item')
+		expect(legend.length).toBe(6)
+		expect(sheet().querySelectorAll('.src-group')).toHaveLength(0)
+	})
+
+	it('tints each source with a dot instead of the whole row', () => {
+		openManageDialog()
+		expect(row('hn').querySelector('.src-dot')).not.toBeNull()
+	})
+})
+
 describe('temperature', () => {
 	it('shows a thermometer gauge on each source row', () => {
 		openManageDialog()

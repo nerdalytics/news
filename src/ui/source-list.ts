@@ -1,6 +1,6 @@
 import type { SourceSetting } from '../settings'
 import { sourceById } from '../sources/index'
-import { GROUPS, type GroupId, type SourceMeta } from '../sources/types'
+import { GROUPS, type GroupId, groupColor, type SourceMeta } from '../sources/types'
 import { HEAT, hasHeat, recordHeat, temperature, type Window } from '../temperature'
 import { openBlocklistDialog } from './blocklist-dialog'
 import { el, icon, mountBadgeIcon } from './dom'
@@ -9,6 +9,7 @@ import { enableReorder } from './reorder'
 import { thermo } from './thermo'
 
 interface SourceListOptions {
+	grouped: boolean
 	scroller: HTMLElement
 	onChange: (sources: SourceSetting[]) => void
 	refresh?: () => void
@@ -38,10 +39,16 @@ function describe(source: SourceMeta): string {
 	return `${source.tagline} · ${marks.join(' · ')}`
 }
 
-function renderRow(source: SourceMeta, enabled: boolean, fraction: number): HTMLLIElement {
+function renderRow(
+	source: SourceMeta,
+	enabled: boolean,
+	fraction: number,
+	grouped: boolean
+): HTMLLIElement {
 	const row = el('li', 'src')
 	row.dataset.id = source.id
 	row.dataset.group = source.group
+	row.style.setProperty('--group-color', groupColor(source.group))
 
 	const main = el('div', 'src-main')
 	const check = el('input', 'check')
@@ -52,8 +59,11 @@ function renderRow(source: SourceMeta, enabled: boolean, fraction: number): HTML
 	badge.style.setProperty('--badge-bg', source.badge[0])
 	badge.style.setProperty('--badge-fg', source.badge[1])
 	mountBadgeIcon(badge, source)
+	const name = el('span', 'src-name')
+	if (!grouped) name.append(el('span', 'src-dot'))
+	name.append(source.name)
 	const text = el('span', 'src-text')
-	text.append(el('span', 'src-name', source.name), el('span', 'src-tag', describe(source)))
+	text.append(name, el('span', 'src-tag', describe(source)))
 	const gauge = el('span', 'src-thermo')
 	gauge.classList.toggle('is-cold', !hasHeat(source.id))
 	gauge.append(thermo(fraction))
@@ -76,6 +86,7 @@ function renderRow(source: SourceMeta, enabled: boolean, fraction: number): HTML
 
 export function createSourceList(options: SourceListOptions): SourceList {
 	const list = el('ul', 'src-list')
+	list.classList.toggle('is-grouped', options.grouped)
 	const live = el('p', 'visually-hidden')
 	live.setAttribute('aria-live', 'polite')
 	const headers = new Map<GroupId, HTMLElement>()
@@ -198,6 +209,12 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		options.onChange(read())
 	})
 	enableReorder(list, {
+		...(options.grouped
+			? {
+					constrain: (dragged: HTMLElement, other: HTMLElement) =>
+						dragged.dataset.group === other.dataset.group,
+				}
+			: {}),
 		onChange: () => options.onChange(read()),
 		onMove: (row) => {
 			announce(row)
@@ -228,34 +245,38 @@ export function createSourceList(options: SourceListOptions): SourceList {
 			const max = Math.max(0, ...temps.values())
 			const existing = new Map(rowsOf().map((row) => [row.dataset.id, row]))
 			const sequence: HTMLElement[] = []
-			for (const group of GROUPS) {
-				const members = sources.filter((setting) => sourceById(setting.id)?.group === group.id)
-				if (members.length === 0) continue
-				let header = headers.get(group.id)
-				if (!header) {
-					header = el('li', 'src-group')
-					header.dataset.group = group.id
-					header.append(el('h3', undefined, group.label))
-					headers.set(group.id, header)
+			const pushRow = (setting: SourceSetting): void => {
+				const source = sourceById(setting.id)
+				if (!source) return
+				const fraction = max > 0 ? (temps.get(setting.id) ?? 0) / max : 0
+				let row = existing.get(setting.id)
+				if (row) {
+					const check = row.querySelector<HTMLInputElement>('.check')
+					if (check) check.checked = setting.enabled
+					const gauge = row.querySelector<HTMLElement>('.src-thermo')
+					gauge?.classList.toggle('is-cold', !hasHeat(setting.id))
+					gauge?.querySelector<SVGElement>('.thermo')?.style.setProperty('--heat', String(fraction))
+					existing.delete(setting.id)
+				} else row = renderRow(source, setting.enabled, fraction, options.grouped)
+				sequence.push(row)
+			}
+			if (options.grouped) {
+				for (const group of GROUPS) {
+					const members = sources.filter((setting) => sourceById(setting.id)?.group === group.id)
+					if (members.length === 0) continue
+					let header = headers.get(group.id)
+					if (!header) {
+						header = el('li', 'src-group')
+						header.dataset.group = group.id
+						header.style.setProperty('--group-color', group.color)
+						header.append(el('span', 'src-dot'), el('h3', undefined, group.label))
+						headers.set(group.id, header)
+					}
+					sequence.push(header)
+					for (const setting of members) pushRow(setting)
 				}
-				sequence.push(header)
-				for (const setting of members) {
-					const source = sourceById(setting.id)
-					if (!source) continue
-					const fraction = max > 0 ? (temps.get(setting.id) ?? 0) / max : 0
-					let row = existing.get(setting.id)
-					if (row) {
-						const check = row.querySelector<HTMLInputElement>('.check')
-						if (check) check.checked = setting.enabled
-						const gauge = row.querySelector<HTMLElement>('.src-thermo')
-						gauge?.classList.toggle('is-cold', !hasHeat(setting.id))
-						gauge
-							?.querySelector<SVGElement>('.thermo')
-							?.style.setProperty('--heat', String(fraction))
-						existing.delete(setting.id)
-					} else row = renderRow(source, setting.enabled, fraction)
-					sequence.push(row)
-				}
+			} else {
+				for (const setting of sources) pushRow(setting)
 			}
 			for (const row of existing.values()) row.remove()
 			const current = Array.from(list.children) as HTMLElement[]

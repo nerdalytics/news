@@ -57,6 +57,7 @@ export function showOnboarding(): void {
 
 	const warmed = new Set<string>()
 	const list = createSourceList({
+		grouped: true,
 		onChange: (sources) => {
 			const chosen = sources.some((source) => source.enabled)
 			start.disabled = !chosen

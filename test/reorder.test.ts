@@ -106,7 +106,7 @@ describe('source list render during drag', () => {
 		scroller.getBoundingClientRect = () => new DOMRect(0, 0, 300, 1000)
 		document.body.append(scroller)
 		const refresh = vi.fn()
-		const sourceList = createSourceList({ scroller, onChange: vi.fn(), refresh })
+		const sourceList = createSourceList({ grouped: false, scroller, onChange: vi.fn(), refresh })
 		scroller.append(...sourceList.nodes)
 		sourceList.render(TWO_SOURCES)
 		const ul = sourceList.nodes[0]
@@ -125,11 +125,64 @@ describe('source list render during drag', () => {
 		expect(refresh).toHaveBeenCalledTimes(1)
 	})
 
+	function crossGroup(grouped: boolean) {
+		const scroller = document.createElement('div')
+		scroller.getBoundingClientRect = () => new DOMRect(0, 0, 300, 1000)
+		document.body.append(scroller)
+		const sourceList = createSourceList({
+			grouped,
+			scroller,
+			onChange: vi.fn(),
+			refresh: vi.fn(),
+		})
+		scroller.append(...sourceList.nodes)
+		sourceList.render([
+			{ id: 'hn', enabled: true },
+			{ id: 'tnw', enabled: true },
+		])
+		const ul = sourceList.nodes[0]
+		const rows = Array.from(ul.querySelectorAll('.src')) as HTMLElement[]
+		const layoutTop = (row: HTMLElement): number =>
+			Array.from(ul.children)
+				.filter((c) => c.classList.contains('src'))
+				.indexOf(row) * 100
+		rows.forEach((row) => {
+			row.getBoundingClientRect = () => new DOMRect(0, layoutTop(row), 300, 100)
+			row.getAnimations = () => []
+			const handle = row.querySelector('.handle') as HTMLElement
+			handle.setPointerCapture = () => {}
+		})
+		const ids = (): string[] =>
+			Array.from(ul.querySelectorAll('.src')).map((r) => (r as HTMLElement).dataset.id ?? '')
+		return { ul, rows, ids }
+	}
+
+	it('drags a source across groups in a flat list', () => {
+		const { ul, rows, ids } = crossGroup(false)
+		pointer('pointerdown', rows[0]!.querySelector('.handle') as Element, 150, 50)
+		pointer('pointermove', ul, 150, 150)
+		expect(ids()).toEqual(['tnw', 'hn'])
+		pointer('pointerup', ul, 0, 0)
+	})
+
+	it('keeps a source inside its group in a grouped list', () => {
+		const { ul, rows, ids } = crossGroup(true)
+		pointer('pointerdown', rows[0]!.querySelector('.handle') as Element, 150, 50)
+		pointer('pointermove', ul, 150, 150)
+		expect(ids()).toEqual(['hn', 'tnw'])
+		pointer('pointerup', ul, 0, 0)
+	})
+
 	it('swaps a row forward and back', () => {
 		const scroller = document.createElement('div')
 		scroller.getBoundingClientRect = () => new DOMRect(0, 0, 300, 1000)
 		document.body.append(scroller)
-		const sourceList = createSourceList({ scroller, onChange: vi.fn(), refresh: vi.fn() })
+		const sourceList = createSourceList({
+			grouped: false,
+			scroller,
+			onChange: vi.fn(),
+			refresh: vi.fn(),
+		})
 		scroller.append(...sourceList.nodes)
 		sourceList.render(TWO_SOURCES)
 		const ul = sourceList.nodes[0]
