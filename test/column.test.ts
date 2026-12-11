@@ -226,6 +226,23 @@ describe('Column novelty', () => {
 		expect(urls(column, '.item.is-blocked')).toEqual([C])
 	})
 
+	it('keeps blocked items visible and dimmed by default', async () => {
+		const blocked = 'https://blocked.example/x'
+		localStorage.setItem('thenews:blocked:v1', JSON.stringify(['blocked.example']))
+		const column = await columnWith([item(blocked), item(A)])
+		expect(urls(column, '.item[data-url]:not([hidden])')).toEqual([blocked, A])
+	})
+
+	it('hides entries from blocked domains when the reader chooses to hide them', async () => {
+		const blocked = 'https://blocked.example/x'
+		localStorage.setItem('thenews:blocked:v1', JSON.stringify(['blocked.example']))
+		const column = await columnWith([item(blocked), item(A)])
+		const { updateSettings } = await import('../src/settings')
+		updateSettings({ blockedMode: 'hide' })
+		column.restyle()
+		expect(urls(column, '.item[data-url]:not([hidden])')).toEqual([A])
+	})
+
 	it('drops the bold and flash when a site is blocked mid-visit', async () => {
 		const column = await columnWith([item(A)])
 		column.setVisible(true)

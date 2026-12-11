@@ -1,6 +1,7 @@
 import { isAvailable, onAvailabilityChange } from '../availability'
 import { checkHosted } from '../hosted-check'
 import {
+	type BlockedMode,
 	DESC_MAX,
 	enabledIds,
 	getSettings,
@@ -141,6 +142,24 @@ function renderDescSlider(): HTMLElement {
 	return row
 }
 
+const BLOCKED_MODES: ReadonlyArray<readonly [value: BlockedMode, label: string]> = [
+	['dim', 'Dim and cross out'],
+	['hide', 'Hide entries'],
+]
+
+function renderBlockedModeSelect(): HTMLElement {
+	const row = el('label', 'select-row')
+	const select = el('select', 'select')
+	for (const [value, label] of BLOCKED_MODES) select.append(new Option(label, value))
+	select.value = getSettings().blockedMode
+	select.addEventListener('change', () => {
+		const mode = BLOCKED_MODES.find(([value]) => value === select.value)?.[0]
+		if (mode) updateSettings({ blockedMode: mode })
+	})
+	row.append(el('span', undefined, 'Blocked domains'), select)
+	return row
+}
+
 function renderEntries(): HTMLElement {
 	const section = el('section', 'pref')
 	section.append(
@@ -148,7 +167,8 @@ function renderEntries(): HTMLElement {
 		renderDescSlider(),
 		renderSwitch('Show status row', getSettings().showStatus, (showStatus) =>
 			updateSettings({ showStatus })
-		)
+		),
+		renderBlockedModeSelect()
 	)
 	return section
 }

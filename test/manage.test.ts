@@ -78,6 +78,7 @@ beforeEach(() => {
 		newTab: false,
 		descLines: DESC_MAX,
 		showStatus: true,
+		blockedMode: 'dim',
 		swipe: {},
 		sources: [
 			{ id: 'hn', enabled: true },
@@ -170,6 +171,17 @@ describe('appearance and entry prefs', () => {
 		expect(toggle.checked).toBe(true)
 		setChecked(toggle, false)
 		expect(getSettings().showStatus).toBe(false)
+	})
+
+	it('reflects and updates the blocked-domain behaviour', () => {
+		openManageDialog()
+		const select = swipeSelect('Blocked domains')
+		expect(Array.from(select.options).map((option) => option.value)).toEqual(['dim', 'hide'])
+		expect(select.value).toBe('dim')
+		select.value = 'hide'
+		select.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(getSettings().blockedMode).toBe('hide')
+		expect(document.cookie).toContain('thenews_blockedmode=hide')
 	})
 })
 

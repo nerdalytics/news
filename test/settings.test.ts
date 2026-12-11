@@ -3,6 +3,7 @@ import { parseCookies } from '../src/cookies'
 import {
 	DESC_MAX,
 	parseBlocked,
+	parseBlockedMode,
 	parseDescLines,
 	parseFavorites,
 	parseShowStatus,
@@ -48,6 +49,13 @@ describe('display prefs', () => {
 		expect(parseShowStatus(undefined)).toBe(true)
 		expect(parseShowStatus('1')).toBe(true)
 		expect(parseShowStatus('0')).toBe(false)
+	})
+
+	it('defaults blocked domains to dimming and only hides on explicit hide', () => {
+		expect(parseBlockedMode(undefined)).toBe('dim')
+		expect(parseBlockedMode('dim')).toBe('dim')
+		expect(parseBlockedMode('hide')).toBe('hide')
+		expect(parseBlockedMode('junk')).toBe('dim')
 	})
 })
 

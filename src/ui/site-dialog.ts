@@ -1,4 +1,4 @@
-import { isBlocked, isFavorite, setBlocked, setFavorite } from '../settings'
+import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../settings'
 import { HEAT, recordHeat } from '../temperature'
 import { el, enableOutsideDismiss } from './dom'
 
@@ -12,11 +12,16 @@ function render(): void {
 	const blocked = isBlocked(site)
 	const title = el('h2', undefined, site)
 	title.id = 'site-title'
+	const hides = getSettings().blockedMode === 'hide'
 	const text = favorite
 		? 'This site is a favorite. TheNews marks its entries with a star and a faint tint.'
 		: blocked
-			? 'You blocked this site. TheNews dims its entries and crosses out its name.'
-			: 'Favorite this site to highlight its entries, or block it to dim them and cross out its name. Its entries stay in the list either way.'
+			? hides
+				? 'You blocked this site. TheNews hides its entries.'
+				: 'You blocked this site. TheNews dims its entries and crosses out its name.'
+			: hides
+				? 'Favorite this site to highlight its entries, or block it to hide them from the list.'
+				: 'Favorite this site to highlight its entries, or block it to dim them and cross out its name. Its entries stay in the list either way.'
 	const favToggle = el(
 		'button',
 		'primary-btn',

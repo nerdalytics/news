@@ -78,7 +78,9 @@ function rowBlocked(row: HTMLElement, sourceId?: string): boolean {
 
 function applyState(row: HTMLElement): void {
 	const { site, url } = row.dataset
-	row.hidden = url !== undefined && isHidden(url)
+	const siteBlocked = site !== undefined && isBlocked(site)
+	row.hidden =
+		(url !== undefined && isHidden(url)) || (siteBlocked && getSettings().blockedMode === 'hide')
 	const read = url !== undefined && isRead(url)
 	row.classList.toggle('is-read', read)
 	const blocked = rowBlocked(row)

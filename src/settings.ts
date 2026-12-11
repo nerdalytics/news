@@ -11,6 +11,8 @@ import {
 
 export type Theme = 'auto' | 'light' | 'dark'
 
+export type BlockedMode = 'dim' | 'hide'
+
 export interface SourceSetting {
 	id: string
 	enabled: boolean
@@ -27,6 +29,7 @@ export interface Settings {
 	newTab: boolean
 	swipe: SwipeSettings
 	blocked: readonly string[]
+	blockedMode: BlockedMode
 	favorites: readonly string[]
 	blocklists: Readonly<Record<string, SourceBlocklist>>
 	descLines: number
@@ -42,6 +45,7 @@ const COOKIE = {
 	theme: 'thenews_theme',
 	descLines: 'thenews_desclines',
 	showStatus: 'thenews_status',
+	blockedMode: 'thenews_blockedmode',
 }
 export const COOKIE_NAMES: readonly string[] = Object.values(COOKIE)
 const BLOCKED_KEY = 'thenews:blocked:v1'
@@ -88,6 +92,10 @@ export function parseDescLines(raw: string | undefined): number {
 
 export function parseShowStatus(raw: string | undefined): boolean {
 	return raw !== '0'
+}
+
+export function parseBlockedMode(raw: string | undefined): BlockedMode {
+	return raw === 'hide' ? 'hide' : 'dim'
 }
 
 function parseHosts(stored: unknown): string[] {
@@ -186,6 +194,7 @@ export function withHiddenSources(visible: readonly SourceSetting[]): SourceSett
 function read(): Settings {
 	return {
 		blocked: readHosts(BLOCKED_KEY),
+		blockedMode: parseBlockedMode(readCookie(COOKIE.blockedMode)),
 		favorites: readHosts(FAVORITES_KEY),
 		blocklists: readBlocklists(),
 		newTab: readCookie(COOKIE.newTab) === '1',
@@ -248,6 +257,10 @@ const PATCH_WRITERS: ReadonlyArray<{
 		write: (settings) => writeCookie(COOKIE.swipe, serializeSwipe(settings.swipe)),
 	},
 	{ field: 'blocked', write: (settings) => writeHosts(BLOCKED_KEY, settings.blocked) },
+	{
+		field: 'blockedMode',
+		write: (settings) => writeCookie(COOKIE.blockedMode, settings.blockedMode),
+	},
 	{ field: 'favorites', write: (settings) => writeHosts(FAVORITES_KEY, settings.favorites) },
 	{ field: 'blocklists', write: (settings) => writeBlocklists(settings.blocklists) },
 ]
@@ -297,6 +310,7 @@ function sameSettings(a: Settings, b: Settings): boolean {
 		a.showStatus === b.showStatus &&
 		serializeSwipe(a.swipe) === serializeSwipe(b.swipe) &&
 		a.blocked.join() === b.blocked.join() &&
+		a.blockedMode === b.blockedMode &&
 		a.favorites.join() === b.favorites.join() &&
 		JSON.stringify(a.blocklists) === JSON.stringify(b.blocklists) &&
 		serializeSources(a.sources) === serializeSources(b.sources)
