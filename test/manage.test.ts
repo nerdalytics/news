@@ -194,33 +194,43 @@ describe('swipe selects', () => {
 	})
 })
 
-describe('hidden entries', () => {
-	it('shows the zero state without a restore button', () => {
+describe('reading statistics', () => {
+	const openStats = (): HTMLElement => {
 		openManageDialog()
-		const line = sheet().querySelector('.hidden-entries')
-		expect(line?.childNodes[0]?.textContent).toBe('0 hidden entries. ')
-		expect(line?.querySelector('button')).toBeNull()
+		const button = [...sheet().querySelectorAll<HTMLButtonElement>('button')].find(
+			(node) => node.textContent === 'Reading statistics'
+		)
+		button?.click()
+		return document.querySelector('.stats-sheet') as HTMLElement
+	}
+
+	it('replaces the hidden line with a statistics button', () => {
+		openManageDialog()
+		expect(sheet().querySelector('.hidden-entries')).toBeNull()
+		expect(
+			[...sheet().querySelectorAll('button')].some(
+				(node) => node.textContent === 'Reading statistics'
+			)
+		).toBe(true)
 	})
 
-	it('uses the singular for one hidden entry and restores on demand', () => {
+	it('shows the hidden count and restores on demand', () => {
 		hide('https://a.example/')
-		openManageDialog()
-		const line = sheet().querySelector('.hidden-entries')
-		expect(line?.childNodes[0]?.textContent).toBe('1 hidden entry. ')
-		line?.querySelector<HTMLButtonElement>('button')?.click()
+		const stats = openStats()
+		expect(stats.textContent).toContain('Hidden entries')
+		const unhide = [...stats.querySelectorAll<HTMLButtonElement>('button')].find(
+			(node) => node.textContent === 'Show them again'
+		)
+		unhide?.click()
 		expect(hiddenCount()).toBe(0)
-		expect(sheet().querySelector('.hidden-entries')?.childNodes[0]?.textContent).toBe(
-			'0 hidden entries. '
-		)
 	})
 
-	it('uses the plural for several hidden entries', () => {
-		hide('https://a.example/')
-		hide('https://b.example/')
-		openManageDialog()
-		expect(sheet().querySelector('.hidden-entries')?.childNodes[0]?.textContent).toBe(
-			'2 hidden entries. '
-		)
+	it('lists activity periods, groups and per-source heat', () => {
+		const stats = openStats()
+		expect(stats.textContent).toContain('Today')
+		expect(stats.textContent).toContain('Total')
+		expect(stats.textContent).toContain('Groups')
+		expect(stats.querySelectorAll('.stats-table')).toHaveLength(2)
 	})
 })
 

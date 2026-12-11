@@ -1143,8 +1143,35 @@ body[data-status="off"] .meta {
 	font: inherit;
 }
 
-.hidden-entries {
-	margin: 14px 0 0;
+.stat-row {
+	display: grid;
+	gap: var(--gap-xs);
+	margin: var(--gap-s) 0 0;
+}
+
+.stat-avg {
+	color: var(--muted);
+	font-size: 0.8125rem;
+}
+
+.stats-table {
+	width: 100%;
+	margin-top: var(--gap-s);
+	border-collapse: collapse;
+	font-size: 0.8125rem;
+}
+
+.stats-table th,
+.stats-table td {
+	padding: var(--gap-xs) var(--gap-s);
+	border-bottom: 1px solid var(--line);
+	text-align: left;
+	vertical-align: top;
+}
+
+.stats-table th {
+	color: var(--muted);
+	font-weight: 700;
 }
 
 .switch-row + .switch-row {

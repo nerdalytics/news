@@ -1,5 +1,4 @@
 import { isAvailable, onAvailabilityChange } from '../availability'
-import { hiddenCount, showAllHidden } from '../hidden'
 import { checkHosted } from '../hosted-check'
 import {
 	DESC_MAX,
@@ -15,6 +14,7 @@ import { anyHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../te
 import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
 import { createSourceList, type SourceList } from './source-list'
+import { openStatsDialog } from './stats-dialog'
 
 const THEMES: ReadonlyArray<readonly [value: Theme, label: string]> = [
 	['auto', 'Auto'],
@@ -98,30 +98,14 @@ function renderSwipeSelect(slot: SwipeSlot, label: string): HTMLElement {
 	return row
 }
 
-function renderHiddenEntries(): HTMLElement {
-	const row = el('p', 'hidden-entries')
-	const render = (): void => {
-		const count = hiddenCount()
-		row.replaceChildren(count === 1 ? '1 hidden entry. ' : `${count} hidden entries. `)
-		if (count === 0) return
-		const button = el('button', 'link-btn', 'Show them again')
-		button.type = 'button'
-		button.addEventListener('click', () => {
-			showAllHidden()
-			updateSettings({})
-			render()
-		})
-		row.append(button)
-	}
-	render()
-	return row
-}
-
 function renderSwipeSettings(): HTMLElement {
 	const section = el('section', 'pref pref-swipe')
 	const grid = el('div', 'swipe-grid')
 	grid.append(...SLOT_LABELS.map(([slot, label]) => renderSwipeSelect(slot, label)))
-	section.append(el('h3', undefined, 'Swipe gestures'), grid, renderHiddenEntries())
+	const stats = el('button', 'link-btn', 'Reading statistics')
+	stats.type = 'button'
+	stats.addEventListener('click', () => openStatsDialog())
+	section.append(el('h3', undefined, 'Swipe gestures'), grid, stats)
 	return section
 }
 
