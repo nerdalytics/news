@@ -821,10 +821,23 @@ button {
 	margin-top: var(--gap-s);
 }
 
-.sheet-body > .sheet-section:last-child:not([open]) {
+.sheet-body > .sheet-section:last-child {
 	position: sticky;
 	bottom: calc(-1 * (var(--safe-bottom) + 24px));
 	z-index: 2;
+	display: flex;
+	flex-direction: column;
+	max-height: 60dvh;
+}
+
+.sheet-body > .sheet-section:last-child[open] {
+	overflow: hidden auto;
+	overscroll-behavior: contain;
+}
+
+.sheet-body > .sheet-section:last-child > .section-head {
+	border-bottom: 0;
+	flex: none;
 }
 
 .src-search-wrap {

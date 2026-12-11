@@ -408,9 +408,6 @@ function build(): HTMLDialogElement {
 	const sourcesWrap = el('div', 'sources-wrap')
 	const settingsSection = el('details', 'sheet-section')
 	settingsSection.append(el('summary', 'section-head', 'Settings'), prefs)
-	settingsSection.addEventListener('toggle', () => {
-		if (settingsSection.open) settingsSection.scrollIntoView({ block: 'start' })
-	})
 	sourcesWrap.append(
 		renderTemperatureBar(),
 		renderBulkBar(),
