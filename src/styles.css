@@ -907,37 +907,6 @@ button {
 	scale: var(--preview-scale);
 }
 
-.settings-jump {
-	position: sticky;
-	bottom: calc(-1 * (var(--safe-bottom) + 24px));
-	z-index: 2;
-	display: flex;
-	align-items: center;
-	justify-content: flex-start;
-	gap: var(--gap-xs);
-	width: 100%;
-	min-height: 48px;
-	margin-top: var(--gap-s);
-	padding: var(--gap-s) var(--gutter);
-	color: var(--text);
-	background: var(--bg);
-	border: 0;
-	border-top: 1px solid var(--line);
-	font: inherit;
-	font-weight: 600;
-	cursor: pointer;
-}
-
-.settings-jump::after {
-	content: "";
-	width: 8px;
-	height: 8px;
-	border-right: 2px solid currentColor;
-	border-bottom: 2px solid currentColor;
-	rotate: 45deg;
-	translate: 0 -2px;
-}
-
 .src-dot {
 	display: inline-block;
 	flex: none;

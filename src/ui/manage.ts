@@ -407,22 +407,14 @@ function build(): HTMLDialogElement {
 	)
 	const sourcesWrap = el('div', 'sources-wrap')
 	const settingsSection = el('details', 'sheet-section')
-	settingsSection.open = true
-	settingsSection.append(prefs)
-	const jump = el('button', 'settings-jump', 'Settings')
-	jump.type = 'button'
-	jump.addEventListener('click', () => {
-		settingsSection.open = true
-		settingsSection.scrollIntoView({ block: 'start' })
-	})
+	settingsSection.append(el('summary', 'section-head', 'Settings'), prefs)
 	sourcesWrap.append(
 		renderTemperatureBar(),
 		renderBulkBar(),
 		previewWrap,
 		sources.searchWrap,
 		renderGroupLegend(),
-		...sources.nodes,
-		jump
+		...sources.nodes
 	)
 	const sourcesSection = el('details', 'sheet-section')
 	sourcesSection.open = true
