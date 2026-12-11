@@ -98,8 +98,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		const visible = new Map<GroupId, boolean>()
 		for (const row of rowsOf()) {
 			const source = sourceById(row.dataset.id ?? '')
-			const haystack =
-				`${source?.name ?? ''} ${source?.id ?? ''} ${source?.tagline ?? ''}`.toLowerCase()
+			const haystack = `${source?.name ?? ''} ${source?.id ?? ''}`.toLowerCase()
 			const match = query === '' || fuzzyMatch(query, haystack)
 			row.hidden = !match
 			const group = (row.dataset.group ?? '') as GroupId
