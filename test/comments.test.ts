@@ -58,12 +58,12 @@ describe('scan via extract (.ts)', () => {
 	})
 
 	it('finds comments inside template interpolation and after the template', () => {
-		const comments = extractFrom('const t = `x${/* inner */ 1}y`; // outer\n', '.ts')
+		const comments = extractFrom(`const t = \`x\${/* inner */ 1}y\`; // outer\n`, '.ts')
 		expect(comments.map((c) => c.text)).toEqual(['/* inner */', '// outer'])
 	})
 
 	it('does not end interpolation early on nested braces', () => {
-		const comments = extractFrom('const t = `${ {a: {b: 1}} }`; // after\n', '.ts')
+		const comments = extractFrom(`const t = \`\${ {a: {b: 1}} }\`; // after\n`, '.ts')
 		expect(comments.map((c) => c.text)).toEqual(['// after'])
 	})
 

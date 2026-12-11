@@ -358,14 +358,14 @@ button {
 	translate: 0;
 }
 
-.tabs.is-multi .tab.is-visible:not(.tab.is-visible ~ .tab.is-visible)::after {
-	left: 50%;
-	border-radius: 2px 0 0 2px;
-}
-
 .tabs.is-multi .tab.is-visible:not(:has(~ .tab.is-visible))::after {
 	right: 50%;
 	border-radius: 0 2px 2px 0;
+}
+
+.tabs.is-multi .tab.is-visible:not(.tab.is-visible ~ .tab.is-visible)::after {
+	left: 50%;
+	border-radius: 2px 0 0 2px;
 }
 
 .deck {
@@ -965,10 +965,6 @@ button {
 	align-items: center;
 }
 
-.src-list.is-grouped .src:not(.is-dragging):not(.is-highlighted) {
-	background: color-mix(in srgb, var(--group-color, transparent) 14%, var(--bg));
-}
-
 .src {
 	position: relative;
 	display: grid;
@@ -978,6 +974,10 @@ button {
 	min-height: 5rem;
 	background: var(--bg);
 	border-radius: 12px;
+}
+
+.src-list.is-grouped .src:not(.is-dragging):not(.is-highlighted) {
+	background: color-mix(in srgb, var(--group-color, transparent) 14%, var(--bg));
 }
 
 .src.is-dragging {
@@ -1534,6 +1534,7 @@ body[data-status="off"] .meta {
 	.link-btn:hover {
 		color: var(--accent);
 		text-decoration: underline;
+		text-decoration-thickness: 1px;
 		text-underline-offset: 3px;
 	}
 
