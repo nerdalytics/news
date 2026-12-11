@@ -3,7 +3,7 @@
 #
 #   scripts/adr.sh            accepted ADRs, one per line
 #   scripts/adr.sh --all      every ADR with its status
-#   scripts/adr.sh --check    validate numbering, statuses and successors
+#   scripts/adr.sh --check    validate numbering, statuses, successors and surviving decisions
 set -eu
 
 dir=adr
@@ -26,6 +26,15 @@ is_accepted() {
 
 successor_of() {
 	printf '%s\n' "$1" | sed -n 's/^\(Superseded\|Replaced\) by ADR \([0-9][0-9][0-9][0-9]\)$/\2/p'
+}
+
+decision_bullets() {
+	awk '
+		/^## Decision/ { inside = 1; next }
+		/^## / { inside = 0 }
+		inside && /^[[:space:]]*- / { n++ }
+		END { print n + 0 }
+	' "$1"
 }
 
 files() {
@@ -80,9 +89,26 @@ accepted)
 			echo "$base: names ADR $successor, which is not accepted" >&2
 			failed=1
 		fi
+		verb=Supersedes
+		case "$status" in
+		'Replaced by ADR '*) verb=Replaces ;;
+		esac
+		if ! grep -qxF "$verb ADR $number" "$target"; then
+			echo "$base: ADR $successor must contain the line '$verb ADR $number'" >&2
+			failed=1
+		fi
+		bullets=$(decision_bullets "$file")
+		if [ "$verb" = Replaces ] && [ "$bullets" -ne 0 ]; then
+			echo "$base: is replaced, so nothing of it stands; remove its $bullets decision bullets" >&2
+			failed=1
+		fi
+		if [ "$verb" = Supersedes ] && [ "$bullets" -eq 0 ]; then
+			echo "$base: is superseded, so it must keep the decision bullets that still stand" >&2
+			failed=1
+		fi
 	done
 	if [ "$failed" -eq 0 ]; then
-		echo "adr: $((expected - 1)) decisions, numbering and statuses consistent"
+		echo "adr: $((expected - 1)) decisions, numbering, statuses and links consistent"
 	fi
 	exit "$failed"
 	;;
