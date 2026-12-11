@@ -145,3 +145,51 @@ describe('row tap toggle', () => {
 		expect(onChange).not.toHaveBeenCalled()
 	})
 })
+
+describe('grouped and searchable list', () => {
+	function tracked() {
+		const onChange = vi.fn()
+		const source = createSourceList({ scroller: document.createElement('div'), onChange })
+		source.render(settings)
+		return { onChange, source }
+	}
+
+	it('renders a header per non-empty group in catalog order', () => {
+		const { source } = tracked()
+		const headers = [...source.nodes[0].querySelectorAll<HTMLElement>('.src-group')]
+		expect(headers.map((h) => h.dataset.group)).toEqual(['aggregators'])
+		expect(headers[0]?.textContent).toContain('Aggregators & community')
+	})
+
+	it('fuzzy filters rows and hides empty group headers', () => {
+		const { source } = tracked()
+		source.search.value = 'gthb'
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		const visible = [...source.nodes[0].querySelectorAll<HTMLElement>('.src')].filter(
+			(row) => !row.hidden
+		)
+		expect(visible.map((row) => row.dataset.id)).toEqual(['github'])
+		const headers = [...source.nodes[0].querySelectorAll<HTMLElement>('.src-group')]
+		expect(headers.map((h) => h.hidden)).toEqual([false])
+	})
+
+	it('shows everything again when the query clears', () => {
+		const { source } = tracked()
+		source.search.value = 'gthb'
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		source.search.value = ''
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		const hidden = [...source.nodes[0].querySelectorAll<HTMLElement>('.src')].filter(
+			(row) => row.hidden
+		)
+		expect(hidden).toEqual([])
+	})
+
+	it('setAll enables every row and reports once', () => {
+		const { onChange, source } = tracked()
+		source.setAll(true)
+		const checks = [...source.nodes[0].querySelectorAll<HTMLInputElement>('.check')]
+		expect(checks.map((check) => check.checked)).toEqual([true, true])
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+})

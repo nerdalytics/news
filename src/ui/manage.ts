@@ -11,15 +11,7 @@ import {
 	withHiddenSources,
 } from '../settings'
 import { sourceById } from '../sources/index'
-import {
-	anyHeat,
-	HEAT,
-	recordHeat,
-	temperature,
-	WINDOW_LABELS,
-	WINDOWS,
-	type Window,
-} from '../temperature'
+import { anyHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
 import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
 import { createSourceList, type SourceList } from './source-list'
@@ -34,6 +26,7 @@ let dialog: HTMLDialogElement | undefined
 let sources: SourceList | undefined
 let activeWindow: Window = 'day'
 let sessionEnabled: string[] = []
+let bulkApplying = false
 
 function renderThemePicker(): HTMLElement {
 	const group = el('fieldset', 'pref')
@@ -291,16 +284,9 @@ function renderBulkBar(): HTMLElement {
 	const toggle = el('button', 'link-btn bulk-toggle', allEnabled() ? 'Disable all' : 'Enable all')
 	toggle.type = 'button'
 	toggle.addEventListener('click', () => {
-		const enable = !allEnabled()
-		const next = listedSources().map((setting) => {
-			if (setting.enabled !== enable) {
-				recordHeat(setting.id, enable ? HEAT.enable : HEAT.disable)
-			}
-			return { ...setting, enabled: enable }
-		})
-		updateSettings({ sources: withHiddenSources(next) })
-		sources?.render(listedSources(), activeWindow)
-		renderPreview()
+		bulkApplying = true
+		sources?.setAll(!allEnabled())
+		bulkApplying = false
 		updateBulkToggle()
 	})
 	const shuffle = el('button', 'link-btn bulk-shuffle', 'Shuffle enabled')
@@ -367,9 +353,11 @@ function build(): HTMLDialogElement {
 	const body = el('div', 'sheet-body')
 	sources = createSourceList({
 		onChange: (next) => {
-			const before = new Set(enabledIds())
-			for (const setting of next)
-				if (setting.enabled && !before.has(setting.id)) sessionEnabled.push(setting.id)
+			if (!bulkApplying) {
+				const before = new Set(enabledIds())
+				for (const setting of next)
+					if (setting.enabled && !before.has(setting.id)) sessionEnabled.push(setting.id)
+			}
 			updateSettings({ sources: withHiddenSources(next) })
 			renderPreview()
 		},
@@ -392,7 +380,13 @@ function build(): HTMLDialogElement {
 		renderReset()
 	)
 	const sourcesWrap = el('div', 'sources-wrap')
-	sourcesWrap.append(renderTemperatureBar(), renderBulkBar(), previewWrap, ...sources.nodes)
+	sourcesWrap.append(
+		renderTemperatureBar(),
+		renderBulkBar(),
+		previewWrap,
+		sources.search,
+		...sources.nodes
+	)
 	body.append(sourcesWrap, prefs)
 
 	sheet.append(head, body)

@@ -44,7 +44,9 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 	}
 
 	const rowsOf = (): HTMLElement[] =>
-		(Array.from(list.children) as HTMLElement[]).filter((child) => child.tagName === 'LI')
+		(Array.from(list.children) as HTMLElement[]).filter(
+			(child) => child.tagName === 'LI' && !child.classList.contains('src-group')
+		)
 
 	function glide(
 		child: HTMLElement,
@@ -101,7 +103,7 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 		if (!current) return
 		for (let guard = list.children.length; guard > 0; guard -= 1) {
 			const hit = rowUnderPointer()
-			if (!hit) break
+			if (!hit || hit.dataset.group !== current.dataset.group) break
 			const rect = current.getBoundingClientRect()
 			const children = rowsOf()
 			const from = children.indexOf(current)
@@ -153,6 +155,7 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 	}
 
 	list.addEventListener('pointerdown', (event) => {
+		if (list.classList.contains('is-filtered')) return
 		const target = rowOf(event.target)
 		if (!target || event.button !== 0) return
 		event.preventDefault()

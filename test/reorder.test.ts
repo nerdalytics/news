@@ -138,7 +138,7 @@ describe('source list render during drag', () => {
 		const rows = Array.from(ul.querySelectorAll('.src')) as HTMLElement[]
 		const layoutTop = (row: HTMLElement): number =>
 			Array.from(ul.children)
-				.filter((c) => c.tagName === 'LI')
+				.filter((c) => c.classList.contains('src'))
 				.indexOf(row) * 100
 		rows.forEach((row) => {
 			row.getBoundingClientRect = () => new DOMRect(0, layoutTop(row), 300, 100)

@@ -777,6 +777,31 @@ button {
 	overscroll-behavior: contain;
 }
 
+.src-search {
+	display: block;
+	width: 100%;
+	margin-bottom: var(--gap-s);
+	padding: var(--gap-s) var(--gutter);
+	color: var(--text);
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: var(--gap-s);
+	font: inherit;
+}
+
+.src-group {
+	grid-column: 1 / -1;
+}
+
+.src-group h3 {
+	margin: 0;
+	color: var(--muted);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
 .src-list {
 	position: relative;
 	display: grid;

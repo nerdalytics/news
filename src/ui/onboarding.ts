@@ -40,6 +40,21 @@ export function showOnboarding(): void {
 	start.disabled = true
 	const hint = el('p', 'onboarding-hint', 'Switch on at least one source.')
 
+	const bulk = el('button', 'link-btn bulk-toggle', 'Enable all')
+	bulk.type = 'button'
+	const syncBulk = (): void => {
+		const offeredNow = offered(list.read())
+		bulk.textContent =
+			offeredNow.length > 0 && offeredNow.every((setting) => setting.enabled)
+				? 'Disable all'
+				: 'Enable all'
+	}
+	bulk.addEventListener('click', () => {
+		const offeredNow = offered(list.read())
+		list.setAll(!(offeredNow.length > 0 && offeredNow.every((setting) => setting.enabled)))
+		syncBulk()
+	})
+
 	const warmed = new Set<string>()
 	const list = createSourceList({
 		onChange: (sources) => {
@@ -47,6 +62,7 @@ export function showOnboarding(): void {
 			start.disabled = !chosen
 			hint.hidden = chosen
 			warmUp(sources, warmed)
+			syncBulk()
 		},
 		scroller: body,
 	})
@@ -56,8 +72,12 @@ export function showOnboarding(): void {
 			return source !== undefined && isAvailable(source)
 		})
 	list.render(offered(getSettings().sources))
+	syncBulk()
 	onAvailabilityChange(() => {
-		if (screen.isConnected) list.render(offered(withHiddenSources(list.read())))
+		if (screen.isConnected) {
+			list.render(offered(withHiddenSources(list.read())))
+			syncBulk()
+		}
 	})
 	void checkHosted()
 
@@ -69,7 +89,7 @@ export function showOnboarding(): void {
 
 	const foot = el('footer', 'onboarding-foot')
 	foot.append(hint, start)
-	body.append(mark, title, intro, ...list.nodes)
+	body.append(mark, title, intro, bulk, list.search, ...list.nodes)
 	screen.append(body, foot)
 	document.body.append(screen)
 	screen.showModal()
