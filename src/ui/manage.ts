@@ -26,6 +26,7 @@ const THEMES: ReadonlyArray<readonly [value: Theme, label: string]> = [
 
 let dialog: HTMLDialogElement | undefined
 let sources: SourceList | undefined
+let refreshAvailableSources: (() => void) | undefined
 let activeWindow: Window = 'day'
 let sessionEnabled: string[] = []
 let bulkApplying = false
@@ -374,7 +375,7 @@ function build(): HTMLDialogElement {
 			updateSettings({ sources: withHiddenSources(next) })
 			renderPreview()
 		},
-		scroller: sourcesSection,
+		scroller: body,
 		refresh: () => sources?.render(listedSources(), activeWindow),
 		onActive: (id) => {
 			activeId = id
@@ -392,7 +393,45 @@ function build(): HTMLDialogElement {
 	)
 	const sourcesWrap = el('div', 'sources-wrap')
 	const settingsSection = el('details', 'sheet-section')
-	settingsSection.append(el('summary', 'section-head', 'Settings'), prefs)
+	const sourcesHead = el('summary', 'section-head', 'Sources')
+	const settingsHead = el('summary', 'section-head', 'Settings')
+	let sourceScrollTop = 0
+	let sourcesOpen = sourcesSection.open
+	sourcesSection.addEventListener('toggle', () => {
+		if (sourcesSection.open === sourcesOpen) return
+		sourcesOpen = sourcesSection.open
+		if (!sheet.isConnected || !sheet.open) return
+		sourceScrollTop = 0
+		body.scrollTo({ top: 0, behavior: 'instant' })
+	})
+	settingsSection.addEventListener('toggle', () => {
+		if (!sheet.isConnected || !sheet.open) return
+		if (settingsSection.open) {
+			sourceScrollTop = body.scrollTop
+			const headers =
+				sourcesHead.getBoundingClientRect().height + settingsHead.getBoundingClientRect().height
+			const top =
+				body.scrollTop +
+				prefs.getBoundingClientRect().top -
+				body.getBoundingClientRect().top -
+				headers
+			body.scrollTo({ top: Math.ceil(top), behavior: 'instant' })
+		} else {
+			body.scrollTo({ top: sourceScrollTop, behavior: 'instant' })
+		}
+	})
+	refreshAvailableSources = () => {
+		const readingSettings =
+			settingsSection.open &&
+			Math.floor(settingsHead.getBoundingClientRect().top) <=
+				Math.ceil(sourcesHead.getBoundingClientRect().bottom)
+		const top = readingSettings ? Math.floor(prefs.getBoundingClientRect().top) : undefined
+		sources?.render(listedSources(), activeWindow)
+		renderPreview()
+		updateBulkToggle()
+		if (top !== undefined) body.scrollTop += Math.floor(prefs.getBoundingClientRect().top) - top
+	}
+	settingsSection.append(settingsHead, prefs)
 	sourcesWrap.append(
 		renderTemperatureBar(),
 		renderBulkBar(),
@@ -401,8 +440,10 @@ function build(): HTMLDialogElement {
 		renderGroupLegend(),
 		...sources.nodes
 	)
-	sourcesSection.append(el('summary', 'section-head', 'Sources'), sourcesWrap)
-	body.append(sourcesSection, settingsSection)
+	sourcesSection.append(sourcesHead, sourcesWrap)
+	const sections = el('div', 'sheet-sections')
+	sections.append(sourcesSection, settingsSection)
+	body.append(sections)
 
 	sheet.append(head, body)
 	document.body.append(sheet)
@@ -426,9 +467,5 @@ export function openManageDialog(focusSource?: string): void {
 }
 
 onAvailabilityChange(() => {
-	if (dialog?.open) {
-		sources?.render(listedSources(), activeWindow)
-		renderPreview()
-		updateBulkToggle()
-	}
+	if (dialog?.open) refreshAvailableSources?.()
 })
