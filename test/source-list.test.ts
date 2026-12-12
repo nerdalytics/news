@@ -143,10 +143,23 @@ describe('row tap toggle', () => {
 
 	it('leaves reorder handle taps alone', () => {
 		const { onChange, source } = tracked()
-		const handle = source.nodes[0].querySelectorAll('.handle')[1] as Element
+		const handle = source.nodes[0].querySelector('.src[data-id="hn"] .handle') as Element
 		pointer(handle, 'pointerdown', 10, 10)
 		pointer(handle, 'pointerup', 10, 10)
 		expect(checked(source)).toBe(true)
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('does not toggle or start a reorder from the blocklist button', () => {
+		const { onChange, source } = tracked()
+		const filter = source.nodes[0].querySelector('.src[data-id="hn"] .src-filter') as Element
+		pointer(filter, 'pointerdown', 10, 10)
+		pointer(filter, 'pointermove', 10, 15)
+		pointer(filter, 'pointerup', 10, 15)
+		filter.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+		expect(source.nodes[0].classList.contains('is-sorting')).toBe(false)
+		expect(checked(source)).toBe(true)
+		expect(source.read().map(({ id }) => id)).toEqual(['hn', 'github'])
 		expect(onChange).not.toHaveBeenCalled()
 	})
 })
@@ -215,6 +228,33 @@ describe('grouped and searchable list', () => {
 			(row) => row.hidden
 		)
 		expect(hidden).toEqual([])
+	})
+
+	it('explains an empty search and clears the message when results return', () => {
+		const { source } = tracked()
+		const empty = source.nodes[1]
+		expect(empty.hidden).toBe(true)
+		source.search.value = 'no-matching-source'
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		expect(empty.hidden).toBe(false)
+		expect(empty.textContent).toContain('No sources found')
+		source.search.value = ''
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		expect(empty.hidden).toBe(true)
+	})
+
+	it('keeps the original order when arrow keys are used during a search', () => {
+		const { onChange, source } = tracked(false)
+		source.search.value = 'hn'
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		const handle = source.nodes[0].querySelector<HTMLButtonElement>('.handle')!
+		expect(handle.disabled).toBe(true)
+		handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+		expect(source.read().map(({ id }) => id)).toEqual(['hn', 'github'])
+		expect(onChange).not.toHaveBeenCalled()
+		source.search.value = ''
+		source.search.dispatchEvent(new Event('input', { bubbles: true }))
+		expect(handle.disabled).toBe(false)
 	})
 
 	it('setAll enables every row and reports once', () => {

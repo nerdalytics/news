@@ -11,6 +11,8 @@ import {
 
 export type Theme = 'auto' | 'light' | 'dark'
 
+export type Layout = 'focus' | 'columns'
+
 export type BlockedMode = 'dim' | 'hide'
 
 export interface SourceSetting {
@@ -26,6 +28,7 @@ export interface SourceBlocklist {
 export interface Settings {
 	sources: readonly SourceSetting[]
 	theme: Theme
+	layout: Layout
 	newTab: boolean
 	swipe: SwipeSettings
 	blocked: readonly string[]
@@ -43,6 +46,7 @@ const COOKIE = {
 	sources: 'thenews_sources',
 	swipe: 'thenews_swipe',
 	theme: 'thenews_theme',
+	layout: 'thenews_layout',
 	descLines: 'thenews_desclines',
 	showStatus: 'thenews_status',
 	blockedMode: 'thenews_blockedmode',
@@ -83,6 +87,10 @@ export function serializeSources(sources: readonly SourceSetting[]): string {
 
 export function parseTheme(raw: string | undefined): Theme {
 	return raw === 'light' || raw === 'dark' ? raw : 'auto'
+}
+
+export function parseLayout(raw: string | undefined): Layout {
+	return raw === 'columns' ? 'columns' : 'focus'
 }
 
 export function parseDescLines(raw: string | undefined): number {
@@ -201,6 +209,7 @@ function read(): Settings {
 		sources: parseSources(readCookie(COOKIE.sources)),
 		swipe: parseSwipe(readCookie(COOKIE.swipe)),
 		theme: parseTheme(readCookie(COOKIE.theme)),
+		layout: parseLayout(readCookie(COOKIE.layout)),
 		descLines: parseDescLines(readCookie(COOKIE.descLines)),
 		showStatus: parseShowStatus(readCookie(COOKIE.showStatus)),
 	}
@@ -240,6 +249,7 @@ const PATCH_WRITERS: ReadonlyArray<{
 		write: (settings) => writeCookie(COOKIE.sources, serializeSources(settings.sources)),
 	},
 	{ field: 'theme', write: (settings) => writeCookie(COOKIE.theme, settings.theme) },
+	{ field: 'layout', write: (settings) => writeCookie(COOKIE.layout, settings.layout) },
 	{
 		field: 'newTab',
 		write: (settings) => writeCookie(COOKIE.newTab, settings.newTab ? '1' : '0'),
@@ -305,6 +315,7 @@ export function setBlocklist(sourceId: string, blocklist: SourceBlocklist): void
 function sameSettings(a: Settings, b: Settings): boolean {
 	return (
 		a.theme === b.theme &&
+		a.layout === b.layout &&
 		a.newTab === b.newTab &&
 		a.descLines === b.descLines &&
 		a.showStatus === b.showStatus &&

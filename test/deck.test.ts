@@ -38,7 +38,7 @@ vi.mock('../src/ui/column', () => ({
 			this.el.dataset.restyled = String(Number(this.el.dataset.restyled ?? '0') + 1)
 		}
 		topItemId(): string | undefined {
-			return undefined
+			return this.el.dataset.topId
 		}
 		setNewTab(newTab: boolean): void {
 			this.el.dataset.newTab = String(newTab)
@@ -76,6 +76,19 @@ function currentTabId(tabsEl: HTMLElement): string | undefined {
 	return tabsEl.querySelector<HTMLElement>('[aria-current="true"]')?.dataset.id
 }
 
+function visibleIds(deckEl: HTMLElement): string[] {
+	return [...deckEl.querySelectorAll<HTMLElement>('[id^="source-"]:not([hidden])')].map((node) =>
+		node.id.replace('source-', '')
+	)
+}
+
+function wideDeck() {
+	const result = makeDeck()
+	result.deckEl.style.setProperty('--column-min', '400px')
+	vi.spyOn(result.deckEl, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1200, 900))
+	return result
+}
+
 beforeEach(() => {
 	vi.clearAllMocks()
 	localStorage.clear()
@@ -96,6 +109,7 @@ beforeEach(() => {
 	vi.spyOn(window, 'open').mockImplementation(() => null)
 	updateSettings({
 		theme: 'auto',
+		layout: 'focus',
 		newTab: false,
 		descLines: DESC_MAX,
 		showStatus: true,
@@ -253,7 +267,159 @@ describe('next and previous stepping', () => {
 	})
 })
 
+describe('reading layout', () => {
+	it('coalesces resize notifications and measures the latest width outside observer delivery', () => {
+		let notifyResize!: () => void
+		const frames: FrameRequestCallback[] = []
+		const requestFrame = vi.fn((callback: FrameRequestCallback) => {
+			frames.push(callback)
+			return frames.length
+		})
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				constructor(callback: () => void) {
+					notifyResize = callback
+				}
+				observe() {}
+			}
+		)
+		vi.stubGlobal('requestAnimationFrame', requestFrame)
+		const { deck, deckEl } = makeDeck()
+		let width = 1200
+		deckEl.style.setProperty('--column-min', '400px')
+		vi.spyOn(deckEl, 'getBoundingClientRect').mockImplementation(
+			() => new DOMRect(0, 0, width, 900)
+		)
+		deck.setLayout('columns')
+		deck.sync(['hn', 'github', 'devto', 'lemmy'])
+		expect(visibleIds(deckEl)).toEqual(['hn', 'github', 'devto'])
+		width = 800
+		notifyResize()
+		expect(visibleIds(deckEl)).toEqual(['hn', 'github', 'devto'])
+		width = 400
+		notifyResize()
+		expect(requestFrame).toHaveBeenCalledTimes(1)
+		frames.shift()!(0)
+		expect(visibleIds(deckEl)).toEqual(['hn'])
+		width = 800
+		notifyResize()
+		expect(requestFrame).toHaveBeenCalledTimes(2)
+		frames.shift()!(16)
+		expect(visibleIds(deckEl)).toEqual(['hn', 'github'])
+	})
+
+	it('advances the selected source with Next even when all sources fit in columns', () => {
+		const { deck, deckEl, tabsEl } = wideDeck()
+		deck.setLayout('columns')
+		deck.sync(['hn', 'github', 'devto'])
+		deck.next()
+		expect(currentTabId(tabsEl)).toBe('github')
+		expect(location.hash).toBe('#github')
+		expect(visibleIds(deckEl)).toEqual(['hn', 'github', 'devto'])
+		deck.next()
+		expect(currentTabId(tabsEl)).toBe('devto')
+		expect(location.hash).toBe('#devto')
+	})
+
+	it('wraps Next from the last selected source while every column remains visible', () => {
+		const { deck, deckEl, tabsEl } = wideDeck()
+		deck.setLayout('columns')
+		deck.sync(['hn', 'github', 'devto'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
+		deck.next()
+		expect(currentTabId(tabsEl)).toBe('hn')
+		expect(location.hash).toBe('#hn')
+		expect(visibleIds(deckEl)).toEqual(['hn', 'github', 'devto'])
+	})
+
+	it('keeps one selected source in focus mode even when several columns would fit', () => {
+		const { deck, deckEl, tabsEl } = wideDeck()
+		deck.sync(['hn', 'github', 'devto', 'lemmy'])
+		expect(visibleIds(deckEl)).toEqual(['hn'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
+		expect(visibleIds(deckEl)).toEqual(['devto'])
+		expect(currentTabId(tabsEl)).toBe('devto')
+		deck.sync(['hn', 'github', 'devto', 'lemmy'])
+		expect(visibleIds(deckEl)).toEqual(['devto'])
+	})
+
+	it('fits columns to available width, includes the last source and wraps the window', () => {
+		const { deck, deckEl, tabsEl } = wideDeck()
+		deck.setLayout('columns')
+		deck.sync(['hn', 'github', 'devto', 'lemmy'])
+		expect(visibleIds(deckEl)).toEqual(['hn', 'github', 'devto'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="lemmy"]')?.click()
+		expect(visibleIds(deckEl)).toEqual(['github', 'devto', 'lemmy'])
+		expect(currentTabId(tabsEl)).toBe('lemmy')
+		deck.next()
+		expect(visibleIds(deckEl)).toEqual(['hn', 'github', 'devto'])
+		expect(location.hash).toBe('#hn')
+		deck.swipe(row({}), 'previous')
+		expect(visibleIds(deckEl)).toEqual(['github', 'devto', 'lemmy'])
+		expect(location.hash).toBe('#github')
+	})
+
+	it('retains the selected source and hash when switching reading layouts', () => {
+		const { deck, deckEl, tabsEl } = wideDeck()
+		deck.sync(['hn', 'github', 'devto', 'lemmy'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="lemmy"]')?.click()
+		deck.setLayout('columns')
+		expect(visibleIds(deckEl)).toEqual(['github', 'devto', 'lemmy'])
+		expect(currentTabId(tabsEl)).toBe('lemmy')
+		expect(location.hash).toBe('#lemmy')
+		deck.setLayout('focus')
+		expect(visibleIds(deckEl)).toEqual(['lemmy'])
+		expect(currentTabId(tabsEl)).toBe('lemmy')
+		expect(location.hash).toBe('#lemmy')
+	})
+
+	it('focuses the tab selected inside a visible column window when focus mode is restored', () => {
+		const { deck, deckEl, tabsEl } = wideDeck()
+		deck.setLayout('columns')
+		deck.sync(['hn', 'github', 'devto', 'lemmy'])
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')?.click()
+		expect(currentTabId(tabsEl)).toBe('github')
+		deck.setLayout('focus')
+		expect(visibleIds(deckEl)).toEqual(['github'])
+		expect(location.hash).toBe('#github')
+	})
+})
+
 describe('sync, tabs and hash', () => {
+	it('keeps source tab nodes and keyboard focus across a same-order preference update', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github'])
+		const tab = tabsEl.querySelector<HTMLAnchorElement>('.tab[data-id="github"]')!
+		tab.focus()
+		deck.sync(['hn', 'github'])
+		deck.restyle()
+		expect(tabsEl.querySelector('.tab[data-id="github"]')).toBe(tab)
+		expect(document.activeElement).toBe(tab)
+	})
+
+	it('restores a source scroll position until a new leading item arrives', () => {
+		const { deck, deckEl, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github'])
+		const hn = deckEl.querySelector<HTMLElement>('#source-hn')!
+		const github = deckEl.querySelector<HTMLElement>('#source-github')!
+		hn.dataset.topId = 'hn-first'
+		github.dataset.topId = 'github-first'
+		history.replaceState(null, '', '#hn')
+		deck.showFromHash()
+		vi.stubGlobal('scrollY', 360)
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')?.click()
+		vi.stubGlobal('scrollY', 240)
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="hn"]')?.click()
+		expect(scrollTo).toHaveBeenLastCalledWith({ behavior: 'instant', top: 360 })
+		vi.stubGlobal('scrollY', 360)
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')?.click()
+		expect(scrollTo).toHaveBeenLastCalledWith({ behavior: 'instant', top: 240 })
+		hn.dataset.topId = 'hn-new-first'
+		tabsEl.querySelector<HTMLElement>('.tab[data-id="hn"]')?.click()
+		expect(scrollTo).toHaveBeenLastCalledWith({ behavior: 'instant', top: 0 })
+	})
+
 	it('filters unknown ids, renders columns and tabs in order', () => {
 		const { deck, deckEl, tabsEl } = makeDeck()
 		deck.sync(['hn', 'zzz', 'github'])
@@ -331,6 +497,19 @@ describe('read heat', () => {
 	function column(deckEl: HTMLElement): HTMLElement {
 		return deckEl.querySelector<HTMLElement>('#source-hn') as HTMLElement
 	}
+
+	it('attributes site actions to the clicked column rather than the selected tab', () => {
+		const { deck, deckEl, tabsEl, onSite } = wideDeck()
+		deck.setLayout('columns')
+		deck.sync(['hn', 'github', 'devto'])
+		const button = document.createElement('button')
+		button.className = 'site'
+		button.dataset.site = 'example.com'
+		deckEl.querySelector('#source-github')?.append(button)
+		button.click()
+		expect(currentTabId(tabsEl)).toBe('hn')
+		expect(onSite).toHaveBeenCalledWith('example.com', 'github')
+	})
 
 	it('records heat for swipe read, comments and browser but not unread', () => {
 		updateSettings({ newTab: true })

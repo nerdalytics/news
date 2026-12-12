@@ -75,6 +75,7 @@ beforeEach(() => {
 	setGeneratedAt('hn', Date.now())
 	updateSettings({
 		theme: 'auto',
+		layout: 'focus',
 		newTab: false,
 		descLines: DESC_MAX,
 		showStatus: true,
@@ -104,7 +105,7 @@ describe('openManageDialog', () => {
 		expect(sheet().querySelector('h2')?.textContent).toBe('Manage sources')
 		expect(sheet().querySelector('legend')?.textContent).toBe('Appearance')
 		const headings = Array.from(sheet().querySelectorAll('h3')).map((node) => node.textContent)
-		expect(headings).toEqual(expect.arrayContaining(['Swipe gestures', 'Entries', 'Start fresh']))
+		expect(headings).toEqual(expect.arrayContaining(['Swipe gestures', 'Reading', 'Start fresh']))
 		expect(
 			Array.from(sheet().querySelectorAll<HTMLElement>('.src')).map((node) => node.dataset.id)
 		).toEqual(['hn', 'github'])
@@ -125,6 +126,18 @@ describe('openManageDialog', () => {
 })
 
 describe('appearance and entry prefs', () => {
+	it('reflects and persists the reading layout without changing the source order', () => {
+		updateSettings({ layout: 'columns' })
+		const sources = getSettings().sources
+		openManageDialog()
+		const select = swipeSelect('Reading layout')
+		expect(select.value).toBe('columns')
+		select.value = 'focus'
+		select.dispatchEvent(new Event('change', { bubbles: true }))
+		expect(getSettings().layout).toBe('focus')
+		expect(getSettings().sources).toBe(sources)
+	})
+
 	it('reflects the stored theme and writes a change back', () => {
 		updateSettings({ theme: 'dark' })
 		openManageDialog()
@@ -161,6 +174,7 @@ describe('appearance and entry prefs', () => {
 			slider.value = value
 			slider.dispatchEvent(new Event('input', { bubbles: true }))
 			expect(label.textContent).toBe(text)
+			expect(slider.getAttribute('aria-valuetext')).toBe(text)
 			expect(getSettings().descLines).toBe(Number(value))
 		}
 	})
@@ -242,7 +256,8 @@ describe('reading statistics', () => {
 		expect(stats.textContent).toContain('Today')
 		expect(stats.textContent).toContain('Total')
 		expect(stats.textContent).toContain('Groups')
-		expect(stats.querySelectorAll('.stats-table')).toHaveLength(2)
+		expect(stats.querySelector('.stats-groups')).not.toBeNull()
+		expect(stats.querySelector('.stats-sources')).not.toBeNull()
 	})
 })
 
@@ -416,6 +431,18 @@ describe('bulk actions', () => {
 		return sheet().querySelector<HTMLButtonElement>('.bulk-toggle') as HTMLButtonElement
 	}
 
+	it('opens sorting tools without collapsing the sources section', () => {
+		openManageDialog()
+		const tools = sheet().querySelector<HTMLDetailsElement>('.source-tools')!
+		const sources = sheet().querySelector<HTMLDetailsElement>('.sheet-section')!
+		expect(tools.open).toBe(false)
+		tools.querySelector('summary')?.click()
+		expect(tools.open).toBe(true)
+		expect(sources.open).toBe(true)
+		bulkToggle().click()
+		expect(getSettings().sources.every((source) => source.enabled)).toBe(true)
+	})
+
 	it('enables all sources and warms only the newly enabled', () => {
 		openManageDialog()
 		bulkToggle().click()
@@ -447,6 +474,17 @@ describe('bulk actions', () => {
 		expect(bulkToggle().textContent).toBe('Enable all')
 		bulkToggle().click()
 		expect(bulkToggle().textContent).toBe('Disable all')
+	})
+
+	it('updates the bulk action and enabled count after individual source changes', () => {
+		openManageDialog()
+		expect(sheet().querySelector('.source-count')?.textContent).toBe('1 enabled · 2 available')
+		setChecked(row('github').querySelector<HTMLInputElement>('.check')!, true)
+		expect(bulkToggle().textContent).toBe('Disable all')
+		expect(sheet().querySelector('.source-count')?.textContent).toBe('2 enabled · 2 available')
+		setChecked(row('hn').querySelector<HTMLInputElement>('.check')!, false)
+		expect(bulkToggle().textContent).toBe('Enable all')
+		expect(sheet().querySelector('.source-count')?.textContent).toBe('1 enabled · 2 available')
 	})
 
 	it('shuffles enabled sources keeping the same set', () => {

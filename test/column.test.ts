@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Feed } from '../src/cache'
 import { sourceById } from '../src/sources/index'
 import type { FeedItem } from '../src/sources/types'
 import { siteOf } from '../src/ui/column'
@@ -87,6 +88,111 @@ describe('Column status row', () => {
 	it('keeps showing the publish time for a hosted source', async () => {
 		const column = await columnFor('lobsters', Date.now() - 2 * 3600 * 1000)
 		expect(column.el.querySelector('.col-foot')?.textContent).toContain('Updated 2h ago')
+	})
+})
+
+describe('Column reading controls', () => {
+	const cached: Feed = {
+		fetchedAt: Date.now(),
+		items: [
+			{
+				...item('https://example.com/cached'),
+				comments: { count: 2, label: 'comments', url: 'https://example.com/comments' },
+			},
+		],
+	}
+	const updated: Feed = {
+		fetchedAt: Date.now(),
+		items: [{ ...item('https://example.com/updated'), id: '2' }],
+	}
+
+	beforeEach(() => {
+		localStorage.clear()
+		vi.resetModules()
+	})
+
+	afterEach(() => {
+		vi.doUnmock('../src/cache')
+		vi.resetModules()
+	})
+
+	async function controlledColumn(feed: Feed | undefined, fresh: boolean) {
+		let resolve!: (value: Feed) => void
+		let reject!: (error: Error) => void
+		const pending = new Promise<Feed>((accept, fail) => {
+			resolve = accept
+			reject = fail
+		})
+		const refresh = vi.fn(() => pending)
+		vi.doMock('../src/cache', () => ({ peek: () => feed, isFresh: () => fresh, refresh }))
+		const { Column } = await import('../src/ui/column')
+		const { sourceById: byId } = await import('../src/sources/index')
+		const column = new Column(byId('hn')!, vi.fn(), vi.fn())
+		const button = column.el.querySelector<HTMLButtonElement>('.col-refresh')!
+		return { column, button, refresh, resolve, reject }
+	}
+
+	it('refreshes on demand even with a fresh cache and keeps its control busy until settled', async () => {
+		const { column, button, refresh, resolve } = await controlledColumn(cached, true)
+		await column.activate()
+		expect(refresh).not.toHaveBeenCalled()
+		button.click()
+		expect(refresh).toHaveBeenCalledTimes(1)
+		expect(button.disabled).toBe(true)
+		expect(column.el.getAttribute('aria-busy')).toBe('true')
+		expect(column.el.querySelector<HTMLAnchorElement>('.title')?.href).toBe(cached.items[0]?.url)
+		const pending = column.refresh()
+		resolve(updated)
+		await pending
+		expect(button.disabled).toBe(false)
+		expect(column.el.getAttribute('aria-busy')).toBe('false')
+		expect(column.el.querySelector<HTMLAnchorElement>('.title')?.href).toBe(updated.items[0]?.url)
+	})
+
+	it('shares a pending stale-cache refresh and preserves cached stories while waiting', async () => {
+		const { column, button, refresh, resolve } = await controlledColumn(cached, false)
+		const pending = column.activate()
+		button.click()
+		expect(column.refresh()).toBe(pending)
+		expect(refresh).toHaveBeenCalledTimes(1)
+		expect(button.disabled).toBe(true)
+		expect(column.el.querySelector<HTMLAnchorElement>('.title')?.href).toBe(cached.items[0]?.url)
+		resolve(updated)
+		await pending
+		expect(button.disabled).toBe(false)
+	})
+
+	it.each([true, false])(
+		'releases refresh controls after failure (cached: %s)',
+		async (hasCache) => {
+			const { column, button, reject } = await controlledColumn(
+				hasCache ? cached : undefined,
+				false
+			)
+			const pending = column.refresh()
+			expect(button.disabled).toBe(true)
+			reject(new Error('offline'))
+			await pending
+			expect(button.disabled).toBe(false)
+			expect(column.el.getAttribute('aria-busy')).toBe('false')
+			expect(column.el.querySelector('[role="status"]')?.textContent).toContain('Try again')
+			if (hasCache)
+				expect(column.el.querySelector<HTMLAnchorElement>('.title')?.href).toBe(
+					cached.items[0]?.url
+				)
+			else expect(column.el.querySelector('.skeleton')).toBeNull()
+		}
+	)
+
+	it('applies new-tab changes to the source homepage as well as stories and comments', async () => {
+		const { column } = await controlledColumn(cached, true)
+		const homepage = column.el.querySelector<HTMLAnchorElement>('.col-title a')!
+		const story = column.el.querySelector<HTMLAnchorElement>('.title')!
+		const comments = column.el.querySelector<HTMLAnchorElement>('.comments')!
+		column.setNewTab(true)
+		expect([homepage.target, story.target, comments.target]).toEqual(['_blank', '_blank', '_blank'])
+		column.setNewTab(false)
+		expect([homepage.target, story.target, comments.target]).toEqual(['', '', ''])
 	})
 })
 

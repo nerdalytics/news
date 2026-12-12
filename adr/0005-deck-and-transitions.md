@@ -1,6 +1,6 @@
 # 5. The deck window, scroll restore, and source transitions
 
-Status: Accepted
+Status: Superseded by ADR 0006
 
 ## Context
 
@@ -10,11 +10,6 @@ usefully and animate the switch consistently.
 
 ## Decision
 
-- The deck is a CSS grid that fits columns of at least `--source-min` (a registered
-  `<length>` the script reads in pixels). It displays that many consecutive sources
-  starting at the chosen one and hides the rest; the page itself scrolls in every case.
-  The window moves as a whole (`windowStep`), so a swipe works from every column and wraps
-  around the ends.
 - The displayed sources load first; the others are prefetched one at a time at low
   priority so they are ready when the reader switches. A fresh cached feed costs no
   request.

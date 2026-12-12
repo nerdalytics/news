@@ -17,7 +17,7 @@ interface SourceListOptions {
 }
 
 export interface SourceList {
-	nodes: [HTMLUListElement, HTMLElement]
+	nodes: [HTMLUListElement, HTMLElement, HTMLElement]
 	search: HTMLInputElement
 	searchWrap: HTMLElement
 	setAll(enabled: boolean): void
@@ -69,7 +69,7 @@ function renderRow(
 	gauge.append(thermo(fraction))
 	main.append(check, badge, text, gauge)
 
-	const filter = el('button', 'handle')
+	const filter = el('button', 'src-filter')
 	filter.type = 'button'
 	filter.setAttribute('aria-label', `Blocklist for ${source.name}`)
 	filter.append(icon('filter'))
@@ -89,6 +89,9 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	list.classList.toggle('is-grouped', options.grouped)
 	const live = el('p', 'visually-hidden')
 	live.setAttribute('aria-live', 'polite')
+	const empty = el('p', 'src-empty')
+	empty.setAttribute('role', 'status')
+	empty.hidden = true
 	const headers = new Map<GroupId, HTMLElement>()
 	let pendingRefresh = false
 
@@ -115,11 +118,18 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	const applyFilter = (): void => {
 		list.classList.toggle('is-filtered', query !== '')
 		const visible = new Map<GroupId, boolean>()
+		let matches = 0
 		for (const row of rowsOf()) {
 			const source = sourceById(row.dataset.id ?? '')
 			const haystack = `${source?.name ?? ''} ${source?.id ?? ''}`.toLowerCase()
 			const match = query === '' || fuzzyMatch(query, haystack)
 			row.hidden = !match
+			if (match) matches += 1
+			const handle = row.querySelector<HTMLButtonElement>('.handle')
+			if (handle) {
+				handle.disabled = query !== ''
+				handle.title = query ? 'Clear search to reorder sources' : 'Drag to reorder'
+			}
 			const group = (row.dataset.group ?? '') as GroupId
 			visible.set(group, (visible.get(group) ?? false) || match)
 		}
@@ -127,6 +137,10 @@ export function createSourceList(options: SourceListOptions): SourceList {
 			if (child.classList.contains('src-group'))
 				child.hidden = !(visible.get((child.dataset.group ?? '') as GroupId) ?? false)
 		}
+		empty.hidden = matches > 0
+		empty.textContent = query
+			? 'No sources found. Try another name.'
+			: 'No sources are available yet.'
 	}
 
 	search.addEventListener('input', () => {
@@ -181,7 +195,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		if (!state || state.moved || !event.isPrimary) return
 		if (list.classList.contains('is-sorting')) return
 		const target = event.target as Element | null
-		if (target?.closest('.handle')) return
+		if (target?.closest('button')) return
 		const check = target?.closest<HTMLElement>('.src')?.querySelector<HTMLInputElement>('.check')
 		if (check) toggle(check)
 	}
@@ -192,7 +206,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 
 	list.addEventListener('click', (event) => {
 		const target = event.target as Element | null
-		if (target?.closest('.handle')) return
+		if (target?.closest('button')) return
 		const check = target?.closest<HTMLElement>('.src')?.querySelector<HTMLInputElement>('.check')
 		if (!check) return
 		event.preventDefault()
@@ -231,7 +245,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	})
 
 	return {
-		nodes: [list, live],
+		nodes: [list, empty, live],
 		search,
 		searchWrap,
 		setAll,

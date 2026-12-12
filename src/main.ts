@@ -19,7 +19,7 @@ import { watchForUpdates } from './update'
 
 const SPLASH_LIMIT_MS = 3000
 
-const THEME_COLOR = { dark: '#131416', light: '#ffffff' }
+const THEME_COLOR = { dark: '#171917', light: '#f6f4ee' }
 
 function required<T extends Element>(selector: string): T {
 	const node = document.querySelector<T>(selector)
@@ -65,6 +65,18 @@ const deck = new Deck({
 	tabs: required<HTMLElement>('#tabs'),
 })
 
+required<HTMLButtonElement>('#manage-sources').addEventListener('click', () => void openManage())
+const nextSource = required<HTMLButtonElement>('#next-source')
+nextSource.addEventListener('click', () => deck.next())
+const editionDate = required<HTMLTimeElement>('#edition-date')
+const today = new Date()
+editionDate.dateTime = today.toISOString()
+editionDate.textContent = new Intl.DateTimeFormat(undefined, {
+	weekday: 'short',
+	month: 'short',
+	day: 'numeric',
+}).format(today)
+
 enablePullToRefresh({ onRefresh: (column) => deck.refresh(column), root: deckElement })
 enableSwipe({
 	applies: (row, action) => deck.swipeApplies(row, action),
@@ -86,7 +98,10 @@ function apply(settings: Settings): void {
 	document.body.dataset.desc = settings.descLines >= DESC_MAX ? 'max' : String(settings.descLines)
 	document.body.dataset.status = settings.showStatus ? 'on' : 'off'
 	deckElement.classList.toggle('has-swipe', Object.values(settings.swipe).some(Boolean))
-	deck.sync(shownIds(settings))
+	const ids = shownIds(settings)
+	deck.setLayout(settings.layout)
+	deck.sync(ids)
+	nextSource.parentElement?.toggleAttribute('hidden', ids.length < 2)
 	deck.setNewTab(settings.newTab)
 	deck.restyle()
 }

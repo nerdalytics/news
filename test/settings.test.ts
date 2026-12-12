@@ -6,6 +6,7 @@ import {
 	parseBlockedMode,
 	parseDescLines,
 	parseFavorites,
+	parseLayout,
 	parseShowStatus,
 	parseSources,
 	parseSwipe,
@@ -35,6 +36,13 @@ function source(id: string): SourceMeta {
 const CATALOGUE = [source('a'), source('b'), source('c')]
 
 describe('display prefs', () => {
+	it('uses a focused source by default and preserves explicit side-by-side mode', () => {
+		expect(parseLayout(undefined)).toBe('focus')
+		expect(parseLayout('focus')).toBe('focus')
+		expect(parseLayout('columns')).toBe('columns')
+		expect(parseLayout('unknown')).toBe('focus')
+	})
+
 	it('defaults description length to max and clamps to the slider range', () => {
 		expect(parseDescLines(undefined)).toBe(DESC_MAX)
 		expect(parseDescLines('junk')).toBe(DESC_MAX)
