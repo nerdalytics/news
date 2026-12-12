@@ -577,4 +577,116 @@ describe('sheet sections', () => {
 		settings?.querySelector('summary')?.click()
 		expect(settings?.open).toBe(false)
 	})
+
+	it('opens settings below both headers without collapsing sources', () => {
+		openManageDialog()
+		const [sources, settings] = sections()
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		const prefs = settings!.querySelector<HTMLElement>('.prefs')!
+		body.scrollTop = 200
+		body.scrollTo = vi.fn()
+		vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 400, 600))
+		vi.spyOn(prefs, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1000, 400, 800))
+		for (const section of sections()) {
+			vi.spyOn(section.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
+				new DOMRect(0, 0, 400, 48)
+			)
+		}
+		settings!.open = true
+		settings!.dispatchEvent(new Event('toggle'))
+		expect(body.scrollTo).toHaveBeenCalledWith({ top: 1004, behavior: 'instant' })
+		expect(sources!.open).toBe(true)
+	})
+
+	it('returns to the previous source position when settings closes', () => {
+		openManageDialog()
+		const settings = sections()[1]!
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		body.scrollTop = 200
+		body.scrollTo = vi.fn()
+		settings.open = true
+		settings.dispatchEvent(new Event('toggle'))
+		body.scrollTop = 1200
+		settings.open = false
+		settings.dispatchEvent(new Event('toggle'))
+		expect(body.scrollTo).toHaveBeenLastCalledWith({ top: 200, behavior: 'instant' })
+	})
+
+	it('shows the remaining section from the top after sources collapses', () => {
+		openManageDialog()
+		const [sources, settings] = sections()
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		body.scrollTo = vi.fn()
+		settings!.open = true
+		settings!.dispatchEvent(new Event('toggle'))
+		body.scrollTop = 1200
+		sources!.open = false
+		sources!.dispatchEvent(new Event('toggle'))
+		expect(settings!.open).toBe(true)
+		expect(body.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
+	})
+
+	it('preserves the requested source position when the initial toggle arrives', () => {
+		openManageDialog('github')
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		body.scrollTo = vi.fn()
+		sections()[0]!.dispatchEvent(new Event('toggle'))
+		expect(body.scrollTo).not.toHaveBeenCalled()
+	})
+
+	it('keeps settings in view when a hosted source becomes available', () => {
+		setGeneratedAt('lobsters', undefined)
+		updateSettings({
+			sources: [...getSettings().sources, { id: 'lobsters', enabled: false }],
+		})
+		openManageDialog()
+		const [sources, settings] = sections()
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		const prefs = settings!.querySelector<HTMLElement>('.prefs')!
+		body.scrollTop = 500
+		body.scrollTo = vi.fn()
+		settings!.open = true
+		vi.spyOn(sources!.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
+			new DOMRect(0, 100, 400, 48)
+		)
+		vi.spyOn(settings!.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
+			new DOMRect(0, 148, 400, 48)
+		)
+		vi.spyOn(prefs, 'getBoundingClientRect')
+			.mockReturnValueOnce(new DOMRect(0, 196, 400, 800))
+			.mockReturnValue(new DOMRect(0, 496, 400, 800))
+		setGeneratedAt('lobsters', Date.now())
+		expect(row('lobsters')).not.toBeNull()
+		expect(body.scrollTop).toBe(800)
+	})
+
+	it('does not snap back to settings while the reader has scrolled into sources', () => {
+		setGeneratedAt('lobsters', undefined)
+		openManageDialog()
+		const [sources, settings] = sections()
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		body.scrollTop = 500
+		body.scrollTo = vi.fn()
+		settings!.open = true
+		vi.spyOn(sources!.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
+			new DOMRect(0, 100, 400, 48)
+		)
+		vi.spyOn(settings!.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
+			new DOMRect(0, 400, 400, 48)
+		)
+		setGeneratedAt('lobsters', Date.now())
+		expect(body.scrollTop).toBe(500)
+		expect(body.scrollTo).not.toHaveBeenCalled()
+	})
+
+	it('ignores a queued section toggle after the sheet is closed', () => {
+		openManageDialog()
+		const settings = sections()[1]!
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		body.scrollTo = vi.fn()
+		sheet().close()
+		settings.open = true
+		settings.dispatchEvent(new Event('toggle'))
+		expect(body.scrollTo).not.toHaveBeenCalled()
+	})
 })

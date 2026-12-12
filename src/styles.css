@@ -821,36 +821,37 @@ button {
 	margin-top: var(--gap-s);
 }
 
+#manage-sheet {
+	height: calc(100dvh - var(--safe-top) - 24px);
+	padding-bottom: var(--safe-bottom);
+}
+
 #manage-sheet > .sheet-body {
-	display: flex;
-	flex-direction: column;
+	flex: 1;
 	padding: 0 var(--gutter);
-	overflow: hidden;
+	container-type: size;
+	overflow-anchor: none;
 }
 
-#manage-sheet > .sheet-body > .sheet-section:first-child {
-	flex: 1 1 auto;
-	min-height: 0;
-	padding-bottom: calc(var(--safe-bottom) + 24px);
-	overflow: hidden auto;
-	overscroll-behavior: contain;
+.sheet-sections {
+	min-height: 100%;
 }
 
-#manage-sheet > .sheet-body > .sheet-section:last-child {
-	flex: none;
-	max-height: 60dvh;
-	margin-top: 0;
-	overflow: hidden auto;
-	overscroll-behavior: contain;
-	background: var(--bg);
+#manage-sheet .sheet-section {
+	display: contents;
+}
+
+#manage-sheet .sheet-section:first-child > .section-head {
+	z-index: 4;
+}
+
+#manage-sheet .sheet-section:last-child > .section-head {
+	top: var(--section-head-h);
+	bottom: 0;
 	border-top: 1px solid var(--line);
 }
 
-#manage-sheet > .sheet-body > .sheet-section:last-child[open] {
-	padding-bottom: calc(var(--safe-bottom) + 24px);
-}
-
-#manage-sheet > .sheet-body > .sheet-section:last-child:not([open]) > .section-head {
+#manage-sheet .sheet-section:last-child:not([open]) > .section-head {
 	border-bottom: 0;
 }
 
@@ -1366,6 +1367,12 @@ body[data-status="off"] .meta {
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--pref-min)), 1fr));
 	gap: 0 var(--gutter);
 	align-items: start;
+}
+
+#manage-sheet .sources-wrap,
+#manage-sheet .prefs {
+	min-height: calc(100cqh - 2 * var(--section-head-h));
+	padding-bottom: 24px;
 }
 
 .prefs > .pref-swipe,
