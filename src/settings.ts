@@ -23,6 +23,7 @@ export interface SourceSetting {
 export interface SourceBlocklist {
 	keywords: readonly string[]
 	advanced: string
+	mode: BlockedMode
 }
 
 export interface Settings {
@@ -151,7 +152,9 @@ export function parseBlocklists(stored: unknown): Record<string, SourceBlocklist
 				]
 			: []
 		const advanced = typeof entry.advanced === 'string' ? entry.advanced : ''
-		if (keywords.length > 0 || advanced !== '') out[id] = { keywords, advanced }
+		const mode = parseBlockedMode(entry.mode)
+		if (keywords.length > 0 || advanced !== '' || mode === 'hide')
+			out[id] = { keywords, advanced, mode }
 	}
 	return out
 }
@@ -302,12 +305,13 @@ export function setFavorite(host: string, favorite: boolean): void {
 }
 
 export function getBlocklist(sourceId: string): SourceBlocklist {
-	return current.blocklists[sourceId] ?? { keywords: [], advanced: '' }
+	return current.blocklists[sourceId] ?? { keywords: [], advanced: '', mode: 'dim' }
 }
 
 export function setBlocklist(sourceId: string, blocklist: SourceBlocklist): void {
 	const next = { ...current.blocklists }
-	if (blocklist.keywords.length === 0 && blocklist.advanced === '') delete next[sourceId]
+	if (blocklist.keywords.length === 0 && blocklist.advanced === '' && blocklist.mode === 'dim')
+		delete next[sourceId]
 	else next[sourceId] = blocklist
 	updateSettings({ blocklists: next })
 }
