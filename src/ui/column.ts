@@ -274,8 +274,8 @@ export class Column {
 		}
 	}
 
-	private observeRows(): void {
-		if (typeof IntersectionObserver === 'undefined') return
+	observeRows(): void {
+		if (!this.visible || typeof IntersectionObserver === 'undefined') return
 		this.observer ??= new IntersectionObserver((entries) => this.onIntersect(entries))
 		this.observer.disconnect()
 		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) {
@@ -285,6 +285,9 @@ export class Column {
 
 	private onIntersect(entries: IntersectionObserverEntry[]): void {
 		if (!this.visible) return
+		for (const dialog of document.querySelectorAll('dialog')) {
+			if (dialog.open || getComputedStyle(dialog).display !== 'none') return
+		}
 		const intersecting = new Set(
 			entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target)
 		)

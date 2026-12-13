@@ -39,6 +39,9 @@ vi.mock('../src/ui/column', () => ({
 			this.el.dataset.visible = String(visible)
 		}
 		endVisit(): void {}
+		observeRows(): void {
+			this.el.dataset.observed = String(Number(this.el.dataset.observed ?? '0') + 1)
+		}
 		restyle(): void {
 			this.el.dataset.restyled = String(Number(this.el.dataset.restyled ?? '0') + 1)
 		}
@@ -318,28 +321,29 @@ describe('reading layout', () => {
 		expect(visibleIds(deckEl)).toEqual(['hn', 'github'])
 	})
 
-	it('advances the selected source with Next even when all sources fit in columns', () => {
+	it('selects a source explicitly even when all sources fit in columns', () => {
 		const { deck, deckEl, tabsEl } = wideDeck()
 		deck.setLayout('columns')
 		deck.sync(['hn', 'github', 'devto'])
-		deck.next()
+		deck.select('github')
 		expect(currentTabId(tabsEl)).toBe('github')
 		expect(location.hash).toBe('#github')
 		expect(visibleIds(deckEl)).toEqual(['hn', 'github', 'devto'])
-		deck.next()
+		deck.select('devto')
 		expect(currentTabId(tabsEl)).toBe('devto')
 		expect(location.hash).toBe('#devto')
 	})
 
-	it('wraps Next from the last selected source while every column remains visible', () => {
+	it('ignores a selection outside the enabled source list', () => {
 		const { deck, deckEl, tabsEl } = wideDeck()
 		deck.setLayout('columns')
-		deck.sync(['hn', 'github', 'devto'])
-		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
-		deck.next()
+		deck.sync(['hn'])
+		deck.select('hn')
+		deck.select('github')
+		deck.select('unknown')
 		expect(currentTabId(tabsEl)).toBe('hn')
 		expect(location.hash).toBe('#hn')
-		expect(visibleIds(deckEl)).toEqual(['hn', 'github', 'devto'])
+		expect(visibleIds(deckEl)).toEqual(['hn'])
 	})
 
 	it('keeps one selected source in focus mode even when several columns would fit', () => {
@@ -361,7 +365,7 @@ describe('reading layout', () => {
 		tabsEl.querySelector<HTMLElement>('.tab[data-id="lemmy"]')?.click()
 		expect(visibleIds(deckEl)).toEqual(['github', 'devto', 'lemmy'])
 		expect(currentTabId(tabsEl)).toBe('lemmy')
-		deck.next()
+		deck.swipe(row({}), 'next')
 		expect(visibleIds(deckEl)).toEqual(['hn', 'github', 'devto'])
 		expect(location.hash).toBe('#hn')
 		deck.swipe(row({}), 'previous')
@@ -638,6 +642,7 @@ describe('sync, tabs and hash', () => {
 		tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')?.click()
 		deck.sync(['hn', 'devto'])
 		expect(currentTabId(tabsEl)).toBe('devto')
+		expect(location.hash).toBe('#devto')
 	})
 
 	it('stays at the new last column when the disabled source was last', () => {
@@ -646,6 +651,7 @@ describe('sync, tabs and hash', () => {
 		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
 		deck.sync(['hn', 'github'])
 		expect(currentTabId(tabsEl)).toBe('github')
+		expect(location.hash).toBe('#github')
 	})
 
 	it('skips disabled neighbors when falling back to the left', () => {
@@ -654,6 +660,59 @@ describe('sync, tabs and hash', () => {
 		tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
 		deck.sync(['hn'])
 		expect(currentTabId(tabsEl)).toBe('hn')
+		expect(location.hash).toBe('#hn')
+	})
+
+	it('selects a re-enabled source after its neighbor was selected on disable', () => {
+		const { deck, deckEl, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		deck.select('github')
+		deck.sync(['hn', 'devto'])
+		expect(currentTabId(tabsEl)).toBe('devto')
+		expect(location.hash).toBe('#devto')
+		deck.sync(['hn', 'github', 'devto'])
+		expect(currentTabId(tabsEl)).toBe('devto')
+		deck.select('github')
+		expect(currentTabId(tabsEl)).toBe('github')
+		expect(visibleIds(deckEl)).toEqual(['github'])
+		expect(location.hash).toBe('#github')
+	})
+
+	it('uses the current reading order when picking the replacement source', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		deck.select('github')
+		deck.sync(['devto', 'github', 'hn'])
+		deck.sync(['devto', 'hn'])
+		expect(currentTabId(tabsEl)).toBe('hn')
+		expect(location.hash).toBe('#hn')
+	})
+
+	it('keeps the selection when a different source is disabled', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		deck.select('github')
+		deck.sync(['github', 'devto'])
+		expect(currentTabId(tabsEl)).toBe('github')
+		expect(location.hash).toBe('#github')
+	})
+
+	it('clears the disabled selection when no sources remain', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn'])
+		deck.select('hn')
+		deck.sync([])
+		expect(currentTabId(tabsEl)).toBeUndefined()
+		expect(location.hash).toBe('')
+	})
+
+	it('preserves the startup deep link until the initial source list is ready', () => {
+		history.replaceState(null, '', '#devto')
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		expect(location.hash).toBe('#devto')
+		deck.showFromHash()
+		expect(currentTabId(tabsEl)).toBe('devto')
 	})
 
 	it('propagates setNewTab to every column', () => {
@@ -662,6 +721,26 @@ describe('sync, tabs and hash', () => {
 		deck.setNewTab(true)
 		expect(deckEl.querySelector<HTMLElement>('#source-hn')?.dataset.newTab).toBe('true')
 		expect(deckEl.querySelector<HTMLElement>('#source-github')?.dataset.newTab).toBe('true')
+	})
+
+	it('resumes observation on the selected source after the dialog finishes closing', async () => {
+		const { deck, deckEl } = makeDeck()
+		deck.sync(['hn', 'github'])
+		const dialog = document.createElement('dialog')
+		document.body.append(dialog)
+		let finish!: () => void
+		const finished = new Promise<void>((resolve) => {
+			finish = resolve
+		})
+		Object.defineProperty(dialog, 'getAnimations', { value: () => [{ finished }] })
+		dialog.dispatchEvent(new Event('close'))
+		expect(deckEl.querySelector<HTMLElement>('#source-hn')?.dataset.observed).toBeUndefined()
+		deck.select('github')
+		finish()
+		await vi.waitFor(() =>
+			expect(deckEl.querySelector<HTMLElement>('#source-github')?.dataset.observed).toBe('1')
+		)
+		expect(deckEl.querySelector<HTMLElement>('#source-hn')?.dataset.observed).toBeUndefined()
 	})
 })
 

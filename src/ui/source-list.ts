@@ -12,6 +12,7 @@ interface SourceListOptions {
 	grouped: boolean
 	scroller: HTMLElement
 	onChange: (sources: SourceSetting[]) => void
+	onEnable?: (id: string) => void
 	refresh?: () => void
 	onActive?: (id: string | null) => void
 }
@@ -209,6 +210,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		if (target?.closest('button')) return
 		const check = target?.closest<HTMLElement>('.src')?.querySelector<HTMLInputElement>('.check')
 		if (!check) return
+		if (event.detail === 0 && target === check) return
 		event.preventDefault()
 		if (event.detail === 0) toggle(check)
 	})
@@ -221,6 +223,9 @@ export function createSourceList(options: SourceListOptions): SourceList {
 			recordHeat(id, input.checked ? HEAT.enable : HEAT.disable)
 		}
 		options.onChange(read())
+		if (id && input instanceof HTMLInputElement && input.matches('.check') && input.checked) {
+			options.onEnable?.(id)
+		}
 	})
 	enableReorder(list, {
 		...(options.grouped

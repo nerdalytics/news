@@ -162,7 +162,6 @@ Good to know:
 - The source dock at the bottom jumps between sources and hides while you
   scroll down. Each source's settings button opens your source selection,
   reading order, and preferences.
-- **Next source** at the end of the entries continues through your saved order.
 - A source you have visited before shows its entries immediately and
   refreshes in the background.
 - The page updates itself when a new version is available.

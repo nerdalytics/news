@@ -3,7 +3,6 @@ import { checkHosted } from '../hosted-check'
 import {
 	type BlockedMode,
 	DESC_MAX,
-	enabledIds,
 	getSettings,
 	type SourceSetting,
 	type Theme,
@@ -28,8 +27,6 @@ let dialog: HTMLDialogElement | undefined
 let sources: SourceList | undefined
 let refreshAvailableSources: (() => void) | undefined
 let activeWindow: Window = 'day'
-let sessionEnabled: string[] = []
-let bulkApplying = false
 
 function renderThemePicker(): HTMLElement {
 	const group = el('fieldset', 'pref pref-appearance')
@@ -330,9 +327,7 @@ function renderBulkBar(): HTMLElement {
 	const toggle = el('button', 'link-btn bulk-toggle', allEnabled() ? 'Disable all' : 'Enable all')
 	toggle.type = 'button'
 	toggle.addEventListener('click', () => {
-		bulkApplying = true
 		sources?.setAll(!allEnabled())
-		bulkApplying = false
 		updateBulkToggle()
 	})
 	const shuffle = el('button', 'link-btn bulk-shuffle', 'Shuffle enabled')
@@ -358,7 +353,7 @@ function renderBulkBar(): HTMLElement {
 	return bar
 }
 
-function build(): HTMLDialogElement {
+function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	const sheet = el('dialog', 'sheet')
 	sheet.id = 'manage-sheet'
 	sheet.setAttribute('aria-labelledby', 'manage-title')
@@ -381,15 +376,6 @@ function build(): HTMLDialogElement {
 		done.setAttribute('commandfor', sheet.id)
 		done.setAttribute('command', 'close')
 	} else done.addEventListener('click', () => sheet.close())
-	sheet.addEventListener('close', () => {
-		const enabled = new Set(enabledIds())
-		const target = sessionEnabled.findLast((id) => {
-			const source = sourceById(id)
-			return source !== undefined && enabled.has(id) && isAvailable(source)
-		})
-		sessionEnabled = []
-		if (target && location.hash.slice(1) !== target) location.hash = `#${target}`
-	})
 	head.append(heading, done)
 
 	previewWrap = el('div', 'strip-preview')
@@ -404,15 +390,11 @@ function build(): HTMLDialogElement {
 	sources = createSourceList({
 		grouped: false,
 		onChange: (next) => {
-			if (!bulkApplying) {
-				const before = new Set(enabledIds())
-				for (const setting of next)
-					if (setting.enabled && !before.has(setting.id)) sessionEnabled.push(setting.id)
-			}
 			updateSettings({ sources: withHiddenSources(next) })
 			renderPreview()
 			updateBulkToggle()
 		},
+		onEnable: (id) => onEnable?.(id),
 		scroller: body,
 		refresh: () => sources?.render(listedSources(), activeWindow),
 		onActive: (id) => {
@@ -496,10 +478,9 @@ function build(): HTMLDialogElement {
 	return sheet
 }
 
-export function openManageDialog(focusSource?: string): void {
+export function openManageDialog(focusSource?: string, onEnable?: (id: string) => void): void {
 	dialog?.remove()
-	dialog = build()
-	sessionEnabled = []
+	dialog = build(onEnable)
 	sources?.render(listedSources(), activeWindow)
 	dialog.showModal()
 	renderPreview()
