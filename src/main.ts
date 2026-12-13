@@ -65,7 +65,6 @@ const deck = new Deck({
 	tabs: required<HTMLElement>('#tabs'),
 })
 
-required<HTMLButtonElement>('#manage-sources').addEventListener('click', () => void openManage())
 const nextSource = required<HTMLButtonElement>('#next-source')
 nextSource.addEventListener('click', () => deck.next())
 const editionDate = required<HTMLTimeElement>('#edition-date')

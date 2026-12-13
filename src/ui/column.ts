@@ -130,8 +130,8 @@ export class Column {
 	private shown: Feed | undefined
 	private visible = false
 	private readonly fresh = new Set<string>()
+	private readonly entered = new Set<string>()
 	private observer: IntersectionObserver | undefined
-	private refreshButton: HTMLButtonElement | undefined
 
 	constructor(
 		readonly source: SourceMeta,
@@ -146,6 +146,12 @@ export class Column {
 		this.foot = el('footer', 'col-foot')
 		this.el.append(this.renderHead(), this.foot, this.body)
 		this.el.setAttribute('aria-labelledby', `title-${source.id}`)
+		this.el.addEventListener('animationend', (event) => {
+			const row = event.target
+			if (!(row instanceof HTMLElement) || !row.matches('.item[data-url]')) return
+			if (event.animationName === 'row-in') row.classList.remove('is-entering')
+			if (event.animationName === 'flashlight') row.classList.remove('is-flashing')
+		})
 		const cached = peek(source.id)
 		if (cached) this.render(cached)
 	}
@@ -165,15 +171,18 @@ export class Column {
 	setVisible(visible: boolean): void {
 		if (this.visible === visible) return
 		this.visible = visible
-		this.fresh.clear()
-		this.paintFresh()
-		if (visible) this.observeRows()
-		else this.observer?.disconnect()
+		this.endVisit()
+		if (!visible) this.observer?.disconnect()
 	}
 
 	endVisit(): void {
 		this.fresh.clear()
+		this.entered.clear()
 		this.paintFresh()
+		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) {
+			row.classList.remove('is-entering')
+			row.style.removeProperty('--entry-index')
+		}
 		if (this.visible) this.observeRows()
 	}
 
@@ -181,8 +190,25 @@ export class Column {
 		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) applyState(row)
 	}
 
-	topItemId(): string | undefined {
-		return this.shown?.items[0]?.id
+	itemUrls(): ReadonlySet<string> {
+		return new Set(this.shown?.items.map((item) => item.url))
+	}
+
+	hasNewUnseenItems(previous: ReadonlySet<string>): boolean {
+		return (
+			this.shown?.items.some((item) => {
+				const { url, title } = item
+				const site = siteOf(item, this.source)
+				return (
+					!previous.has(url) &&
+					!isSeen(this.source.id, url) &&
+					!isRead(url) &&
+					!isHidden(url) &&
+					!(site !== undefined && isBlocked(site)) &&
+					!isKeywordBlocked(this.source.id, title, url)
+				)
+			}) ?? false
+		)
 	}
 
 	setNewTab(newTab: boolean): void {
@@ -210,19 +236,12 @@ export class Column {
 		title.append(link)
 		titles.append(eyebrow, title, el('p', 'col-tagline', this.source.tagline))
 		const actions = el('div', 'col-actions')
-		const refresh = el('button', 'icon-btn col-refresh')
-		refresh.type = 'button'
-		refresh.setAttribute('aria-label', `Refresh ${this.source.name}`)
-		refresh.title = `Refresh ${this.source.name}`
-		refresh.append(icon('refresh'))
-		refresh.addEventListener('click', () => void this.refresh())
-		this.refreshButton = refresh
 		const settings = el('button', 'icon-btn col-settings')
 		settings.type = 'button'
 		settings.setAttribute('aria-label', `Settings for ${this.source.name}`)
 		settings.append(icon('sliders'))
 		settings.addEventListener('click', () => this.onSettings(this.source.id))
-		actions.append(refresh, settings)
+		actions.append(settings)
 		head.append(titles, actions)
 		return head
 	}
@@ -244,10 +263,6 @@ export class Column {
 
 	private async fetch(priority: RequestPriority): Promise<void> {
 		this.el.setAttribute('aria-busy', 'true')
-		if (this.refreshButton) {
-			this.refreshButton.disabled = true
-			this.refreshButton.classList.add('is-refreshing')
-		}
 		if (!this.shown) this.body.replaceChildren(renderSkeleton())
 		try {
 			this.render(await refresh(this.source, priority))
@@ -255,10 +270,6 @@ export class Column {
 			this.renderError(describeError(error))
 		} finally {
 			this.el.setAttribute('aria-busy', 'false')
-			if (this.refreshButton) {
-				this.refreshButton.disabled = false
-				this.refreshButton.classList.remove('is-refreshing')
-			}
 			this.onSettled()
 		}
 	}
@@ -278,11 +289,18 @@ export class Column {
 			entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target)
 		)
 		const arrived: string[] = []
+		let entryIndex = 0
 		let arrivalIndex = 0
 		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) {
-			if (!intersecting.has(row)) continue
+			if (!intersecting.has(row) || row.hidden) continue
 			const url = row.dataset.url
-			if (!url || isSeen(this.source.id, url)) continue
+			if (!url) continue
+			if (!this.entered.has(url)) {
+				this.entered.add(url)
+				row.style.setProperty('--entry-index', String(entryIndex++))
+				row.classList.add('is-entering')
+			}
+			if (isSeen(this.source.id, url)) continue
 			arrived.push(url)
 			const site = row.dataset.site
 			if (site !== undefined && isBlocked(site)) continue

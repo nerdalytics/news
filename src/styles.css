@@ -271,23 +271,21 @@ button {
 
 .bar {
 	position: fixed;
-	bottom: calc(var(--safe-bottom) + 0.625rem);
-	left: 50%;
+	right: 0;
+	bottom: 0;
+	left: 0;
 	z-index: 10;
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
-	width: max-content;
-	max-width: min(calc(100% - 1rem - 2 * var(--safe-inline)), var(--edition-width));
 	min-width: 0;
-	height: var(--bar-height);
-	padding: 0.5rem;
-	border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-	border-radius: 24px;
+	height: calc(var(--bar-height) + var(--safe-bottom));
+	padding: var(--gap-s) max(var(--gap-s), var(--safe-inline))
+		calc(var(--gap-s) + var(--safe-bottom));
+	border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
 	background: color-mix(in srgb, var(--surface) 92%, transparent);
 	backdrop-filter: blur(24px) saturate(1.2);
 	box-shadow: var(--bar-shadow);
-	translate: -50% 0;
+	translate: 0 0;
 	transition:
 		translate var(--bar-move) var(--ease-out),
 		background-color var(--micro),
@@ -295,33 +293,7 @@ button {
 }
 
 .bar.is-hidden {
-	translate: -50% calc(100% + var(--safe-bottom) + 1rem);
-}
-
-.dock-manage {
-	display: grid;
-	flex: none;
-	place-items: center;
-	align-content: center;
-	gap: 0.15rem;
-	min-width: 4rem;
-	height: 100%;
-	padding-inline: 0.5rem;
-	border-radius: 17px;
-	color: var(--accent);
-	background: color-mix(in srgb, var(--accent) 9%, var(--surface));
-	font-size: 0.6875rem;
-	font-weight: 700;
-}
-
-.dock-manage-icon {
-	font-size: 1.8rem;
-	line-height: 1;
-	transition: rotate var(--micro) var(--ease-out);
-}
-
-.dock-manage:active .dock-manage-icon {
-	rotate: 45deg;
+	translate: 0 calc(100% + var(--gutter));
 }
 
 .pull {
@@ -367,7 +339,9 @@ button {
 	align-items: center;
 	gap: var(--tab-gap);
 	min-width: 0;
+	max-width: var(--edition-width);
 	height: 100%;
+	margin-inline: auto;
 	padding: 0 2px;
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
@@ -1913,7 +1887,6 @@ body[data-status="off"] .meta {
 @media (hover: hover) and (pointer: fine) {
 	.primary-btn:hover,
 	.secondary-btn:hover,
-	.dock-manage:hover,
 	.done:hover {
 		filter: brightness(0.96);
 	}
@@ -2022,12 +1995,6 @@ body[data-status="off"] .meta {
 	}
 }
 
-@keyframes refresh-spin {
-	to {
-		rotate: -360deg;
-	}
-}
-
 @keyframes control-in {
 	from {
 		opacity: 0;
@@ -2072,7 +2039,6 @@ body[data-status="off"] .meta {
 	.secondary-btn,
 	.warning-btn,
 	.done,
-	.dock-manage,
 	.src-filter {
 		transition:
 			transform var(--fast) var(--ease-out),
@@ -2096,10 +2062,6 @@ body[data-status="off"] .meta {
 
 	#manage-sheet .sheet-section[open] > .prefs > .pref {
 		animation: control-in var(--micro) var(--ease-out);
-	}
-
-	.col-refresh.is-refreshing .icon {
-		animation: refresh-spin 0.8s linear infinite;
 	}
 
 	.sheet::backdrop {
@@ -2152,9 +2114,13 @@ body[data-status="off"] .meta {
 		animation: pulse 1.2s ease-in-out infinite alternate;
 	}
 
-	.column:not([hidden]) .item.is-unseen.is-flashing {
+	.column:not([hidden]) .item.is-entering {
+		animation: row-in var(--micro) ease backwards;
+		animation-delay: min(calc(var(--entry-index) * var(--micro) / 6), var(--micro));
+	}
+
+	.item.is-unseen.is-flashing {
 		--arrival-delay: calc(var(--arrival-index) * var(--micro) / 3);
-		animation: row-in var(--micro) ease var(--arrival-delay) backwards;
 	}
 
 	.item.is-unseen::before {
@@ -2175,6 +2141,11 @@ body[data-status="off"] .meta {
 
 	.item.is-unseen.is-flashing::before {
 		animation: flashlight calc(var(--micro) * 4) ease-in-out var(--arrival-delay) 2 backwards;
+	}
+
+	:root:active-view-transition .item.is-entering,
+	:root:active-view-transition .item.is-flashing::before {
+		animation-play-state: paused;
 	}
 
 	.is-favorite .site::before {
