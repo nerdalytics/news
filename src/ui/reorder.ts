@@ -190,6 +190,7 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 	list.addEventListener('pointercancel', finish)
 
 	list.addEventListener('keydown', (event) => {
+		if (list.classList.contains('is-filtered')) return
 		const target = rowOf(event.target)
 		if (!target) return
 		const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0

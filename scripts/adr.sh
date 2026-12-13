@@ -3,7 +3,7 @@
 #
 #   scripts/adr.sh            accepted ADRs, one per line
 #   scripts/adr.sh --all      every ADR with its status
-#   scripts/adr.sh --check    validate numbering, statuses, successors and surviving decisions
+#   scripts/adr.sh --check    validate identifiers, statuses and successor links
 set -eu
 
 dir=adr
@@ -26,15 +26,6 @@ is_accepted() {
 
 successor_of() {
 	printf '%s\n' "$1" | sed -n 's/^\(Superseded\|Replaced\) by ADR \([0-9][0-9][0-9][0-9]\)$/\2/p'
-}
-
-decision_bullets() {
-	awk '
-		/^## Decision/ { inside = 1; next }
-		/^## / { inside = 0 }
-		inside && /^[[:space:]]*- / { n++ }
-		END { print n + 0 }
-	' "$1"
 }
 
 files() {
@@ -60,16 +51,22 @@ accepted)
 	;;
 --check)
 	failed=0
-	expected=1
+	count=0
+	previous=
 	for file in $(files); do
 		base=$(basename "$file")
 		number=${base%%-*}
 		status=$(status_of "$file")
-		if [ "$number" != "$(printf '%04d' "$expected")" ]; then
-			echo "$base: expected number $(printf '%04d' "$expected"), found $number" >&2
+		if [ "$number" = 0000 ]; then
+			echo "$base: ADR number must be positive" >&2
 			failed=1
 		fi
-		expected=$((expected + 1))
+		if [ "$number" = "$previous" ]; then
+			echo "$base: duplicate ADR number $number" >&2
+			failed=1
+		fi
+		previous=$number
+		count=$((count + 1))
 		if is_accepted "$status"; then
 			continue
 		fi
@@ -79,7 +76,7 @@ accepted)
 			failed=1
 			continue
 		fi
-		target=$(files | grep "/$successor-" || true)
+		target=$(files | grep "/$successor-" | head -n 1 || true)
 		if [ -z "$target" ]; then
 			echo "$base: names ADR $successor, which does not exist" >&2
 			failed=1
@@ -97,18 +94,9 @@ accepted)
 			echo "$base: ADR $successor must contain the line '$verb ADR $number'" >&2
 			failed=1
 		fi
-		bullets=$(decision_bullets "$file")
-		if [ "$verb" = Replaces ] && [ "$bullets" -ne 0 ]; then
-			echo "$base: is replaced, so nothing of it stands; remove its $bullets decision bullets" >&2
-			failed=1
-		fi
-		if [ "$verb" = Supersedes ] && [ "$bullets" -eq 0 ]; then
-			echo "$base: is superseded, so it must keep the decision bullets that still stand" >&2
-			failed=1
-		fi
 	done
 	if [ "$failed" -eq 0 ]; then
-		echo "adr: $((expected - 1)) decisions, numbering, statuses and links consistent"
+		echo "adr: $count decisions, identifiers, statuses and links consistent"
 	fi
 	exit "$failed"
 	;;

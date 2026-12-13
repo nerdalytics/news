@@ -1,23 +1,33 @@
-# 4. Update detection for a long-lived page
+# 4. Detect deployed revisions from a long-lived page
 
 Status: Accepted
 
 ## Context
 
-A home-screen web app can stay in memory for days, so it never loads the new files of a
-later release. The app must notice a new build without a reload loop.
+A home-screen application or browser tab can remain alive across deployments. Static
+hosting cannot replace the JavaScript already running in that document, and repeatedly
+reloading against a stale deployment would disrupt reading.
 
 ## Decision
 
-Every build writes its id to `version.json` (the same value is injected as a build
-constant). When the reader returns to the page, the app compares that file with the id it
-was built with and reloads if they differ. The check is throttled to a minimum interval.
-A reload remembers the build it was made for in session storage, so a stale server copy
-cannot cause a reload loop; without session storage there is no loop protection, so the
-app does not reload at all. Offline or a missing file (as on the development server) is
-ignored.
+- Publish a revision identifier in both the application bundle and `version.json`.
+  CI derives it from the source revision; local builds use a timestamp.
+- When the document becomes visible again or returns from the back/forward cache,
+  compare the deployed identifier with the running bundle. Throttle these checks and
+  request the version file without using the browser's HTTP cache.
+- Before reloading for a different identifier, remember that target in session storage.
+  Suppress another reload for the same remembered target.
+- If the target cannot be remembered, skip automatic reload. Offline requests, unsuccessful
+  HTTP responses, and invalid version payloads leave the current document running.
 
 ## Consequences
 
-Long-lived pages pick up new releases on return. The loop guard makes the reload safe even
-if the server serves a stale `version.json`.
+A returning reader can receive a new deployment without a polling timer. The session
+marker prevents repeated attempts for the last target identifier; it is not a history
+of every attempted revision. Storage failure favors keeping the running page over an
+unguarded reload.
+
+## Implementation
+
+[Build identifier and version file](../vite.config.ts) and
+[client update protocol](../src/update.ts).

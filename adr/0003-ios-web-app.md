@@ -1,27 +1,31 @@
-# 3. iOS home-screen web app integration
+# 3. Isolate platform-specific external navigation
 
 Status: Accepted
 
 ## Context
 
-The app runs as a home-screen web app on iOS, which behaves differently from a browser
-tab: it opens every link in its own built-in view, and the page can stay in memory for
-days. Pull-to-refresh must coexist with the system's own overscroll and reload gesture.
+External-browser hand-off from an iOS home-screen session couples the application to
+platform detection and a URL scheme. Keeping that dependency in one adapter limits the
+places that must change if the platform integration changes.
 
 ## Decision
 
-- Opening a link: in a browser tab it opens a new tab. In an iOS home-screen web app the
-  link goes through the `x-safari-https:` address, which hands it to Safari. Apple does
-  not document that address; if it stops working, nothing opens. The home-screen state is
-  detected via `navigator.standalone`.
-- Pull-to-refresh: a pull that starts at the top of the page brings down an indicator;
-  releasing far enough refreshes the column under the finger. The `touchmove` listener
-  must cancel the browser's own overscroll, so it cannot be passive; it is attached only
-  while a touch that started at the top is down, so scrolling elsewhere is unaffected.
-  The indicator follows the finger directly and grows slightly at the commit point.
+- Route explicit external-browser requests through `openInBrowser` in one platform
+  adapter, keeping platform detection and URL construction out of source adapters and
+  interaction handlers.
+- In a session detected through `navigator.standalone`, the adapter assigns an
+  `x-safari-` URL. Otherwise it calls `window.open` with a new-tab target and `noopener`.
+- Invoke this adapter only for the explicit external-browser operation. Ordinary links
+  use standard navigation rather than depending on this platform integration.
 
 ## Consequences
 
-Links escape the home-screen web view into Safari. Pull-to-refresh works without fighting
-the system gesture, and ordinary scrolling carries no non-passive listener. The
-`x-safari-https:` reliance is a known, undocumented risk with no alternative API.
+The platform detection and URL-scheme dependency are confined to one helper. That
+helper has no hand-off confirmation or fallback, so the iOS behavior remains a device
+verification concern. Its integration contract does not establish that every link in
+a home-screen session opens in Safari.
+
+## Implementation
+
+[External-browser adapter](../src/ui/open.ts) and
+[its caller](../src/ui/deck.ts).

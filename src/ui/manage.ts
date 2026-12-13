@@ -32,8 +32,11 @@ let sessionEnabled: string[] = []
 let bulkApplying = false
 
 function renderThemePicker(): HTMLElement {
-	const group = el('fieldset', 'pref')
-	group.append(el('legend', undefined, 'Appearance'))
+	const group = el('fieldset', 'pref pref-appearance')
+	group.append(
+		el('legend', undefined, 'Appearance'),
+		el('p', 'pref-description', 'Follow your device, or choose your own light.')
+	)
 	const options = el('div', 'segmented')
 	for (const [value, label] of THEMES) {
 		const option = el('label')
@@ -63,16 +66,6 @@ function renderSwitch(
 	toggle.addEventListener('change', () => onChange(toggle.checked))
 	row.append(el('span', undefined, label), toggle)
 	return row
-}
-
-function renderNewTabSwitch(): HTMLElement {
-	const section = el('section', 'pref')
-	section.append(
-		renderSwitch('Open links in a new tab', getSettings().newTab, (newTab) =>
-			updateSettings({ newTab })
-		)
-	)
-	return section
 }
 
 const SLOT_LABELS: ReadonlyArray<readonly [slot: SwipeSlot, label: string]> = [
@@ -105,17 +98,29 @@ function renderSwipeSettings(): HTMLElement {
 	const section = el('section', 'pref pref-swipe')
 	const grid = el('div', 'swipe-grid')
 	grid.append(...SLOT_LABELS.map(([slot, label]) => renderSwipeSelect(slot, label)))
-	section.append(el('h3', undefined, 'Swipe gestures'), grid)
+	section.append(
+		el('h3', undefined, 'Swipe gestures'),
+		el('p', 'pref-description', 'Give a short or long swipe its own action. Mouse drags work too.'),
+		grid
+	)
 	return section
 }
 
 function renderStatsSection(): HTMLElement {
-	const section = el('section', 'pref pref-stats')
+	const section = el('section', 'pref pref-stats pref-data')
 	section.setAttribute('aria-label', 'Statistics')
-	const stats = el('button', 'link-btn', 'Reading statistics')
+	const stats = el('button', 'settings-link', 'Reading statistics')
 	stats.type = 'button'
 	stats.addEventListener('click', () => openStatsDialog())
-	section.append(stats)
+	section.append(
+		el('h3', undefined, 'Your data'),
+		el(
+			'p',
+			'pref-description',
+			'See what you read, explore source activity, and restore hidden entries.'
+		),
+		stats
+	)
 	return section
 }
 
@@ -133,10 +138,12 @@ function renderDescSlider(): HTMLElement {
 	input.max = String(DESC_MAX)
 	input.step = '1'
 	input.value = String(getSettings().descLines)
+	input.setAttribute('aria-valuetext', descLabel(getSettings().descLines))
 	const value = el('span', 'slider-value', descLabel(getSettings().descLines))
 	input.addEventListener('input', () => {
 		const lines = Number(input.value)
 		value.textContent = descLabel(lines)
+		input.setAttribute('aria-valuetext', descLabel(lines))
 		updateSettings({ descLines: lines })
 	})
 	row.append(el('span', undefined, 'Description length'), input, value)
@@ -161,10 +168,31 @@ function renderBlockedModeSelect(): HTMLElement {
 	return row
 }
 
-function renderEntries(): HTMLElement {
-	const section = el('section', 'pref')
+function renderLayoutSelect(): HTMLElement {
+	const row = el('label', 'select-row')
+	const select = el('select', 'select layout-select')
+	select.append(
+		new Option('Focused source', 'focus'),
+		new Option('Side-by-side sources', 'columns')
+	)
+	select.value = getSettings().layout
+	select.addEventListener('change', () => {
+		if (select.value === 'focus' || select.value === 'columns')
+			updateSettings({ layout: select.value })
+	})
+	row.append(el('span', undefined, 'Reading layout'), select)
+	return row
+}
+
+function renderReading(): HTMLElement {
+	const section = el('section', 'pref pref-reading')
 	section.append(
-		el('h3', undefined, 'Entries'),
+		el('h3', undefined, 'Reading'),
+		el('p', 'pref-description', 'Set the layout and the detail you want to see.'),
+		renderLayoutSelect(),
+		renderSwitch('Open links in a new tab', getSettings().newTab, (newTab) =>
+			updateSettings({ newTab })
+		),
 		renderDescSlider(),
 		renderSwitch('Show status row', getSettings().showStatus, (showStatus) =>
 			updateSettings({ showStatus })
@@ -186,7 +214,7 @@ const RESET_LABEL = 'Start fresh'
 const CONFIRM_LABEL = 'Tap again to delete everything'
 
 function renderReset(): HTMLElement {
-	const section = el('section', 'pref')
+	const section = el('section', 'pref pref-reset')
 	const button = el('button', 'warning-btn', RESET_LABEL)
 	button.type = 'button'
 	let armed = false
@@ -211,7 +239,7 @@ function renderReset(): HTMLElement {
 		el(
 			'p',
 			undefined,
-			'TheNews saves everything in this browser, in cookies and local storage. It has no accounts and no server of its own. Start fresh deletes your sources, blocked sites, opened links and cached feeds, then shows the first-run screen.'
+			'Your choices stay in this browser. Start fresh removes your sources, preferences, reading activity, favorite and blocked sites, opened and hidden entries, and cached feeds. You will choose your sources again.'
 		),
 		button
 	)
@@ -247,7 +275,10 @@ function renderPreview(): void {
 function renderTemperatureBar(): HTMLElement {
 	const bar = el('div', 'temp-bar')
 	bar.classList.toggle('is-cold', !anyHeat())
+	const label = el('label', 'temp-label', 'Temperature')
+	label.htmlFor = 'temperature-window'
 	const select = el('select', 'select temp-window')
+	select.id = 'temperature-window'
 	for (const window of WINDOWS) select.append(new Option(WINDOW_LABELS[window], window))
 	select.value = activeWindow
 	select.addEventListener('change', () => {
@@ -264,7 +295,7 @@ function renderTemperatureBar(): HTMLElement {
 		sources?.render(listedSources(), activeWindow)
 		renderPreview()
 	})
-	bar.append(el('span', 'temp-label', 'Temperature'), select, sort)
+	bar.append(label, select, sort)
 	return bar
 }
 
@@ -276,6 +307,10 @@ function allEnabled(): boolean {
 function updateBulkToggle(): void {
 	const button = dialog?.querySelector<HTMLButtonElement>('.bulk-toggle')
 	if (button) button.textContent = allEnabled() ? 'Disable all' : 'Enable all'
+	const count = dialog?.querySelector<HTMLElement>('.source-count')
+	const listed = listedSources()
+	if (count)
+		count.textContent = `${listed.filter((source) => source.enabled).length} enabled · ${listed.length} available`
 }
 
 function renderGroupLegend(): HTMLElement {
@@ -336,8 +371,10 @@ function build(): HTMLDialogElement {
 	sheet.addEventListener('keydown', clearHighlight, { once: true })
 
 	const head = el('header', 'sheet-head')
+	const heading = el('div', 'sheet-heading')
 	const title = el('h2', undefined, 'Manage sources')
 	title.id = 'manage-title'
+	heading.append(title, el('p', 'sheet-subtitle', 'Choose what you read. Make the order yours.'))
 	const done = el('button', 'link-btn done', 'Done')
 	done.type = 'button'
 	if ('commandForElement' in HTMLButtonElement.prototype) {
@@ -353,11 +390,11 @@ function build(): HTMLDialogElement {
 		sessionEnabled = []
 		if (target && location.hash.slice(1) !== target) location.hash = `#${target}`
 	})
-	head.append(title, done)
+	head.append(heading, done)
 
 	previewWrap = el('div', 'strip-preview')
 	previewWrap.setAttribute('aria-hidden', 'true')
-	previewWrap.append(el('p', 'preview-label', 'Preview'))
+	previewWrap.append(el('p', 'preview-label', 'Reading order'))
 	preview = el('div', 'strip-row')
 	previewWrap.append(preview)
 
@@ -374,6 +411,7 @@ function build(): HTMLDialogElement {
 			}
 			updateSettings({ sources: withHiddenSources(next) })
 			renderPreview()
+			updateBulkToggle()
 		},
 		scroller: body,
 		refresh: () => sources?.render(listedSources(), activeWindow),
@@ -385,13 +423,21 @@ function build(): HTMLDialogElement {
 	const prefs = el('div', 'prefs')
 	prefs.append(
 		renderThemePicker(),
-		renderNewTabSwitch(),
-		renderEntries(),
+		renderReading(),
 		renderSwipeSettings(),
 		renderStatsSection(),
 		renderReset()
 	)
 	const sourcesWrap = el('div', 'sources-wrap')
+	const sourceIntro = el('div', 'source-intro')
+	sourceIntro.append(
+		el('p', 'source-count'),
+		el('p', 'source-hint', 'Drag a handle to move a source. Changes save as you go.')
+	)
+	const tools = el('details', 'source-tools')
+	const toolsBody = el('div', 'source-tools-body')
+	toolsBody.append(renderTemperatureBar(), renderBulkBar())
+	tools.append(el('summary', 'source-tools-head', 'Sort & select'), toolsBody)
 	const settingsSection = el('details', 'sheet-section')
 	const sourcesHead = el('summary', 'section-head', 'Sources')
 	const settingsHead = el('summary', 'section-head', 'Settings')
@@ -433,8 +479,8 @@ function build(): HTMLDialogElement {
 	}
 	settingsSection.append(settingsHead, prefs)
 	sourcesWrap.append(
-		renderTemperatureBar(),
-		renderBulkBar(),
+		sourceIntro,
+		tools,
 		previewWrap,
 		sources.searchWrap,
 		renderGroupLegend(),

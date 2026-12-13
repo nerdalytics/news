@@ -8,8 +8,8 @@
 			name="description"
 			content="TheNews shows the top 20 entries of Hacker News, GitHub and other developer sources on one page."
 		/>
-		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131416" />
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ee" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171917" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="apple-mobile-web-app-title" content="TheNews" />
@@ -33,7 +33,7 @@
 			}
 			body {
 				margin: 0;
-				background: light-dark(#ffffff, #131416);
+				background: light-dark(#f6f4ee, #171917);
 			}
 			#splash {
 				position: fixed;
@@ -43,7 +43,7 @@
 				z-index: 100;
 				display: grid;
 				place-items: center;
-				background: light-dark(#ffffff, #131416);
+				background: light-dark(#f6f4ee, #171917);
 			}
 			.splash-logo {
 				color: light-dark(#f0652f, #f1f1f3);
@@ -103,10 +103,30 @@
 		<div id="splash" aria-hidden="true">
 			<span class="splash-logo">TheNews</span>
 		</div>
-		<main id="deck" class="deck"></main>
-		<header class="bar">
-			<nav id="tabs" class="tabs" aria-label="Sources"></nav>
+		<header class="masthead">
+			<div class="wordmark">
+				<span class="wordmark-dot" aria-hidden="true"></span>
+				<h1>TheNews</h1>
+			</div>
+			<time id="edition-date" class="edition-date"></time>
 		</header>
+		<main id="deck" class="deck"></main>
+		<div class="edition-end">
+			<p>Another source. Another perspective.</p>
+			<button id="next-source" class="secondary-btn" type="button">Next source <span aria-hidden="true">→</span></button>
+		</div>
+		<footer class="bar">
+			<nav id="tabs" class="tabs" aria-label="Sources"></nav>
+			<button id="manage-sources" class="dock-manage" type="button" aria-haspopup="dialog">
+				<svg class="dock-manage-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+					<rect x="3" y="3" width="7" height="7" rx="2" />
+					<rect x="14" y="3" width="7" height="7" rx="2" />
+					<rect x="3" y="14" width="7" height="7" rx="2" />
+					<path d="M17.5 14v7M14 17.5h7" stroke-linecap="round" />
+				</svg>
+				<span>Sources</span>
+			</button>
+		</footer>
 		<noscript>
 			<p style="padding: 24px; font-family: system-ui, sans-serif">
 				TheNews fetches its feeds in your browser, so it needs JavaScript.

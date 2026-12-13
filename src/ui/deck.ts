@@ -1,6 +1,13 @@
 import { hide } from '../hidden'
 import { markRead, markUnread } from '../read'
-import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../settings'
+import {
+	getSettings,
+	isBlocked,
+	isFavorite,
+	type Layout,
+	setBlocked,
+	setFavorite,
+} from '../settings'
 import { sourceById } from '../sources/index'
 import { recordClick, recordOpen, recordScroll } from '../stats'
 import { HEAT, recordHeat, recordRead } from '../temperature'
@@ -42,13 +49,23 @@ export class Deck {
 	private order: string[] = []
 	private current: string | undefined
 	private size = 1
+	private layout: Layout = 'focus'
 	private settled = false
 	private prefetching = false
 	private prefetchAgain = false
 	private wasHidden = false
+	private resizeQueued = false
 
 	constructor(private readonly options: DeckOptions) {
-		new ResizeObserver(() => this.onResize()).observe(options.deck)
+		options.deck.dataset.layout = this.layout
+		new ResizeObserver(() => {
+			if (this.resizeQueued) return
+			this.resizeQueued = true
+			requestAnimationFrame(() => {
+				this.resizeQueued = false
+				this.onResize()
+			})
+		}).observe(options.deck)
 		options.tabs.addEventListener('click', (event) => this.onTabClick(event))
 		options.deck.addEventListener('click', (event) => this.onItemClick(event))
 		options.deck.addEventListener('auxclick', (event) => this.onItemClick(event))
@@ -89,6 +106,23 @@ export class Deck {
 
 	setNewTab(newTab: boolean): void {
 		for (const column of this.columns.values()) column.setNewTab(newTab)
+	}
+
+	setLayout(layout: Layout): void {
+		if (this.layout === layout) return
+		this.layout = layout
+		this.options.deck.dataset.layout = layout
+		this.size = this.measure()
+		this.applyLayout()
+	}
+
+	next(): void {
+		if (this.order.length < 2) return
+		const index = this.current ? this.order.indexOf(this.current) : 0
+		const target = this.order[(index + 1) % this.order.length]
+		if (!target) return
+		this.show(target, true)
+		this.writeHash(target)
 	}
 
 	restyle(): void {
@@ -209,14 +243,14 @@ export class Deck {
 
 	private onItemClick(event: MouseEvent): void {
 		const target = event.target as Element
+		const sourceId = target.closest<HTMLElement>('[id^="source-"]')?.id.replace('source-', '')
 		const site = target.closest<HTMLElement>('.site')?.dataset.site
 		if (site) {
-			this.options.onSite(site, this.current)
+			this.options.onSite(site, sourceId)
 			return
 		}
 		const link = target.closest<HTMLAnchorElement>('a.title, a.comments')
 		if (!link || event.button > 1) return
-		const sourceId = target.closest<HTMLElement>('[id^="source-"]')?.id.replace('source-', '')
 		if (sourceId) {
 			recordRead(sourceId)
 			recordClick(sourceId)
@@ -282,30 +316,43 @@ export class Deck {
 	}
 
 	private renderTabs(): void {
-		this.tabs.clear()
-		const links = this.order.flatMap((id) => {
+		for (const [id, tab] of this.tabs) {
+			if (this.order.includes(id)) continue
+			tab.remove()
+			this.tabs.delete(id)
+		}
+		for (const [index, id] of this.order.entries()) {
 			const source = sourceById(id)
-			if (!source) return []
-			const tab = el('a', 'tab')
-			tab.href = `#${id}`
-			tab.dataset.id = id
-			tab.addEventListener('animationend', () => tab.classList.remove('is-tapped'))
-			const badge = el('span', 'badge', source.mark)
-			badge.style.setProperty('--badge-bg', source.badge[0])
-			badge.style.setProperty('--badge-fg', source.badge[1])
-			mountBadgeIcon(badge, source)
-			tab.append(badge, el('span', 'visually-hidden', source.name))
-			this.tabs.set(id, tab)
-			return [tab]
-		})
-		this.options.tabs.replaceChildren(...links)
+			if (!source) continue
+			let tab = this.tabs.get(id)
+			if (!tab) {
+				tab = el('a', 'tab')
+				tab.href = `#${id}`
+				tab.dataset.id = id
+				tab.title = source.name
+				const node = tab
+				tab.addEventListener('animationend', () => node.classList.remove('is-tapped'))
+				const badge = el('span', 'badge', source.mark)
+				badge.style.setProperty('--badge-bg', source.badge[0])
+				badge.style.setProperty('--badge-fg', source.badge[1])
+				mountBadgeIcon(badge, source)
+				tab.append(badge, el('span', 'tab-label', source.name))
+				this.tabs.set(id, tab)
+			}
+			const reference = this.options.tabs.children[index] ?? null
+			if (reference !== tab) this.options.tabs.insertBefore(tab, reference)
+		}
 	}
 
 	private measure(): number {
+		if (this.layout === 'focus') return 1
 		const deck = this.options.deck
-		const value = getComputedStyle(deck).getPropertyValue(COLUMN_MIN)
+		const style = getComputedStyle(deck)
+		const value = style.getPropertyValue(COLUMN_MIN)
 		const columnMin = value.endsWith('px') ? Number.parseFloat(value) : Number.NaN
-		return capacity(deck.getBoundingClientRect().width, columnMin)
+		const padding =
+			(Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0)
+		return capacity(deck.getBoundingClientRect().width - padding, columnMin)
 	}
 
 	private onResize(): void {
@@ -339,7 +386,7 @@ export class Deck {
 		if (!id || event.metaKey || event.ctrlKey || event.shiftKey) return
 		event.preventDefault()
 		if (tab) popBadge(tab)
-		if (this.visible.has(id)) scrollTo({ behavior: scrollBehavior(), top: 0 })
+		if (id === this.current) scrollTo({ behavior: scrollBehavior(), top: 0 })
 		else this.show(id, true)
 		this.writeHash(id)
 	}

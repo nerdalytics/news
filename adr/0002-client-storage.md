@@ -4,32 +4,40 @@ Status: Accepted
 
 ## Context
 
-The app has no accounts and no server; settings, read marks, blocked/favorite sites and
-cached feeds live in the browser. Storage can be blocked (private mode) or full, and
-stored data can be invalid or set by another page on the origin.
+TheNews has no account service. Reading state and preferences belong to the browser
+profile, while feeds can be fetched again. Persistence can fail or contain data from an
+older application version.
 
 ## Decision
 
-- Every read tolerates blocked storage and invalid data and starts from nothing known;
-  every write tolerates failure, and the in-memory state still applies to the current
-  visit.
-- Cookies are read synchronously because the app needs settings before the first paint.
-  Chrome caps cookie lifetime at 400 days. The Cookie Store API is used where available,
-  with `document.cookie` as the fallback (the two `biome-ignore noDocumentCookie`
-  suppressions are this deliberate fallback).
-- Read marks are tracked in `localStorage`, not the browser's `:visited` state: `:visited`
-  misses links opened from a home-screen web app or a private window, and a script cannot
-  clear it when the reader marks an entry unread.
-- The read and hidden lists are recency lists (`url-list`): re-adding moves a URL to the
-  end so the oldest entries drop out first; each keeps a fixed maximum.
-- Blocked and favorited hosts live in `localStorage` because they can outgrow the 4096
-  bytes of a cookie.
-- Cookie formats: sources are ids in display order joined by `.`, a `-` prefix marks a
-  disabled source (`hn.github.-devto`); unknown ids are dropped and unmentioned catalogue
-  sources are appended switched off. Swipes are `slot_action` joined by `.`
-  (`left_read.leftlong_hide`).
+- Keep preferences and reading state on the client, without server synchronization.
+  Maintain working state in memory and treat persistence as best-effort.
+- Read startup preferences synchronously from cookies so the initial theme and settings
+  are available during startup. Larger collections, activity, and cached feeds use
+  local storage behind their owning modules.
+- Model read, hidden, and seen state explicitly. Browser link styling cannot represent
+  these separate application states or the reader's explicit mark-unread action.
+- Keep URL histories bounded and apply each module's parsing and defaulting rules when
+  restoring stored data. Cookie encodings and individual collection limits remain
+  implementation details.
+- Synchronize cookie preferences through Cookie Store change events where supported.
+  Local-storage events reload blocked hosts, favorites, and per-source blocklists.
 
 ## Consequences
 
-The app works in private mode and degrades gracefully when storage fails. A `storage`
-event (fired in other tabs, not the writer) applies cross-tab settings changes.
+Preferences and reading history remain specific to this browser. The application does
+not require an account or a synchronization service. Local-storage readers and writers
+contain access failures, allowing their in-memory state to continue.
+
+Cookie exception handling is an implementation gap in the best-effort policy: direct
+cookie reads and fallback writes are not guarded consistently. A failed synchronous
+cookie write can prevent settings listeners from being notified. The current code
+therefore does not establish a universal blocked-storage guarantee. Live cookie
+synchronization also depends on Cookie Store support.
+
+## Implementation
+
+[Settings](../src/settings.ts), [cookies](../src/cookies.ts),
+[URL histories](../src/url-list.ts), [seen state](../src/seen.ts), and
+[feed cache](../src/cache.ts). These modules and their tests define the stored formats;
+the ADR does not duplicate those formats or claim complete validation of every payload.

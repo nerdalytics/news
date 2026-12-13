@@ -151,10 +151,18 @@ Good to know:
 - Tap an entry to open it. Where a source has discussions, tap the comment
   count to go straight to them.
 - TheNews dims entries you have opened, so you can see what is still unread.
+- New entries animate in reading order as they enter view. Their titles stay bold
+  for the rest of that source visit, even after the animation finishes. Returning
+  to the source removes bold from entries already seen; entries farther down stay
+  new until you scroll to them. Reduced motion keeps the bold cue without animation.
 - Pull down at the top of the page to refresh the source you are looking at.
-- On a wide screen several sources sit side by side. On a phone you see one
-  at a time. The tab bar at the bottom jumps between sources and hides
-  itself while you scroll down.
+- The default view focuses on one source. Its entries use the available width,
+  flowing into a second track when there is room. **Side-by-side sources** is
+  also available under **Settings → Reading layout**.
+- The source dock at the bottom jumps between sources and hides while you
+  scroll down. Tap **Sources** to manage your selection and reading order.
+- Each source has a refresh button. **Next source** at the end of the entries
+  continues through your saved order.
 - A source you have visited before shows its entries immediately and
   refreshes in the background.
 - The page updates itself when a new version is available.
@@ -194,17 +202,29 @@ favorite `news.example.com`.
 
 ## Settings
 
-The settings button in the tab bar lets you:
+The **Sources** button in the dock opens source management. You can:
 
 - Switch sources on and off and drag them into any order.
+- Search sources, shuffle enabled sources, or sort by temperature over seven
+  decay windows. Keyboard users can move a focused drag handle with the arrow keys.
+- Filter a source by keywords or a regular expression.
+- Expand **Settings** to choose a focused or side-by-side reading layout.
 - Choose whether the theme follows the system or stays fixed on light or
   dark.
 - Choose whether links open in a new tab.
 - Choose how many lines of description each entry shows, or turn
   descriptions off.
-- Show or hide the status row that tells you when a source was last
-  updated.
+- Show or hide the article status row with scores, comments, age, and site.
 - Assign the swipe actions and bring back hidden entries.
+
+Opening Settings brings it directly beneath the Sources header. Scroll back
+up to reveal your sources, or close Settings to return to your previous source
+position.
+
+**Reading statistics** includes activity by day, week, month, year, and all time;
+daily averages; remembered links and site choices; group activity; and a searchable
+list of every source. Expand a source to inspect its counters, seven-day heat, and
+cadence adjustment. Heat gradually decays and is separate from calendar-week totals.
 
 **Start fresh** deletes everything TheNews stored in this browser and
 returns you to the first-run screen. It asks for a second tap before it
@@ -240,6 +260,10 @@ npm run preview    # serve the production build
 
 A GitHub workflow checks every push to `main` and deploys it to GitHub
 Pages.
+
+The UI targets current mobile Safari and desktop Chrome/Firefox. Layout uses
+intrinsic grid, subgrid, and flexbox without viewport or container-size breakpoints.
+Motion follows the system's reduced-motion preference.
 
 ## License
 
