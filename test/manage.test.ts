@@ -505,7 +505,7 @@ describe('bulk actions', () => {
 	})
 })
 
-describe('close jump', () => {
+describe('source activation', () => {
 	const check = (id: string): HTMLInputElement => {
 		const input = row(id).querySelector<HTMLInputElement>('input.check')
 		if (!input) throw new Error(`check for ${id} missing`)
@@ -515,16 +515,20 @@ describe('close jump', () => {
 		sheet().querySelector<HTMLButtonElement>('.done')?.click()
 	}
 
-	it('jumps to the last source enabled in the session', () => {
-		location.hash = '#hn'
-		openManageDialog()
+	it('selects an individually enabled source after saving its enabled state', () => {
+		const onEnable = vi.fn((id: string) => {
+			expect(getSettings().sources.find((source) => source.id === id)?.enabled).toBe(true)
+		})
+		openManageDialog(undefined, onEnable)
 		setChecked(check('github'), true)
+		expect(onEnable).toHaveBeenCalledWith('github')
+		expect(sheet().open).toBe(true)
 		close()
-		expect(location.hash).toBe('#github')
+		expect(onEnable).toHaveBeenCalledTimes(1)
 	})
 
-	it('jumps to the last of several enables', () => {
-		location.hash = '#hn'
+	it('selects each individual enable in the order it was requested', () => {
+		const onEnable = vi.fn()
 		updateSettings({
 			sources: [
 				{ id: 'hn', enabled: true },
@@ -532,28 +536,28 @@ describe('close jump', () => {
 				{ id: 'devto', enabled: false },
 			],
 		})
-		openManageDialog()
+		openManageDialog(undefined, onEnable)
 		setChecked(check('github'), true)
 		setChecked(check('devto'), true)
 		close()
-		expect(location.hash).toBe('#devto')
+		expect(onEnable.mock.calls).toEqual([['github'], ['devto']])
 	})
 
-	it('keeps the view when nothing was enabled', () => {
-		location.hash = '#hn'
-		openManageDialog()
+	it('leaves disable selection to the source list synchronization', () => {
+		const onEnable = vi.fn()
+		openManageDialog(undefined, onEnable)
 		setChecked(check('hn'), false)
 		close()
-		expect(location.hash).toBe('#hn')
+		expect(onEnable).not.toHaveBeenCalled()
 	})
 
-	it('ignores enables undone before close', () => {
-		location.hash = '#hn'
-		openManageDialog()
+	it('does not re-select an earlier enable after it was disabled before close', () => {
+		const onEnable = vi.fn()
+		openManageDialog(undefined, onEnable)
 		setChecked(check('github'), true)
 		setChecked(check('github'), false)
 		close()
-		expect(location.hash).toBe('#hn')
+		expect(onEnable.mock.calls).toEqual([['github']])
 	})
 
 	it('closes declaratively when invoker commands exist', () => {
@@ -568,8 +572,26 @@ describe('close jump', () => {
 		Reflect.deleteProperty(HTMLButtonElement.prototype, 'commandForElement')
 	})
 
-	it('does not jump after bulk enable all', () => {
-		location.hash = '#hn'
+	it.each([false, true])(
+		'does not select on bulk enable, including one changed source (%s)',
+		(several) => {
+			const onEnable = vi.fn()
+			updateSettings({
+				sources: [
+					{ id: 'hn', enabled: true },
+					{ id: 'github', enabled: false },
+					...(several ? [{ id: 'devto', enabled: false }] : []),
+				],
+			})
+			openManageDialog(undefined, onEnable)
+			sheet().querySelector<HTMLButtonElement>('.bulk-toggle')?.click()
+			close()
+			expect(onEnable).not.toHaveBeenCalled()
+		}
+	)
+
+	it('does not replace an individual selection with a later bulk enable', () => {
+		const onEnable = vi.fn()
 		updateSettings({
 			sources: [
 				{ id: 'hn', enabled: true },
@@ -577,10 +599,11 @@ describe('close jump', () => {
 				{ id: 'devto', enabled: false },
 			],
 		})
-		openManageDialog()
+		openManageDialog(undefined, onEnable)
+		setChecked(check('github'), true)
 		sheet().querySelector<HTMLButtonElement>('.bulk-toggle')?.click()
 		close()
-		expect(location.hash).toBe('#hn')
+		expect(onEnable.mock.calls).toEqual([['github']])
 	})
 })
 

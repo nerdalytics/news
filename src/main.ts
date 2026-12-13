@@ -43,7 +43,7 @@ function loadManage(): Promise<typeof import('./ui/manage')> {
 
 async function openManage(sourceId?: string): Promise<void> {
 	const { openManageDialog } = await loadManage()
-	openManageDialog(sourceId)
+	openManageDialog(sourceId, (id) => deck.select(id))
 }
 
 if (new URLSearchParams(location.search).has('debug')) void import('./debug')
@@ -65,8 +65,6 @@ const deck = new Deck({
 	tabs: required<HTMLElement>('#tabs'),
 })
 
-const nextSource = required<HTMLButtonElement>('#next-source')
-nextSource.addEventListener('click', () => deck.next())
 const editionDate = required<HTMLTimeElement>('#edition-date')
 const today = new Date()
 editionDate.dateTime = today.toISOString()
@@ -100,7 +98,6 @@ function apply(settings: Settings): void {
 	const ids = shownIds(settings)
 	deck.setLayout(settings.layout)
 	deck.sync(ids)
-	nextSource.parentElement?.toggleAttribute('hidden', ids.length < 2)
 	deck.setNewTab(settings.newTab)
 	deck.restyle()
 }

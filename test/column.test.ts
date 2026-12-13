@@ -216,6 +216,7 @@ describe('Column novelty', () => {
 	afterEach(() => {
 		vi.doUnmock('../src/cache')
 		vi.resetModules()
+		document.body.replaceChildren()
 	})
 
 	async function columnWith(items: FeedItem[], sourceId = 'hn') {
@@ -407,6 +408,60 @@ describe('Column novelty', () => {
 		expect(flashingUrls(column)).toEqual([B])
 	})
 
+	it.each([
+		{ state: 'open', open: true, display: 'none' },
+		{ state: 'closing', open: false, display: 'block' },
+	])(
+		'waits for an $state dialog to disappear before starting row motion or novelty',
+		async ({ open, display }) => {
+			const column = await columnWith([item(A), item(B)])
+			const dialog = document.createElement('dialog')
+			dialog.open = open
+			dialog.style.display = display
+			document.body.append(dialog)
+			column.setVisible(true)
+			observer().intersect(A)
+			expect(seenUrls()).toEqual([])
+			expect(urls(column, '.item.is-entering')).toEqual([])
+			expect(flashingUrls(column)).toEqual([])
+			expect(unseenUrls(column)).toEqual([])
+			dialog.open = false
+			dialog.style.display = 'none'
+			column.observeRows()
+			observer().intersect(A)
+			expect(seenUrls()).toEqual([A])
+			expect(urls(column, '.item.is-entering')).toEqual([A])
+			expect(flashingUrls(column)).toEqual([A])
+			expect(unseenUrls(column)).toEqual([A])
+		}
+	)
+
+	it('keeps current-visit bold while covered and only introduces newly visible rows after uncovering', async () => {
+		const column = await columnWith([item(A), item(B)])
+		column.setVisible(true)
+		observer().intersect(A)
+		const row = column.el.querySelector<HTMLElement>('.item')!
+		finishAnimation(row, 'row-in')
+		finishAnimation(row, 'flashlight')
+		const dialog = document.createElement('dialog')
+		dialog.open = true
+		dialog.style.display = 'block'
+		document.body.append(dialog)
+		column.observeRows()
+		observer().intersect(A, B)
+		expect(seenUrls()).toEqual([A])
+		expect(unseenUrls(column)).toEqual([A])
+		expect(urls(column, '.item.is-entering')).toEqual([])
+		dialog.open = false
+		dialog.style.display = 'none'
+		column.observeRows()
+		observer().intersect(A, B)
+		expect(seenUrls()).toEqual([A, B])
+		expect(unseenUrls(column)).toEqual([A, B])
+		expect(urls(column, '.item.is-entering')).toEqual([B])
+		expect(flashingUrls(column)).toEqual([B])
+	})
+
 	it('drops the highlights when the visit ends on app resume', async () => {
 		const column = await columnWith([item(A), item(B)])
 		column.setVisible(true)
@@ -420,6 +475,8 @@ describe('Column novelty', () => {
 
 	it('marks nothing seen while the column is hidden', async () => {
 		const column = await columnWith([item(A)])
+		column.observeRows()
+		expect(FakeObserver.all).toHaveLength(0)
 		expect(unseenUrls(column)).toEqual([])
 		expect(seenUrls()).toEqual([])
 		column.setVisible(true)

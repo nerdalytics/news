@@ -198,19 +198,6 @@ button {
 	font-variant-numeric: tabular-nums;
 }
 
-.edition-end {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	max-width: var(--edition-width);
-	margin: 2rem auto 0;
-	padding: 1.5rem var(--gutter);
-	color: var(--muted);
-	font-size: 0.875rem;
-}
-
 .icon {
 	display: grid;
 }
@@ -256,12 +243,6 @@ button {
 	color: var(--text);
 	background: var(--surface);
 	font-weight: 600;
-}
-
-.edition-end .secondary-btn {
-	display: flex;
-	align-items: center;
-	gap: 1.5rem;
 }
 
 .dot {

@@ -71,6 +71,7 @@ export class Deck {
 		options.tabs.addEventListener('click', (event) => this.onTabClick(event))
 		options.deck.addEventListener('click', (event) => this.onItemClick(event))
 		options.deck.addEventListener('auxclick', (event) => this.onItemClick(event))
+		document.addEventListener('close', (event) => void this.onDialogClose(event), true)
 		addEventListener('hashchange', () => this.showFromHash())
 		addEventListener('scroll', () => this.onScroll())
 		document.addEventListener('visibilitychange', () => {
@@ -100,6 +101,7 @@ export class Deck {
 				previous.slice(at + 1).find((id) => this.columns.has(id)) ??
 				previous.slice(0, Math.max(at, 0)).findLast((id) => this.columns.has(id))
 			this.current = next ?? this.order[0]
+			if (lost) this.writeHash(this.current ?? '')
 			scrollTo({ behavior: 'instant', top: 0 })
 		}
 		this.size = this.measure()
@@ -120,13 +122,10 @@ export class Deck {
 		this.applyLayout()
 	}
 
-	next(): void {
-		if (this.order.length < 2) return
-		const index = this.current ? this.order.indexOf(this.current) : 0
-		const target = this.order[(index + 1) % this.order.length]
-		if (!target) return
-		this.show(target, true)
-		this.writeHash(target)
+	select(id: string): void {
+		if (!this.columns.has(id)) return
+		this.show(id)
+		this.writeHash(id)
 	}
 
 	restyle(): void {
@@ -515,7 +514,8 @@ export class Deck {
 	}
 
 	private writeHash(id: string): void {
-		if (location.hash.slice(1) !== id) history.replaceState(null, '', `#${id}`)
+		if (location.hash.slice(1) !== id)
+			history.replaceState(null, '', id ? `#${id}` : location.pathname + location.search)
 	}
 
 	private onSettled(): void {
@@ -560,5 +560,12 @@ export class Deck {
 		}
 		this.restoreVisit(navigation, scrollY)
 		void this.prefetchOthers()
+	}
+
+	private async onDialogClose(event: Event): Promise<void> {
+		const dialog = event.target
+		if (!(dialog instanceof HTMLDialogElement)) return
+		await Promise.allSettled(dialog.getAnimations().map((animation) => animation.finished))
+		for (const id of this.visible) this.columns.get(id)?.observeRows()
 	}
 }

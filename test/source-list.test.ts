@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSourceList } from '../src/ui/source-list'
+
+afterEach(() => document.body.replaceChildren())
 
 function list() {
 	return createSourceList({
@@ -59,13 +61,16 @@ describe('source list reconcile', () => {
 describe('row tap toggle', () => {
 	function tracked() {
 		const onChange = vi.fn()
+		const onEnable = vi.fn()
 		const source = createSourceList({
 			grouped: false,
 			scroller: document.createElement('div'),
 			onChange,
+			onEnable,
 		})
 		source.render(settings)
-		return { onChange, source }
+		document.body.append(...source.nodes)
+		return { onChange, onEnable, source }
 	}
 
 	function pointer(node: Element, type: string, x: number, y: number): void {
@@ -82,6 +87,19 @@ describe('row tap toggle', () => {
 
 	const checked = (source: ReturnType<typeof tracked>['source']): boolean | undefined =>
 		source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="hn"] .check')?.checked
+
+	it('uses native checkbox activation and selects only when checked', () => {
+		const { onChange, onEnable, source } = tracked()
+		const check = source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="github"] .check')!
+		check.click()
+		expect(check.checked).toBe(true)
+		expect(onChange).toHaveBeenCalledTimes(1)
+		expect(onEnable.mock.calls).toEqual([['github']])
+		check.click()
+		expect(check.checked).toBe(false)
+		expect(onChange).toHaveBeenCalledTimes(2)
+		expect(onEnable).toHaveBeenCalledTimes(1)
+	})
 
 	it('toggles once on a clean pointer tap', () => {
 		const { onChange, source } = tracked()
