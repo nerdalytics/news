@@ -21,7 +21,9 @@ if (process.argv.includes('--write-budget')) {
 	console.log(`comment budget ratcheted to ${count}`)
 } else if (count > budget) {
 	console.error(`${count} comments exceed the budget of ${budget}.`)
-	console.error('Delete tautologies and stale notes; move decisions to adr/. Functional biome-ignore comments are exempt.')
+	console.error(
+		'Delete tautologies and stale notes; only architectural decisions belong in adr/. Functional biome-ignore comments are exempt.'
+	)
 	for (const o of offenders) console.error(`  ${o}`)
 	process.exit(1)
 } else {

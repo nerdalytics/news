@@ -4,31 +4,35 @@ Status: Accepted
 
 ## Context
 
-Many feeds cannot be read from a browser: they send no CORS header or need an API key.
-The app is a static page with no server of its own.
+TheNews is a static application. Some sources can be fetched directly by the browser;
+others require credentials or an acquisition step outside the browser.
 
 ## Decision
 
-- A direct source uses a public endpoint that sends CORS headers; the browser reads it
-  itself. A hosted source is fetched by a per-source GitHub workflow of this repository
-  on a schedule, which force-pushes one file, `feed.json`, to a branch `data-<source>`.
-  The app reads that file through `raw.githubusercontent.com`, which sends
-  `Access-Control-Allow-Origin: *`.
-- A run publishes only after the fetch succeeded, so a failed run leaves the last good
-  feed in place. Each `data-<source>` branch holds one commit with that one file, and
-  every run replaces it, so the repository does not grow with every update.
-- The feed file is produced by this project but is still validated like any other input
-  (minimum entries, generation time).
-- A hosted source is listed only after the app has read a feed recent enough. A workflow
-  that has not published within the staleness limit counts as broken; the source is hidden
-  from the tabs and settings. A feed's age is the workflow run that produced it, not the
-  last download.
-- A network failure says nothing about the feed, so the last known availability stays.
-- Product Hunt needs a developer token, passed to its workflow from the repository secret
-  `PRODUCTHUNT_TOKEN`. Its API must not be used commercially.
+- Keep browser-compatible sources direct. Acquire other sources in scheduled GitHub
+  Actions workflows, with provider credentials confined to those workflows.
+- Publish each hosted source as a static `feed.json` on its `data-<source>` branch.
+  The browser reads the snapshot through the shared hosted-source adapter.
+- Fetch and validate before publishing. Replace the data branch with a new root commit
+  only after successful acquisition, preserving the last published snapshot on failure.
+- Validate the snapshot again at the browser boundary. Use its generation time for
+  availability, separately from the time the browser downloaded or cached it.
+- A transient network failure retains the last known generation time. Missing, invalid,
+  or stale feed content can invalidate availability; retained timestamps still age.
 
 ## Consequences
 
-The static app can show keyless and non-CORS feeds without a backend. A hosted source
-appears when its first feed arrives and disappears when its feed goes stale; the settings
-sheet re-checks hidden hosted sources in case a workflow recovered.
+Scheduled acquisition supplies sources without introducing an application server or
+sending provider credentials to the reader. Each data branch has bounded reachable
+history instead of accumulating feed snapshots. GitHub's retention of unreachable
+objects is outside this publication mechanism.
+
+Feeds are snapshots rather than a live proxy. The producer's generation time and the
+browser's cache time remain separate signals.
+
+## Implementation
+
+[Publication workflow](../.github/workflows/hosted-source.yml),
+[producer validation](../scripts/hosted/lib.mjs),
+[browser adapter](../src/sources/hosted.ts), and
+[availability state](../src/availability.ts).
