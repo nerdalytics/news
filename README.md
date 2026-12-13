@@ -209,7 +209,9 @@ The settings button in each source's header opens source management. You can:
   cooling choices. Keyboard users can move a focused drag handle with the arrow keys.
 - Undo the latest order change while source management remains open. This restores
   the order and keeps any enable/disable choices made afterward.
-- Filter a source by keywords or a regular expression.
+- Filter a source by keywords or a regular expression. In its blocklist dialog,
+  choose whether **Matching entries** are dimmed and crossed out or hidden.
+  This choice is saved per source and is independent of **Blocked domains**.
 - Expand **Settings** to choose a focused or side-by-side reading layout.
 - Choose whether the theme follows the system or stays fixed on light or
   dark.

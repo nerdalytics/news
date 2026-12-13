@@ -5,11 +5,18 @@ import {
 	isKeywordBlocked,
 	keywordsToPattern,
 } from '../src/blocklist'
-import { getBlocklist, parseBlocklists, setBlocklist } from '../src/settings'
+import {
+	getBlocklist,
+	getSettings,
+	parseBlocklists,
+	setBlocklist,
+	updateSettings,
+} from '../src/settings'
 import { parseKeywords } from '../src/ui/blocklist-dialog'
 
 beforeEach(() => {
 	localStorage.clear()
+	updateSettings({ blocklists: {} })
 })
 
 describe('keyword compilation', () => {
@@ -44,7 +51,7 @@ describe('keyword compilation', () => {
 
 describe('per-source blocklists', () => {
 	it('blocks matching titles and urls only for the configured source', () => {
-		setBlocklist('hn', { keywords: ['rust'], advanced: '' })
+		setBlocklist('hn', { keywords: ['rust'], advanced: '', mode: 'dim' })
 		expect(isKeywordBlocked('hn', 'Rust 2.0 released', 'https://a.example')).toBe(true)
 		expect(isKeywordBlocked('hn', 'Release', 'https://rust-lang.org')).toBe(true)
 		expect(isKeywordBlocked('hn', 'Gardening', 'https://a.example')).toBe(false)
@@ -52,11 +59,12 @@ describe('per-source blocklists', () => {
 	})
 
 	it('round-trips through settings and clears when emptied', () => {
-		setBlocklist('hn', { keywords: ['rust'], advanced: '' })
+		setBlocklist('hn', { keywords: ['rust'], advanced: '', mode: 'dim' })
 		expect(getBlocklist('hn').keywords).toEqual(['rust'])
-		setBlocklist('hn', { keywords: [], advanced: '' })
+		setBlocklist('hn', { keywords: [], advanced: '', mode: 'dim' })
 		expect(getBlocklist('hn').keywords).toEqual([])
 		expect(isKeywordBlocked('hn', 'Rust', 'https://a.example')).toBe(false)
+		expect(getSettings().blocklists.hn).toBeUndefined()
 	})
 
 	it('parses stored blocklists defensively', () => {
@@ -67,9 +75,46 @@ describe('per-source blocklists', () => {
 				github: { keywords: [], advanced: '^x' },
 			})
 		).toEqual({
-			hn: { keywords: ['rust'], advanced: '' },
-			github: { keywords: [], advanced: '^x' },
+			hn: { keywords: ['rust'], advanced: '', mode: 'dim' },
+			github: { keywords: [], advanced: '^x', mode: 'dim' },
 		})
 		expect(parseBlocklists(null)).toEqual({})
+	})
+
+	it('accepts hide and defaults unknown stored modes to dim', () => {
+		const parsed = parseBlocklists({
+			hn: { keywords: ['rust'], mode: 'hide' },
+			github: { keywords: ['rust'], mode: 'unexpected' },
+			devto: { keywords: ['rust'], mode: 42 },
+		})
+		expect(parsed.hn?.mode).toBe('hide')
+		expect(parsed.github?.mode).toBe('dim')
+		expect(parsed.devto?.mode).toBe('dim')
+		expect(getBlocklist('missing').mode).toBe('dim')
+	})
+
+	it('persists an empty hide preference without turning it into an active filter', () => {
+		const blocklist = { keywords: [], advanced: '', mode: 'hide' } as const
+		setBlocklist('hn', blocklist)
+		const stored = JSON.parse(localStorage.getItem('thenews:blocklists:v1')!)
+		expect(parseBlocklists(stored).hn).toEqual(blocklist)
+		expect(isKeywordBlocked('hn', 'Rust', 'https://a.example')).toBe(false)
+		updateSettings({ blocklists: parseBlocklists(stored) })
+		expect(getBlocklist('hn')).toEqual(blocklist)
+	})
+
+	it('applies cross-tab mode changes without overwriting another source', () => {
+		setBlocklist('hn', { keywords: ['rust'], advanced: '', mode: 'dim' })
+		setBlocklist('github', { keywords: ['typescript'], advanced: '', mode: 'dim' })
+		const stored = JSON.parse(localStorage.getItem('thenews:blocklists:v1')!)
+		stored.hn.mode = 'hide'
+		localStorage.setItem('thenews:blocklists:v1', JSON.stringify(stored))
+		window.dispatchEvent(new StorageEvent('storage', { key: 'thenews:blocklists:v1' }))
+		expect(getBlocklist('hn').mode).toBe('hide')
+		expect(getBlocklist('github')).toEqual({
+			keywords: ['typescript'],
+			advanced: '',
+			mode: 'dim',
+		})
 	})
 })

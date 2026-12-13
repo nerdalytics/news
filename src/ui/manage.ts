@@ -1,9 +1,9 @@
 import { isAvailable, onAvailabilityChange } from '../availability'
 import { checkHosted } from '../hosted-check'
 import {
-	type BlockedMode,
 	DESC_MAX,
 	getSettings,
+	parseBlockedMode,
 	type SourceSetting,
 	type Theme,
 	updateSettings,
@@ -11,6 +11,7 @@ import {
 import { sourceById } from '../sources/index'
 import { GROUPS } from '../sources/types'
 import { anyHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
+import { blockedModeSelect } from './blocked-mode-select'
 import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { openDomainListDialog } from './domain-list-dialog'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
@@ -168,19 +169,11 @@ function renderDescSlider(): HTMLElement {
 	return row
 }
 
-const BLOCKED_MODES: ReadonlyArray<readonly [value: BlockedMode, label: string]> = [
-	['dim', 'Dim and cross out'],
-	['hide', 'Hide entries'],
-]
-
 function renderBlockedModeSelect(): HTMLElement {
 	const row = el('label', 'select-row')
-	const select = el('select', 'select')
-	for (const [value, label] of BLOCKED_MODES) select.append(new Option(label, value))
-	select.value = getSettings().blockedMode
+	const select = blockedModeSelect(getSettings().blockedMode)
 	select.addEventListener('change', () => {
-		const mode = BLOCKED_MODES.find(([value]) => value === select.value)?.[0]
-		if (mode) updateSettings({ blockedMode: mode })
+		updateSettings({ blockedMode: parseBlockedMode(select.value) })
 	})
 	row.append(el('span', undefined, 'Blocked domains'), select)
 	return row

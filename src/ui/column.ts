@@ -76,13 +76,17 @@ function rowBlocked(row: HTMLElement, sourceId?: string): boolean {
 }
 
 function applyState(row: HTMLElement): void {
-	const { site, url } = row.dataset
+	const { site, url, title, source } = row.dataset
+	const settings = getSettings()
 	const siteBlocked = site !== undefined && isBlocked(site)
+	const keywordBlocked = isKeywordBlocked(source, title, url)
 	row.hidden =
-		(url !== undefined && isHidden(url)) || (siteBlocked && getSettings().blockedMode === 'hide')
+		(url !== undefined && isHidden(url)) ||
+		(siteBlocked && settings.blockedMode === 'hide') ||
+		(keywordBlocked && source !== undefined && settings.blocklists[source]?.mode === 'hide')
 	const read = url !== undefined && isRead(url)
 	row.classList.toggle('is-read', read)
-	const blocked = rowBlocked(row)
+	const blocked = siteBlocked || keywordBlocked
 	row.classList.toggle('is-blocked', blocked)
 	row.classList.toggle('is-favorite', site !== undefined && isFavorite(site))
 	if (blocked || read) row.classList.remove('is-unseen', 'is-flashing')

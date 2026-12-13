@@ -1,7 +1,8 @@
 import { compileBlocklist } from '../blocklist'
 import { peek } from '../cache'
-import { getBlocklist, setBlocklist } from '../settings'
+import { getBlocklist, parseBlockedMode, setBlocklist } from '../settings'
 import { sourceById } from '../sources/index'
+import { blockedModeSelect } from './blocked-mode-select'
 import { el, enableOutsideDismiss } from './dom'
 
 let dialog: HTMLDialogElement | undefined
@@ -27,7 +28,7 @@ function render(): void {
 	const hint = el(
 		'p',
 		undefined,
-		'Enter one keyword or phrase per line. Matching entries are dimmed and crossed out. Matching ignores case and checks the title and the link.'
+		'Enter one keyword or phrase per line. Matching ignores case and checks the title and the link.'
 	)
 	hint.id = 'blocklist-hint'
 	const keywordsLabel = el('label', 'blocklist-label', 'Blocklist keywords')
@@ -61,6 +62,9 @@ function render(): void {
 	const preview = el('code', 'blocklist-preview')
 	const count = el('p', 'blocklist-count')
 	count.setAttribute('role', 'status')
+	const modeRow = el('label', 'select-row')
+	const mode = blockedModeSelect(blocklist.mode)
+	modeRow.append(el('span', undefined, 'Matching entries'), mode)
 
 	const updatePreview = (): boolean => {
 		const pattern = compileBlocklist(parseKeywords(keywords.value), advanced.value)
@@ -98,6 +102,7 @@ function render(): void {
 		setBlocklist(sourceId, {
 			keywords: parseKeywords(keywords.value),
 			advanced: advanced.value.trim(),
+			mode: parseBlockedMode(mode.value),
 		})
 		dialog?.close()
 	})
@@ -117,6 +122,7 @@ function render(): void {
 		error,
 		preview,
 		count,
+		modeRow,
 		save,
 		cancel
 	)
