@@ -11,7 +11,6 @@ import type { FeedItem, SourceMeta } from '../sources/types'
 import { el, icon, mountBadgeIcon } from './dom'
 
 const SKELETON_ROWS = 8
-const SIBLING_INDEX = CSS.supports('animation-delay: calc(sibling-index() * 0.1s)')
 
 function externalLink(className: string, href: string, text: string): HTMLAnchorElement {
 	const link = el('a', className, text)
@@ -94,7 +93,6 @@ function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIEl
 	row.dataset.url = item.url
 	row.dataset.title = item.title
 	row.dataset.source = source.id
-	if (!SIBLING_INDEX) row.style.setProperty('--sibling-index', String(index + 1))
 	const site = siteOf(item, source)
 	if (site) row.dataset.site = site
 	applyState(row)
@@ -276,10 +274,13 @@ export class Column {
 
 	private onIntersect(entries: IntersectionObserverEntry[]): void {
 		if (!this.visible) return
+		const intersecting = new Set(
+			entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target)
+		)
 		const arrived: string[] = []
-		for (const entry of entries) {
-			if (!entry.isIntersecting) continue
-			const row = entry.target as HTMLElement
+		let arrivalIndex = 0
+		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) {
+			if (!intersecting.has(row)) continue
 			const url = row.dataset.url
 			if (!url || isSeen(this.source.id, url)) continue
 			arrived.push(url)
@@ -288,6 +289,7 @@ export class Column {
 			if (isKeywordBlocked(this.source.id, row.dataset.title, url)) continue
 			if (isRead(url)) continue
 			this.fresh.add(url)
+			row.style.setProperty('--arrival-index', String(arrivalIndex++))
 			row.classList.add('is-unseen', 'is-flashing')
 		}
 		if (arrived.length > 0) markSeen(this.source.id, arrived)
@@ -297,7 +299,9 @@ export class Column {
 		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) {
 			const url = row.dataset.url ?? ''
 			const blocked = rowBlocked(row, this.source.id)
-			row.classList.toggle('is-unseen', !blocked && !isRead(url) && this.fresh.has(url))
+			const unseen = !blocked && !isRead(url) && this.fresh.has(url)
+			row.classList.toggle('is-unseen', unseen)
+			if (!unseen) row.classList.remove('is-flashing')
 		}
 	}
 

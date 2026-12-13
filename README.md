@@ -151,6 +151,10 @@ Good to know:
 - Tap an entry to open it. Where a source has discussions, tap the comment
   count to go straight to them.
 - TheNews dims entries you have opened, so you can see what is still unread.
+- New entries animate in reading order as they enter view. Their titles stay bold
+  for the rest of that source visit, even after the animation finishes. Returning
+  to the source removes bold from entries already seen; entries farther down stay
+  new until you scroll to them. Reduced motion keeps the bold cue without animation.
 - Pull down at the top of the page to refresh the source you are looking at.
 - The default view focuses on one source. Its entries use the available width,
   flowing into a second track when there is room. **Side-by-side sources** is

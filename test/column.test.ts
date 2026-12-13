@@ -29,9 +29,14 @@ class FakeObserver {
 		this.targets = []
 	}
 	intersect(...urls: string[]): void {
-		const entries = this.targets
-			.filter((t) => urls.includes((t as HTMLElement).dataset.url ?? ''))
-			.map((target) => ({ isIntersecting: true, target }))
+		const entries = urls.flatMap((url) =>
+			this.targets
+				.filter((target) => (target as HTMLElement).dataset.url === url)
+				.map((target) => ({ isIntersecting: true, target }))
+		)
+		this.deliver(entries)
+	}
+	deliver(entries: FakeEntry[]): void {
 		this.cb(entries)
 	}
 }
@@ -243,6 +248,12 @@ describe('Column novelty', () => {
 		return urls(column, '.item.is-flashing')
 	}
 
+	function arrivalIndices(column: { el: HTMLElement }): string[] {
+		return [...column.el.querySelectorAll<HTMLElement>('.item[data-url]')].map((row) =>
+			row.style.getPropertyValue('--arrival-index')
+		)
+	}
+
 	function seenUrls(): string[] {
 		return JSON.parse(localStorage.getItem('thenews:seen:v1:hn') ?? '[]')
 	}
@@ -267,6 +278,60 @@ describe('Column novelty', () => {
 		expect(flashingUrls(column)).toEqual([A, B])
 	})
 
+	it('sequences new arrivals in reading order when observer entries arrive in reverse order', async () => {
+		const column = await columnWith([item(A), item(B), item(C)])
+		column.setVisible(true)
+		observer().intersect(C, B, A)
+		expect(arrivalIndices(column)).toEqual(['0', '1', '2'])
+		expect(unseenUrls(column)).toEqual([A, B, C])
+		expect(flashingUrls(column)).toEqual([A, B, C])
+		expect(seenUrls()).toEqual([A, B, C])
+	})
+
+	it('leaves offscreen items unanimated and starts each later arrival group at zero', async () => {
+		const D = 'https://example.com/d'
+		const column = await columnWith([item(A), item(B), item(C), item(D)])
+		await column.prefetch()
+		expect(arrivalIndices(column)).toEqual(['', '', '', ''])
+		expect(flashingUrls(column)).toEqual([])
+		column.setVisible(true)
+		observer().intersect(A)
+		expect(arrivalIndices(column)).toEqual(['0', '', '', ''])
+		observer().intersect(C, B)
+		expect(arrivalIndices(column)).toEqual(['0', '0', '1', ''])
+		expect(flashingUrls(column)).toEqual([A, B, C])
+		expect(unseenUrls(column)).toEqual([A, B, C])
+		expect(seenUrls()).toEqual([A, B, C])
+	})
+
+	it('does not reserve arrival positions for seen, read, blocked or keyword-filtered entries', async () => {
+		const seen = 'https://example.com/seen'
+		const read = 'https://example.com/read'
+		const blocked = 'https://blocked.example/story'
+		const filtered = 'https://example.com/filtered'
+		localStorage.setItem('thenews:seen:v1:hn', JSON.stringify([seen]))
+		localStorage.setItem('thenews:read:v1', JSON.stringify([read]))
+		localStorage.setItem('thenews:blocked:v1', JSON.stringify(['blocked.example']))
+		localStorage.setItem(
+			'thenews:blocklists:v1',
+			JSON.stringify({ hn: { keywords: ['filtered'], advanced: '' } })
+		)
+		const column = await columnWith([
+			item(seen),
+			item(read),
+			item(blocked),
+			item(filtered),
+			item(A),
+			item(B),
+		])
+		column.setVisible(true)
+		observer().intersect(B, A, filtered, blocked, read, seen)
+		expect(arrivalIndices(column)).toEqual(['', '', '', '', '0', '1'])
+		expect(flashingUrls(column)).toEqual([A, B])
+		expect(unseenUrls(column)).toEqual([A, B])
+		expect(seenUrls()).toEqual([seen, read, blocked, filtered, A, B])
+	})
+
 	it('keeps below-fold items new across a reload', async () => {
 		const first = await columnWith([item(A), item(B), item(C)])
 		first.setVisible(true)
@@ -286,6 +351,7 @@ describe('Column novelty', () => {
 		column.setVisible(true)
 		observer().intersect(A, B)
 		expect(unseenUrls(column)).toEqual([])
+		expect(flashingUrls(column)).toEqual([])
 	})
 
 	it('drops the highlights when the visit ends on app resume', async () => {
@@ -296,6 +362,7 @@ describe('Column novelty', () => {
 		column.endVisit()
 		observer().intersect(A, B)
 		expect(unseenUrls(column)).toEqual([])
+		expect(flashingUrls(column)).toEqual([])
 	})
 
 	it('marks nothing seen while the column is hidden', async () => {
@@ -475,62 +542,47 @@ describe('Column novelty', () => {
 		expect(unseenUrls(column)).toEqual([A, B])
 		current = { fetchedAt: Date.now(), items: [item(B), item(C)] }
 		await column.activate()
+		expect(unseenUrls(column)).toEqual([B])
 		expect(flashingUrls(column)).toEqual([])
-		observer().intersect(B, C)
+		expect(arrivalIndices(column)).toEqual(['', ''])
+		observer().intersect(C, B)
 		expect(unseenUrls(column)).toEqual([B, C])
 		expect(flashingUrls(column)).toEqual([C])
+		expect(arrivalIndices(column)).toEqual(['', '0'])
 		column.setVisible(false)
 		column.setVisible(true)
 		observer().intersect(B, C)
 		expect(unseenUrls(column)).toEqual([])
-	})
-})
-
-describe('Column stagger index', () => {
-	beforeEach(() => {
-		localStorage.clear()
-		globalThis.IntersectionObserver = FakeObserver as unknown as typeof IntersectionObserver
+		expect(flashingUrls(column)).toEqual([])
 	})
 
-	afterEach(() => {
-		vi.unstubAllGlobals()
+	it('ignores a queued intersection for an old row replaced during refresh', async () => {
 		vi.resetModules()
-	})
-
-	async function columnWithCache() {
-		localStorage.setItem(
-			'thenews:feed:v1:hn',
-			JSON.stringify({
-				fetchedAt: Date.now(),
-				items: [item('https://example.com/a'), item('https://example.com/b')],
-			})
-		)
+		let current = { fetchedAt: Date.now(), items: [item(A), item(B), item(C)] }
+		vi.doMock('../src/cache', () => ({
+			peek: () => current,
+			isFresh: () => true,
+			refresh: () => Promise.resolve(current),
+		}))
 		const { Column } = await import('../src/ui/column')
 		const { sourceById: byId } = await import('../src/sources/index')
-		return new Column(
+		const column = new Column(
 			byId('hn')!,
 			() => {},
 			() => {}
 		)
-	}
-
-	it('writes a 1-based fallback index when sibling-index() is unsupported', async () => {
-		vi.stubGlobal('CSS', { supports: () => false })
-		const column = await columnWithCache()
-		await column.prefetch()
-		const indices = [...column.el.querySelectorAll<HTMLElement>('.item')].map((row) =>
-			row.style.getPropertyValue('--sibling-index')
-		)
-		expect(indices).toEqual(['1', '2'])
-	})
-
-	it('skips the fallback write when sibling-index() is supported', async () => {
-		vi.stubGlobal('CSS', { supports: () => true })
-		const column = await columnWithCache()
-		await column.prefetch()
-		const indices = [...column.el.querySelectorAll<HTMLElement>('.item')].map((row) =>
-			row.style.getPropertyValue('--sibling-index')
-		)
-		expect(indices).toEqual(['', ''])
+		column.setVisible(true)
+		observer().intersect(A)
+		const oldRow = column.el.querySelector<HTMLElement>(`.item[data-url="${B}"]`)!
+		current = { fetchedAt: Date.now(), items: [item(A), item(C)] }
+		await column.activate()
+		observer().deliver([{ isIntersecting: true, target: oldRow }])
+		expect(seenUrls()).toEqual([A])
+		expect(unseenUrls(column)).toEqual([A])
+		expect(flashingUrls(column)).toEqual([])
+		expect(arrivalIndices(column)).toEqual(['', ''])
+		observer().intersect(C)
+		expect(seenUrls()).toEqual([A, C])
+		expect(arrivalIndices(column)).toEqual(['', '0'])
 	})
 })

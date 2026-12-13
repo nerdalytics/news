@@ -39,6 +39,11 @@ support current Safari, Chrome, and Firefox.
   viewport-width, viewport-height, or container-size breakpoints select layouts.
   Native dialogs, `@starting-style`, discrete transitions, and motion preferences
   provide feedback in current browsers. Reduced motion removes decorative movement.
+- New-item entrance and highlight animations begin only when the item enters view,
+  staggered in reading order within each arriving group. Seen, read, and blocked
+  entries do not replay them. A newly seen item stays bold throughout its source
+  visit; returning to the source clears that cue for previously seen items. This
+  distinction remains visible with reduced motion and is independent of read state.
 - The loading, caching, scroll restoration, source transition, and synchronous FLIP
   reorder decisions retained in ADR 0005 continue to apply.
 
