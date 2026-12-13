@@ -17,6 +17,7 @@ import {
 } from '../stats'
 import { cadenceFactor, temperature } from '../temperature'
 import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
+import { type DomainListKind, openDomainListDialog } from './domain-list-dialog'
 
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 })
 const PERIOD_SHORT_LABELS: Record<Period, string> = {
@@ -69,6 +70,14 @@ function section(title: string, className: string, id: string): HTMLElement {
 	return node
 }
 
+function disclosure(title: string, className: string): HTMLDetailsElement {
+	const node = el('details', `stats-section ${className}`)
+	const summary = el('summary', 'stats-section-head')
+	summary.append(el('h3', 'stats-heading', title))
+	node.append(summary)
+	return node
+}
+
 function activity(store: StatsStore, now: number): HTMLElement {
 	const node = section('Your activity', 'stats-activity', 'stats-activity-title')
 	const periods = el('div', 'stats-periods')
@@ -82,7 +91,16 @@ function activity(store: StatsStore, now: number): HTMLElement {
 	const selectPeriod = (period: Period): void => {
 		for (const [id, button] of buttons) button.setAttribute('aria-pressed', String(id === period))
 		content.setAttribute('aria-label', `${PERIOD_LABELS[period]} activity`)
-		content.replaceChildren(counters(totalsFor(store, period, now), true, now))
+		const totals = totalsFor(store, period, now)
+		content.replaceChildren(counters(totals, true, now))
+		if (totals.opens + totals.clicks + totals.refreshes + totals.scroll === 0)
+			content.append(
+				el(
+					'p',
+					'stats-empty',
+					'No activity recorded for this period yet. Counts appear as you read.'
+				)
+			)
 	}
 	for (const period of PERIODS) {
 		const label = PERIOD_LABELS[period]
@@ -100,7 +118,7 @@ function activity(store: StatsStore, now: number): HTMLElement {
 }
 
 function libraries(): HTMLElement {
-	const node = section('On this device', 'stats-library', 'stats-library-title')
+	const node = disclosure('Saved in this browser', 'stats-library')
 	const list = el('dl', 'stats-library-grid')
 	const hidden = el('div', 'stats-metric stats-hidden')
 	const renderHidden = (): void => {
@@ -125,11 +143,31 @@ function libraries(): HTMLElement {
 	hidden.tabIndex = -1
 	hidden.setAttribute('aria-live', 'polite')
 	renderHidden()
-	const settings = getSettings()
+	const domainMetric = (kind: DomainListKind, label: string): HTMLElement => {
+		const card = metric(label, number.format(getSettings()[kind].length))
+		const action = el('dd', 'stats-note')
+		const button = el('button', 'link-btn stats-manage-domains', 'Manage')
+		button.type = 'button'
+		button.dataset.kind = kind
+		button.setAttribute('aria-label', `Manage ${label.toLowerCase()}`)
+		button.addEventListener('click', () => {
+			openDomainListDialog(kind).addEventListener(
+				'close',
+				() => {
+					const value = card.querySelector('.stats-value')
+					if (value) value.textContent = number.format(getSettings()[kind].length)
+				},
+				{ once: true }
+			)
+		})
+		action.append(button)
+		card.append(action)
+		return card
+	}
 	list.append(
 		hidden,
-		metric('Favorite domains', number.format(settings.favorites.length)),
-		metric('Blocked domains', number.format(settings.blocked.length)),
+		domainMetric('favorites', 'Favorite domains'),
+		domainMetric('blocked', 'Blocked domains'),
 		metric('Distinct links opened', number.format(readCount()), 'Up to 500 remembered links')
 	)
 	node.append(list)
@@ -151,7 +189,7 @@ function heatValue(heat: number): HTMLElement {
 }
 
 function groups(entries: readonly SourceActivity[]): HTMLElement {
-	const node = section('Groups', 'stats-groups', 'stats-groups-title')
+	const node = disclosure('Activity by group', 'stats-groups')
 	const list = el('div', 'stats-group-list')
 	const totals = GROUPS.map((group) => {
 		const bucket: Bucket = { at: 0, opens: 0, clicks: 0, refreshes: 0, scroll: 0 }
@@ -214,14 +252,19 @@ function sources(entries: readonly SourceActivity[]): HTMLElement {
 		el(
 			'p',
 			'stats-note',
-			'Hottest first · 7-day heat. Expand a source for its all-time activity and cadence adjustment.'
-		),
+			'Hottest first · 7-day half-life. Expand a source for its all-time activity.'
+		)
+	)
+	const explainer = el('details', 'stats-explainer')
+	explainer.append(
+		el('summary', undefined, 'How temperature works'),
 		el(
 			'p',
-			'stats-explainer',
+			undefined,
 			'Heat reflects engagement and gradually cools, with a half-life of seven days. It is not a count for the calendar week. Hosted sources are adjusted for their refresh cadence, so slower feeds are not penalized.'
 		)
 	)
+	node.append(explainer)
 	const search = el('input', 'stats-search')
 	search.type = 'search'
 	search.placeholder = 'Find a source'
@@ -252,11 +295,11 @@ function sources(entries: readonly SourceActivity[]): HTMLElement {
 	return node
 }
 
-export function openStatsDialog(): void {
+export function openStatsDialog(): HTMLDialogElement {
 	const existing = document.querySelector<HTMLDialogElement>('.stats-sheet[open]')
 	if (existing) {
 		existing.querySelector<HTMLButtonElement>('.done')?.focus()
-		return
+		return existing
 	}
 	const dialog = el('dialog', 'sheet stats-sheet')
 	dialog.setAttribute('aria-labelledby', 'stats-title')
@@ -282,4 +325,5 @@ export function openStatsDialog(): void {
 	enableOutsideDismiss(dialog)
 	document.body.append(dialog)
 	dialog.showModal()
+	return dialog
 }

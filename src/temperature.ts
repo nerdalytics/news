@@ -4,13 +4,13 @@ export const WINDOWS = ['hour', 'day', 'week', 'month', 'quarter', 'year', 'all'
 export type Window = (typeof WINDOWS)[number]
 
 export const WINDOW_LABELS: Record<Window, string> = {
-	hour: 'Last hour',
-	day: 'Last day',
-	week: 'Last week',
-	month: 'Last month',
-	quarter: 'Last quarter',
-	year: 'Last year',
-	all: 'All time',
+	hour: '1 hour',
+	day: '1 day',
+	week: '1 week',
+	month: '1 month',
+	quarter: '3 months',
+	year: '1 year',
+	all: 'No cooling',
 }
 
 const HOUR = 3_600_000

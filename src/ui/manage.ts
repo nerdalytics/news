@@ -7,12 +7,12 @@ import {
 	type SourceSetting,
 	type Theme,
 	updateSettings,
-	withHiddenSources,
 } from '../settings'
 import { sourceById } from '../sources/index'
 import { GROUPS } from '../sources/types'
 import { anyHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
 import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
+import { openDomainListDialog } from './domain-list-dialog'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
 import { createSourceList, type SourceList } from './source-list'
 import { openStatsDialog } from './stats-dialog'
@@ -105,19 +105,40 @@ function renderSwipeSettings(): HTMLElement {
 
 function renderStatsSection(): HTMLElement {
 	const section = el('section', 'pref pref-stats pref-data')
-	section.setAttribute('aria-label', 'Statistics')
+	section.setAttribute('aria-label', 'Your data')
 	const stats = el('button', 'settings-link', 'Reading statistics')
 	stats.type = 'button'
-	stats.addEventListener('click', () => openStatsDialog())
+	const refreshDomains = (): void => {
+		for (const button of section.querySelectorAll<HTMLButtonElement>('.settings-domains')) {
+			const kind = button.dataset.kind === 'blocked' ? 'blocked' : 'favorites'
+			const label = kind === 'favorites' ? 'Favorite domains' : 'Blocked domains'
+			button.textContent = `${label} (${getSettings()[kind].length})`
+		}
+	}
+	stats.addEventListener('click', () => {
+		openStatsDialog().addEventListener('close', refreshDomains, { once: true })
+	})
+	const domains = (kind: 'favorites' | 'blocked'): HTMLButtonElement => {
+		const button = el('button', 'settings-link settings-domains')
+		button.type = 'button'
+		button.dataset.kind = kind
+		button.addEventListener('click', () => {
+			openDomainListDialog(kind).addEventListener('close', refreshDomains, { once: true })
+		})
+		return button
+	}
 	section.append(
 		el('h3', undefined, 'Your data'),
 		el(
 			'p',
 			'pref-description',
-			'See what you read, explore source activity, and restore hidden entries.'
+			'View activity, restore hidden entries, and manage favorite or blocked domains.'
 		),
-		stats
+		stats,
+		domains('favorites'),
+		domains('blocked')
 	)
+	refreshDomains()
 	return section
 }
 
@@ -269,17 +290,100 @@ function renderPreview(): void {
 		preview.scrollLeft = active.offsetLeft - (preview.clientWidth - active.offsetWidth) / 2
 }
 
-function renderTemperatureBar(): HTMLElement {
+type SaveSources = (next: SourceSetting[], changed?: string, unchanged?: string) => void
+
+function replaceSourceOrder(
+	current: readonly SourceSetting[],
+	next: readonly SourceSetting[]
+): SourceSetting[] {
+	const replaced = new Set(next.map((source) => source.id))
+	let index = 0
+	const merged = current.map((source) =>
+		replaced.has(source.id) ? (next[index++] ?? source) : source
+	)
+	return [...merged, ...next.slice(index)]
+}
+
+function createOrderFeedback(): { element: HTMLElement; save: SaveSources } {
+	let previousOrder: string[] | undefined
+	const element = el('div', 'order-feedback')
+	const status = el('p', 'order-status', 'Changes save as you go.')
+	status.setAttribute('role', 'status')
+	status.setAttribute('aria-atomic', 'true')
+	status.tabIndex = -1
+	const undo = el('button', 'link-btn order-undo', 'Undo')
+	undo.type = 'button'
+	undo.hidden = true
+	undo.setAttribute('aria-label', 'Undo source order change')
+	undo.addEventListener('click', () => {
+		if (!previousOrder) return
+		const current = getSettings().sources
+		const byId = new Map(current.map((source) => [source.id, source]))
+		const restored = previousOrder.flatMap((id) => {
+			const source = byId.get(id)
+			return source ? [source] : []
+		})
+		updateSettings({ sources: replaceSourceOrder(current, restored) })
+		previousOrder = undefined
+		undo.hidden = true
+		status.textContent = 'Previous reading order restored.'
+		sources?.render(listedSources(), activeWindow)
+		renderPreview()
+		updateBulkToggle()
+		status.focus({ preventScroll: true })
+	})
+	element.append(status, undo)
+	return {
+		element,
+		save(next, changed = 'Reading order updated.', unchanged) {
+			const current = getSettings().sources
+			const nextIds = new Set(next.map((source) => source.id))
+			const currentIds = new Set(current.map((source) => source.id))
+			const before = current.filter((source) => nextIds.has(source.id))
+			const after = next.filter((source) => currentIds.has(source.id))
+			if (before.some((source, index) => source.id !== after[index]?.id)) {
+				previousOrder = current.map((source) => source.id)
+				undo.hidden = false
+				status.textContent = changed
+			} else if (unchanged) status.textContent = unchanged
+			const merged = replaceSourceOrder(current, next)
+			if (
+				current.length !== merged.length ||
+				current.some(
+					(source, index) =>
+						source.id !== merged[index]?.id || source.enabled !== merged[index]?.enabled
+				)
+			)
+				updateSettings({ sources: merged })
+		},
+	}
+}
+
+function temperatureHint(): string {
+	const activity = anyHeat()
+		? 'Temperature reflects your activity.'
+		: 'No activity yet. Reading and using sources builds temperature.'
+	const cooling =
+		activeWindow === 'all'
+			? 'No cooling keeps all recorded activity.'
+			: 'Its weight halves after this time.'
+	return `${activity} ${cooling}`
+}
+
+function renderTemperatureBar(save: SaveSources): HTMLElement {
 	const bar = el('div', 'temp-bar')
-	bar.classList.toggle('is-cold', !anyHeat())
-	const label = el('label', 'temp-label', 'Temperature')
+	const label = el('label', 'temp-label', 'Cooling time')
 	label.htmlFor = 'temperature-window'
 	const select = el('select', 'select temp-window')
 	select.id = 'temperature-window'
+	select.setAttribute('aria-describedby', 'temperature-hint')
 	for (const window of WINDOWS) select.append(new Option(WINDOW_LABELS[window], window))
 	select.value = activeWindow
+	const hint = el('p', 'temp-hint', temperatureHint())
+	hint.id = 'temperature-hint'
 	select.addEventListener('change', () => {
 		activeWindow = select.value as Window
+		hint.textContent = temperatureHint()
 		sources?.render(listedSources(), activeWindow)
 	})
 	const sort = el('button', 'link-btn temp-sort', 'Sort by temperature')
@@ -288,11 +392,11 @@ function renderTemperatureBar(): HTMLElement {
 		const sorted = [...listedSources()].sort(
 			(a, b) => temperature(b.id, activeWindow) - temperature(a.id, activeWindow)
 		)
-		updateSettings({ sources: withHiddenSources(sorted) })
+		save(sorted, 'Sorted by temperature.', 'Already sorted by temperature.')
 		sources?.render(listedSources(), activeWindow)
 		renderPreview()
 	})
-	bar.append(label, select, sort)
+	bar.append(label, select, sort, hint)
 	return bar
 }
 
@@ -308,6 +412,8 @@ function updateBulkToggle(): void {
 	const listed = listedSources()
 	if (count)
 		count.textContent = `${listed.filter((source) => source.enabled).length} enabled · ${listed.length} available`
+	const hint = dialog?.querySelector<HTMLElement>('.temp-hint')
+	if (hint) hint.textContent = temperatureHint()
 }
 
 function renderGroupLegend(): HTMLElement {
@@ -322,7 +428,7 @@ function renderGroupLegend(): HTMLElement {
 	return legend
 }
 
-function renderBulkBar(): HTMLElement {
+function renderBulkBar(save: SaveSources): HTMLElement {
 	const bar = el('div', 'bulk-bar')
 	const toggle = el('button', 'link-btn bulk-toggle', allEnabled() ? 'Disable all' : 'Enable all')
 	toggle.type = 'button'
@@ -345,7 +451,7 @@ function renderBulkBar(): HTMLElement {
 				enabled[j] = a
 			}
 		}
-		updateSettings({ sources: withHiddenSources([...enabled, ...disabled]) })
+		save([...enabled, ...disabled], 'Enabled sources shuffled.', 'Reading order stayed the same.')
 		sources?.render(listedSources(), activeWindow)
 		renderPreview()
 	})
@@ -379,10 +485,11 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	head.append(heading, done)
 
 	previewWrap = el('div', 'strip-preview')
-	previewWrap.setAttribute('aria-hidden', 'true')
 	previewWrap.append(el('p', 'preview-label', 'Reading order'))
 	preview = el('div', 'strip-row')
-	previewWrap.append(preview)
+	preview.setAttribute('aria-hidden', 'true')
+	const order = createOrderFeedback()
+	previewWrap.append(preview, order.element)
 
 	const body = el('div', 'sheet-body')
 	const sourcesSection = el('details', 'sheet-section')
@@ -390,7 +497,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	sources = createSourceList({
 		grouped: false,
 		onChange: (next) => {
-			updateSettings({ sources: withHiddenSources(next) })
+			order.save(next)
 			renderPreview()
 			updateBulkToggle()
 		},
@@ -414,11 +521,11 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	const sourceIntro = el('div', 'source-intro')
 	sourceIntro.append(
 		el('p', 'source-count'),
-		el('p', 'source-hint', 'Drag a handle to move a source. Changes save as you go.')
+		el('p', 'source-hint', 'Drag a handle to move a source.')
 	)
 	const tools = el('details', 'source-tools')
 	const toolsBody = el('div', 'source-tools-body')
-	toolsBody.append(renderTemperatureBar(), renderBulkBar())
+	toolsBody.append(renderTemperatureBar(order.save), renderBulkBar(order.save))
 	tools.append(el('summary', 'source-tools-head', 'Sort & select'), toolsBody)
 	const settingsSection = el('details', 'sheet-section')
 	const sourcesHead = el('summary', 'section-head', 'Sources')

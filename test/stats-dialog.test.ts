@@ -98,6 +98,7 @@ describe('reading statistics', () => {
 		updateSettings({ blocked: ['blocked.example'], favorites: ['one.example', 'two.example'] })
 		openStatsDialog()
 		const library = dialog().querySelector('.stats-library')!
+		library.querySelector('summary')!.click()
 		expect(value(library, 'Hidden entries')).toBe('1')
 		expect(value(library, 'Blocked domains')).toBe('1')
 		expect(value(library, 'Favorite domains')).toBe('2')
@@ -108,6 +109,34 @@ describe('reading statistics', () => {
 		expect(value(library, 'Hidden entries')).toBe('0')
 		expect(library.querySelector('.stats-restore')).toBeNull()
 		expect(document.activeElement).toBe(library.querySelector('.stats-hidden'))
+	})
+
+	it('makes saved domains recoverable and updates counts when the manager closes', () => {
+		updateSettings({ blocked: ['blocked.example'], favorites: ['favorite.example'] })
+		openStatsDialog()
+		const library = dialog().querySelector<HTMLDetailsElement>('.stats-library')!
+		expect(library.open).toBe(false)
+		library.querySelector('summary')!.click()
+		for (const [kind, label] of [
+			['blocked', 'Blocked domains'],
+			['favorites', 'Favorite domains'],
+		]) {
+			library.querySelector<HTMLButtonElement>(`[data-kind="${kind}"]`)!.click()
+			const manager = document.querySelector<HTMLDialogElement>('.domain-list-sheet')!
+			manager.querySelector<HTMLButtonElement>('.domain-list-remove')!.click()
+			manager.querySelector<HTMLButtonElement>('.done')!.click()
+			expect(value(library, label!)).toBe('0')
+			expect(dialog().open).toBe(true)
+		}
+	})
+
+	it('explains empty activity and keeps every breakdown available in disclosures', () => {
+		openStatsDialog()
+		expect(dialog().querySelector('.stats-empty')?.textContent).toContain('No activity recorded')
+		expect(dialog().querySelector<HTMLDetailsElement>('.stats-groups')?.open).toBe(false)
+		expect(dialog().querySelectorAll('.stats-group')).toHaveLength(GROUPS.length)
+		expect(dialog().querySelectorAll('.stats-source')).toHaveLength(SOURCES.length)
+		expect(dialog().querySelector<HTMLDetailsElement>('.stats-explainer')?.open).toBe(false)
 	})
 
 	it('includes disabled and zero-activity sources, ranked by exact seven-day heat', () => {

@@ -192,9 +192,10 @@ Tap the name of the site an entry links to, such as `slate.com`, to favorite
 or block it.
 
 - Entries from a favorited site carry a star and a faint tint.
-- Entries from a blocked site stay in the list, dimmed, with the site name
-  crossed out.
-- Tap the name again to undo either.
+- Entries from a blocked site are dimmed and crossed out, or hidden, depending
+  on your **Blocked domains** preference.
+- Tap the name again to undo either. You can also manage both domain lists in
+  **Settings → Your data**, including domains whose entries are hidden.
 
 The choice applies to that exact site. Favoriting `example.com` does not
 favorite `news.example.com`.
@@ -204,8 +205,10 @@ favorite `news.example.com`.
 The settings button in each source's header opens source management. You can:
 
 - Switch sources on and off and drag them into any order.
-- Search sources, shuffle enabled sources, or sort by temperature over seven
-  decay windows. Keyboard users can move a focused drag handle with the arrow keys.
+- Search sources, shuffle enabled sources, or sort by temperature with seven
+  cooling choices. Keyboard users can move a focused drag handle with the arrow keys.
+- Undo the latest order change while source management remains open. This restores
+  the order and keeps any enable/disable choices made afterward.
 - Filter a source by keywords or a regular expression.
 - Expand **Settings** to choose a focused or side-by-side reading layout.
 - Choose whether the theme follows the system or stays fixed on light or
@@ -222,8 +225,11 @@ position.
 
 **Reading statistics** includes activity by day, week, month, year, and all time;
 daily averages; remembered links and site choices; group activity; and a searchable
-list of every source. Expand a source to inspect its counters, seven-day heat, and
-cadence adjustment. Heat gradually decays and is separate from calendar-week totals.
+list of every source. Saved data and group breakdowns can be expanded separately.
+Expand a source to inspect its counters, seven-day heat, and cadence adjustment.
+Heat gradually decays and is separate from calendar-week totals. **Cooling time**
+sets how long recorded activity takes to lose half its weight; **No cooling** keeps
+its full weight.
 
 **Start fresh** deletes everything TheNews stored in this browser and
 returns you to the first-run screen. It asks for a second tap before it
