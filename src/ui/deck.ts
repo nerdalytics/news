@@ -14,7 +14,7 @@ import { HEAT, recordHeat, recordRead } from '../temperature'
 import { Column } from './column'
 import { el, mountBadgeIcon, popBadge, prefersReducedMotion, slideView, whenIdle } from './dom'
 import { navDirection, SWIPE_LABELS, type SwipeAction } from './gestures'
-import { capacity, topsChanged, windowStart, windowStep } from './layout'
+import { capacity, windowStart, windowStep } from './layout'
 import { openInBrowser } from './open'
 
 interface DeckOptions {
@@ -45,7 +45,9 @@ export class Deck {
 	private readonly scrollTops = new Map<string, number>()
 	private readonly scrollDistance = new Map<string, number>()
 	private lastScrollY = 0
-	private readonly lastSeenTop = new Map<string, string>()
+	private scrollRevision = 0
+	private navigation = 0
+	private readonly lastVisitItems = new Map<string, ReadonlySet<string>>()
 	private order: string[] = []
 	private current: string | undefined
 	private size = 1
@@ -84,6 +86,7 @@ export class Deck {
 	}
 
 	sync(ids: readonly string[]): void {
+		this.navigation++
 		const previous = this.order
 		const lost = this.current && !ids.includes(this.current) ? this.current : undefined
 		this.order = ids.filter((id) => sourceById(id))
@@ -110,6 +113,7 @@ export class Deck {
 
 	setLayout(layout: Layout): void {
 		if (this.layout === layout) return
+		this.navigation++
 		this.layout = layout
 		this.options.deck.dataset.layout = layout
 		this.size = this.measure()
@@ -225,6 +229,7 @@ export class Deck {
 		const delta = Math.abs(y - this.lastScrollY)
 		this.lastScrollY = y
 		if (delta === 0) return
+		this.scrollRevision++
 		recordScroll(id, delta)
 		const height = column.el.scrollHeight
 		if (height <= 0) return
@@ -273,7 +278,7 @@ export class Deck {
 			this.columns.delete(id)
 			this.visible.delete(id)
 			this.scrollTops.delete(id)
-			this.lastSeenTop.delete(id)
+			this.lastVisitItems.delete(id)
 		}
 	}
 
@@ -358,6 +363,7 @@ export class Deck {
 	private onResize(): void {
 		const size = this.measure()
 		if (size === this.size) return
+		this.navigation++
 		this.size = size
 		this.applyLayout()
 	}
@@ -368,14 +374,25 @@ export class Deck {
 		return this.order.slice(start, start + this.size)
 	}
 
-	private applyLayout(): void {
+	private applyLayout(onActivated?: (id: string) => void): void {
 		this.visible = new Set(this.window())
 		this.options.tabs.classList.toggle('is-multi', this.visible.size > 1)
 		for (const [id, column] of this.columns) {
 			const visible = this.visible.has(id)
 			column.el.hidden = !visible
 			column.setVisible(visible)
-			if (visible) void column.activate()
+			if (visible) {
+				if (!this.lastVisitItems.has(id)) this.lastVisitItems.set(id, column.itemUrls())
+				const initial = this.lastVisitItems.get(id)
+				const activated = column.activate()
+				if (initial?.size === 0) {
+					void activated.then(() => {
+						if (this.lastVisitItems.get(id) === initial)
+							this.lastVisitItems.set(id, column.itemUrls())
+					})
+				}
+				if (onActivated) void activated.then(() => onActivated(id))
+			}
 		}
 		this.markTabs()
 	}
@@ -386,39 +403,94 @@ export class Deck {
 		if (!id || event.metaKey || event.ctrlKey || event.shiftKey) return
 		event.preventDefault()
 		if (tab) popBadge(tab)
-		if (id === this.current) scrollTo({ behavior: scrollBehavior(), top: 0 })
-		else this.show(id, true)
+		if (id === this.current) {
+			this.navigation++
+			scrollTo({ behavior: scrollBehavior(), top: 0 })
+		} else this.show(id, true)
 		this.writeHash(id)
 	}
 
 	private show(id: string, animate = false): void {
 		if (!this.columns.has(id)) return
+		const navigation = ++this.navigation
 		recordOpen(id)
 		const from = this.current ? this.order.indexOf(this.current) : 0
 		const to = this.order.indexOf(id)
 		const update = (): void => {
+			if (navigation !== this.navigation) return
 			const previous = this.window()[0]
 			if (previous) {
 				this.scrollTops.set(previous, scrollY)
 				if ((this.scrollDistance.get(previous) ?? 0) === 0) recordHeat(previous, HEAT.swipePast)
 				this.scrollDistance.delete(previous)
 			}
+			for (const visibleId of this.visible) {
+				const column = this.columns.get(visibleId)
+				const snapshot = this.lastVisitItems.get(visibleId)
+				if (column && (snapshot === undefined || !column.hasNewUnseenItems(snapshot))) {
+					this.lastVisitItems.set(visibleId, column.itemUrls())
+				}
+			}
 			this.current = id
-			this.applyLayout()
 			const first = this.window()[0]
-			const top = this.columns.get(id)?.topItemId()
-			const seen = this.lastSeenTop.get(id)
-			const target = topsChanged(top, seen) ? 0 : (first && this.scrollTops.get(first)) || 0
-			this.lastScrollY = target
-			this.scrollDistance.delete(id)
-			scrollTo({ behavior: 'instant', top: target })
-			if (top !== undefined) this.lastSeenTop.set(id, top)
+			this.restoreVisit(navigation, (first && this.scrollTops.get(first)) || 0)
 			this.options.onJump()
 		}
 		if (animate && !this.options.deck.hasAttribute('data-settling')) {
 			slideView(update, navDirection(from, to))
 		} else {
 			update()
+		}
+	}
+
+	private restoreVisit(navigation: number, savedTop: number): void {
+		const id = this.current
+		const visible = this.window()
+		const first = visible[0]
+		const snapshots = new Map(
+			visible.map((sourceId) => [sourceId, this.lastVisitItems.get(sourceId)])
+		)
+		const hasNewItems = (sourceId: string): boolean => {
+			const snapshot = snapshots.get(sourceId)
+			return (
+				snapshot !== undefined && (this.columns.get(sourceId)?.hasNewUnseenItems(snapshot) ?? false)
+			)
+		}
+		let restoredY = 0
+		let scrollRevision = this.scrollRevision
+		this.applyLayout((sourceId) => {
+			const scroller = document.scrollingElement ?? document.documentElement
+			const maximum = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+			const atRestoredPosition =
+				scrollY === restoredY || (maximum < restoredY && scrollY === maximum)
+			if (
+				navigation !== this.navigation ||
+				this.current !== id ||
+				scrollRevision !== this.scrollRevision ||
+				!atRestoredPosition
+			)
+				return
+			restoredY = scrollY
+			this.lastScrollY = restoredY
+			if (hasNewItems(sourceId) && scrollY > 0) {
+				scrollTo({ behavior: 'instant', top: 0 })
+				restoredY = scrollY
+				this.lastScrollY = restoredY
+				if (first) this.scrollTops.set(first, restoredY)
+			}
+			const column = this.columns.get(sourceId)
+			if (column) this.lastVisitItems.set(sourceId, column.itemUrls())
+		})
+		const target = visible.some(hasNewItems) ? 0 : savedTop
+		if (id) this.scrollDistance.delete(id)
+		scrollTo({ behavior: 'instant', top: target })
+		restoredY = scrollY
+		this.lastScrollY = restoredY
+		scrollRevision = this.scrollRevision
+		for (const sourceId of visible) {
+			const column = this.columns.get(sourceId)
+			const snapshot = column?.itemUrls()
+			if (snapshot && snapshot.size > 0) this.lastVisitItems.set(sourceId, snapshot)
 		}
 	}
 
@@ -479,13 +551,14 @@ export class Deck {
 
 	private onResume(): void {
 		if (document.visibilityState !== 'visible') return
+		const navigation = ++this.navigation
 		const returning = this.wasHidden
 		this.wasHidden = false
 		for (const id of this.visible) {
 			const column = this.columns.get(id)
 			if (returning) column?.endVisit()
-			void column?.activate()
 		}
+		this.restoreVisit(navigation, scrollY)
 		void this.prefetchOthers()
 	}
 }

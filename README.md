@@ -160,9 +160,9 @@ Good to know:
   flowing into a second track when there is room. **Side-by-side sources** is
   also available under **Settings → Reading layout**.
 - The source dock at the bottom jumps between sources and hides while you
-  scroll down. Tap **Sources** to manage your selection and reading order.
-- Each source has a refresh button. **Next source** at the end of the entries
-  continues through your saved order.
+  scroll down. Each source's settings button opens your source selection,
+  reading order, and preferences.
+- **Next source** at the end of the entries continues through your saved order.
 - A source you have visited before shows its entries immediately and
   refreshes in the background.
 - The page updates itself when a new version is available.
@@ -202,7 +202,7 @@ favorite `news.example.com`.
 
 ## Settings
 
-The **Sources** button in the dock opens source management. You can:
+The settings button in each source's header opens source management. You can:
 
 - Switch sources on and off and drag them into any order.
 - Search sources, shuffle enabled sources, or sort by temperature over seven
