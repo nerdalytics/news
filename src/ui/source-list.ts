@@ -1,7 +1,8 @@
-import type { SourceSetting } from '../settings'
+import { compileBlocklist } from '../blocklist'
+import { getBlocklist, type SourceSetting } from '../settings'
 import { sourceById } from '../sources/index'
 import { GROUPS, type GroupId, groupColor, type SourceMeta } from '../sources/types'
-import { HEAT, hasHeat, recordHeat, temperature, type Window } from '../temperature'
+import { HEAT, hasHeat, recordHeat, temperature, WINDOW_LABELS, type Window } from '../temperature'
 import { openBlocklistDialog } from './blocklist-dialog'
 import { el, icon, mountBadgeIcon } from './dom'
 import { SLOP_PX } from './gestures'
@@ -26,6 +27,16 @@ export interface SourceList {
 	read(): SourceSetting[]
 }
 
+let listSequence = 0
+
+function updateFilter(button: HTMLButtonElement, source: SourceMeta): void {
+	const blocklist = getBlocklist(source.id)
+	const active = compileBlocklist(blocklist.keywords, blocklist.advanced) !== null
+	button.classList.toggle('has-filter', active)
+	button.setAttribute('aria-label', `Blocklist for ${source.name}${active ? ', active' : ''}`)
+	button.title = active ? 'Edit active blocklist' : 'Set a blocklist'
+}
+
 function fuzzyMatch(query: string, text: string): boolean {
 	let at = 0
 	for (const char of query) {
@@ -44,7 +55,8 @@ function renderRow(
 	source: SourceMeta,
 	enabled: boolean,
 	fraction: number,
-	grouped: boolean
+	grouped: boolean,
+	prefix: string
 ): HTMLLIElement {
 	const row = el('li', 'src')
 	row.dataset.id = source.id
@@ -64,17 +76,26 @@ function renderRow(
 	if (!grouped) name.append(el('span', 'src-dot'))
 	name.append(source.name)
 	const text = el('span', 'src-text')
-	text.append(name, el('span', 'src-tag', describe(source)))
+	const description = el('span', 'src-tag', describe(source))
+	description.id = `${prefix}-${source.id}-description`
+	text.append(name, description)
 	const gauge = el('span', 'src-thermo')
+	gauge.id = `${prefix}-${source.id}-temperature`
+	gauge.setAttribute('role', 'img')
+	check.setAttribute('aria-describedby', `${description.id} ${gauge.id}`)
 	gauge.classList.toggle('is-cold', !hasHeat(source.id))
 	gauge.append(thermo(fraction))
 	main.append(check, badge, text, gauge)
 
 	const filter = el('button', 'src-filter')
 	filter.type = 'button'
-	filter.setAttribute('aria-label', `Blocklist for ${source.name}`)
+	filter.setAttribute('aria-haspopup', 'dialog')
 	filter.append(icon('filter'))
-	filter.addEventListener('click', () => openBlocklistDialog(source.id))
+	filter.addEventListener('click', () => {
+		const dialog = openBlocklistDialog(source.id)
+		dialog.addEventListener('close', () => updateFilter(filter, source), { once: true })
+	})
+	updateFilter(filter, source)
 
 	const handle = el('button', 'handle')
 	handle.type = 'button'
@@ -86,6 +107,7 @@ function renderRow(
 }
 
 export function createSourceList(options: SourceListOptions): SourceList {
+	const prefix = `source-list-${++listSequence}`
 	const list = el('ul', 'src-list')
 	list.classList.toggle('is-grouped', options.grouped)
 	const live = el('p', 'visually-hidden')
@@ -103,9 +125,9 @@ export function createSourceList(options: SourceListOptions): SourceList {
 
 	const searchWrap = el('search', 'src-search-wrap')
 	const searchLabel = el('label', 'visually-hidden', 'Search sources')
-	searchLabel.htmlFor = 'src-search'
+	searchLabel.htmlFor = `${prefix}-search`
 	const search = el('input', 'src-search')
-	search.id = 'src-search'
+	search.id = searchLabel.htmlFor
 	search.type = 'search'
 	search.placeholder = 'Search sources'
 	search.setAttribute('autocomplete', 'off')
@@ -113,7 +135,12 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	search.setAttribute('autocapitalize', 'none')
 	search.setAttribute('spellcheck', 'false')
 	search.setAttribute('enterkeyhint', 'search')
-	searchWrap.append(searchLabel, search)
+	const searchNote = el('p', 'src-search-note')
+	searchNote.id = `${prefix}-search-note`
+	searchNote.setAttribute('role', 'status')
+	searchNote.hidden = true
+	search.setAttribute('aria-describedby', searchNote.id)
+	searchWrap.append(searchLabel, search, searchNote)
 	let query = ''
 
 	const applyFilter = (): void => {
@@ -142,6 +169,10 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		empty.textContent = query
 			? 'No sources found. Try another name.'
 			: 'No sources are available yet.'
+		searchNote.hidden = query === '' || matches === 0
+		searchNote.textContent = query
+			? `${matches} ${matches === 1 ? 'source' : 'sources'} found. Clear search to reorder.`
+			: ''
 	}
 
 	search.addEventListener('input', () => {
@@ -276,7 +307,14 @@ export function createSourceList(options: SourceListOptions): SourceList {
 					gauge?.classList.toggle('is-cold', !hasHeat(setting.id))
 					gauge?.querySelector<SVGElement>('.thermo')?.style.setProperty('--heat', String(fraction))
 					existing.delete(setting.id)
-				} else row = renderRow(source, setting.enabled, fraction, options.grouped)
+				} else row = renderRow(source, setting.enabled, fraction, options.grouped, prefix)
+				const heat = temps.get(setting.id) ?? 0
+				const cooling = window === 'all' ? 'no cooling' : `${WINDOW_LABELS[window]} half-life`
+				row
+					.querySelector('.src-thermo')
+					?.setAttribute('aria-label', `Temperature ${heat.toFixed(1)}, ${cooling}`)
+				const filter = row.querySelector<HTMLButtonElement>('.src-filter')
+				if (filter) updateFilter(filter, source)
 				sequence.push(row)
 			}
 			if (options.grouped) {

@@ -1,7 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setBlocklist, updateSettings } from '../src/settings'
+import { recordHeat } from '../src/temperature'
 import { createSourceList } from '../src/ui/source-list'
 
 afterEach(() => document.body.replaceChildren())
+
+beforeEach(() => {
+	localStorage.clear()
+	updateSettings({ blocklists: {} })
+})
 
 function list() {
 	return createSourceList({
@@ -17,6 +24,34 @@ const settings = [
 ]
 
 describe('source list reconcile', () => {
+	it('exposes temperature and its cooling period through the checkbox description', () => {
+		recordHeat('hn', 2)
+		const source = list()
+		source.render(settings, 'week')
+		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')!
+		const gauge = row.querySelector('.src-thermo')!
+		expect(gauge.getAttribute('aria-label')).toBe('Temperature 2.0, 1 week half-life')
+		expect(row.querySelector('.check')?.getAttribute('aria-describedby')).toContain(gauge.id)
+		source.render(settings, 'all')
+		expect(gauge.getAttribute('aria-label')).toBe('Temperature 2.0, no cooling')
+	})
+
+	it('distinguishes an effective blocklist from empty or invalid legacy filters', () => {
+		const source = list()
+		source.render(settings)
+		const filter = source.nodes[0].querySelector('.src-filter')!
+		expect(filter.classList.contains('has-filter')).toBe(false)
+		setBlocklist('hn', { keywords: ['AI'], advanced: '' })
+		source.render(settings)
+		expect(filter.classList.contains('has-filter')).toBe(true)
+		expect(filter.getAttribute('aria-label')).toBe('Blocklist for Hacker News, active')
+		setBlocklist('hn', { keywords: ['AI'], advanced: '(' })
+		source.render(settings)
+		expect(filter.classList.contains('has-filter')).toBe(false)
+		setBlocklist('hn', { keywords: [], advanced: '' })
+		source.render(settings)
+		expect(filter.getAttribute('aria-label')).toBe('Blocklist for Hacker News')
+	})
 	it('keeps row nodes across re-renders so an in-flight tap survives', () => {
 		const source = list()
 		source.render(settings)
@@ -267,12 +302,16 @@ describe('grouped and searchable list', () => {
 		source.search.dispatchEvent(new Event('input', { bubbles: true }))
 		const handle = source.nodes[0].querySelector<HTMLButtonElement>('.handle')!
 		expect(handle.disabled).toBe(true)
+		const explanation = source.searchWrap.querySelector<HTMLElement>('.src-search-note')!
+		expect(explanation.hidden).toBe(false)
+		expect(explanation.textContent).toContain('Clear search to reorder.')
 		handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
 		expect(source.read().map(({ id }) => id)).toEqual(['hn', 'github'])
 		expect(onChange).not.toHaveBeenCalled()
 		source.search.value = ''
 		source.search.dispatchEvent(new Event('input', { bubbles: true }))
 		expect(handle.disabled).toBe(false)
+		expect(explanation.hidden).toBe(true)
 	})
 
 	it('setAll enables every row and reports once', () => {

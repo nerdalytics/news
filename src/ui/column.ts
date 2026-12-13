@@ -143,8 +143,8 @@ export class Column {
 		this.el.style.setProperty('--brand-light', source.accent[0])
 		this.el.style.setProperty('--brand-dark', source.accent[1])
 		this.body = el('div', 'col-body')
-		this.foot = el('footer', 'col-foot')
-		this.el.append(this.renderHead(), this.foot, this.body)
+		this.foot = el('div', 'col-foot')
+		this.el.append(this.renderHead(), this.body)
 		this.el.setAttribute('aria-labelledby', `title-${source.id}`)
 		this.el.addEventListener('animationend', (event) => {
 			const row = event.target
@@ -225,8 +225,6 @@ export class Column {
 		badge.style.setProperty('--badge-bg', this.source.badge[0])
 		badge.style.setProperty('--badge-fg', this.source.badge[1])
 		mountBadgeIcon(badge, this.source)
-		const eyebrow = el('div', 'col-eyebrow')
-		eyebrow.append(badge, el('span', undefined, 'From your sources'))
 		const title = el('h2', 'col-title')
 		title.id = `title-${this.source.id}`
 		const link = el('a', undefined, this.source.name)
@@ -234,7 +232,7 @@ export class Column {
 		link.rel = 'noopener'
 		if (getSettings().newTab) link.target = '_blank'
 		title.append(link)
-		titles.append(eyebrow, title, el('p', 'col-tagline', this.source.tagline))
+		titles.append(badge, title)
 		const actions = el('div', 'col-actions')
 		const settings = el('button', 'icon-btn col-settings')
 		settings.type = 'button'
@@ -242,7 +240,7 @@ export class Column {
 		settings.append(icon('sliders'))
 		settings.addEventListener('click', () => this.onSettings(this.source.id))
 		actions.append(settings)
-		head.append(titles, actions)
+		head.append(titles, actions, el('p', 'col-tagline', this.source.tagline), this.foot)
 		return head
 	}
 

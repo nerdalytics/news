@@ -29,31 +29,61 @@ function render(): void {
 		undefined,
 		'Enter one keyword or phrase per line. Matching entries are dimmed and crossed out. Matching ignores case and checks the title and the link.'
 	)
+	hint.id = 'blocklist-hint'
+	const keywordsLabel = el('label', 'blocklist-label', 'Blocklist keywords')
+	keywordsLabel.htmlFor = 'blocklist-keywords'
 	const keywords = el('textarea', 'blocklist-keywords')
+	keywords.id = 'blocklist-keywords'
 	keywords.rows = 4
 	keywords.value = blocklist.keywords.join('\n')
 	keywords.placeholder = 'One keyword or phrase per line'
-	keywords.setAttribute('aria-label', 'Blocklist keywords')
+	keywords.setAttribute('aria-describedby', hint.id)
+	const advancedLabel = el('label', 'blocklist-label', 'Advanced regular expression')
+	advancedLabel.htmlFor = 'blocklist-advanced'
+	const advancedHint = el(
+		'p',
+		'blocklist-field-hint',
+		'Optional. Overrides the keywords while set. Clear it to use your keywords again.'
+	)
+	advancedHint.id = 'blocklist-advanced-hint'
 	const advanced = el('input', 'blocklist-advanced')
+	advanced.id = 'blocklist-advanced'
 	advanced.type = 'text'
 	advanced.value = blocklist.advanced
 	advanced.placeholder = 'Optional regular expression (overrides keywords)'
-	advanced.setAttribute('aria-label', 'Advanced regular expression')
+	advanced.setAttribute('aria-describedby', 'blocklist-advanced-hint blocklist-error')
+	advanced.setAttribute('autocapitalize', 'none')
+	advanced.setAttribute('autocorrect', 'off')
+	advanced.spellcheck = false
+	const error = el('p', 'blocklist-error')
+	error.id = 'blocklist-error'
+	error.setAttribute('role', 'status')
 	const preview = el('code', 'blocklist-preview')
 	const count = el('p', 'blocklist-count')
+	count.setAttribute('role', 'status')
 
-	const updatePreview = (): void => {
+	const updatePreview = (): boolean => {
 		const pattern = compileBlocklist(parseKeywords(keywords.value), advanced.value)
+		const invalid = advanced.value.trim() !== '' && !pattern
+		const message = invalid
+			? 'Enter a valid regular expression, or clear this field to use your keywords.'
+			: ''
+		advanced.setCustomValidity(message)
+		advanced.setAttribute('aria-invalid', String(invalid))
+		error.textContent = message
 		preview.textContent = pattern
 			? `/${pattern.source}/${pattern.flags}`
-			: advanced.value.trim() !== ''
+			: invalid
 				? 'Invalid regular expression'
 				: 'No keywords yet'
 		const items = peek(sourceId)?.items ?? []
 		const matched = pattern
 			? items.filter((item) => pattern.test(item.title) || pattern.test(item.url)).length
 			: 0
-		count.textContent = `${matched} of ${items.length} current entries match`
+		count.textContent = invalid
+			? 'Preview unavailable until the regular expression is valid.'
+			: `${matched} of ${items.length} current entries match`
+		return !invalid
 	}
 	keywords.addEventListener('input', updatePreview)
 	advanced.addEventListener('input', updatePreview)
@@ -61,6 +91,10 @@ function render(): void {
 	const save = el('button', 'primary-btn', 'Save blocklist')
 	save.type = 'button'
 	save.addEventListener('click', () => {
+		if (!updatePreview()) {
+			advanced.focus()
+			return
+		}
 		setBlocklist(sourceId, {
 			keywords: parseKeywords(keywords.value),
 			advanced: advanced.value.trim(),
@@ -72,7 +106,20 @@ function render(): void {
 	cancel.addEventListener('click', () => dialog?.close())
 
 	const body = el('div', 'action-body')
-	body.append(title, hint, keywords, advanced, preview, count, save, cancel)
+	body.append(
+		title,
+		hint,
+		keywordsLabel,
+		keywords,
+		advancedLabel,
+		advancedHint,
+		advanced,
+		error,
+		preview,
+		count,
+		save,
+		cancel
+	)
 	dialog.replaceChildren(body)
 	updatePreview()
 }
@@ -86,9 +133,10 @@ function build(): HTMLDialogElement {
 	return sheet
 }
 
-export function openBlocklistDialog(id: string): void {
+export function openBlocklistDialog(id: string): HTMLDialogElement {
 	sourceId = id
-	dialog ??= build()
+	if (!dialog?.isConnected) dialog = build()
 	render()
 	if (!dialog.open) dialog.showModal()
+	return dialog
 }
