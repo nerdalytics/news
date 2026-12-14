@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { getSettings, setBlocked, updateSettings } from '../src/settings'
 import { openDomainListDialog } from '../src/ui/domain-list-dialog'
+import { invokeClose } from './dialog-command'
 
 beforeEach(() => {
 	localStorage.clear()
@@ -79,7 +80,7 @@ describe('saved domain management', () => {
 		const dialog = openDomainListDialog('blocked')
 		expect(dialog.querySelector('.domain-list-empty')?.textContent).toBe('No blocked domains.')
 		expect(dialog.querySelector<HTMLElement>('.domain-list-empty')?.hidden).toBe(false)
-		dialog.querySelector<HTMLButtonElement>('.done')!.click()
+		invokeClose(dialog.querySelector<HTMLButtonElement>('.done')!)
 		expect(dialog.isConnected).toBe(false)
 		expect(parent.open).toBe(true)
 	})

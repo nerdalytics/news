@@ -7,6 +7,7 @@ import { GROUPS } from '../src/sources/types'
 import { record, recordClick, recordOpen, recordRefresh, recordScroll } from '../src/stats'
 import { recordHeat } from '../src/temperature'
 import { openStatsDialog } from '../src/ui/stats-dialog'
+import { invokeClose } from './dialog-command'
 
 const NOW = new Date(2026, 11, 11, 12).getTime()
 const DAY = 86_400_000
@@ -124,7 +125,7 @@ describe('reading statistics', () => {
 			library.querySelector<HTMLButtonElement>(`[data-kind="${kind}"]`)!.click()
 			const manager = document.querySelector<HTMLDialogElement>('.domain-list-sheet')!
 			manager.querySelector<HTMLButtonElement>('.domain-list-remove')!.click()
-			manager.querySelector<HTMLButtonElement>('.done')!.click()
+			invokeClose(manager.querySelector<HTMLButtonElement>('.done')!)
 			expect(value(library, label!)).toBe('0')
 			expect(dialog().open).toBe(true)
 		}
@@ -213,7 +214,7 @@ describe('reading statistics', () => {
 		openStatsDialog()
 		expect(document.querySelectorAll('#stats-title')).toHaveLength(1)
 		expect(dialog().getAttribute('closedby')).toBe('any')
-		dialog().querySelector<HTMLButtonElement>('.done')!.click()
+		invokeClose(dialog().querySelector<HTMLButtonElement>('.done')!)
 		expect(document.querySelector('.stats-sheet')).toBeNull()
 		openStatsDialog()
 		expect(document.querySelectorAll('#stats-title')).toHaveLength(1)
