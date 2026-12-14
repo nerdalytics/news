@@ -67,6 +67,16 @@ function renderMeta(item: FeedItem, source: SourceMeta): HTMLElement {
 	return meta
 }
 
+function isUnseenItem(item: FeedItem, source: SourceMeta): boolean {
+	const site = siteOf(item, source)
+	return (
+		!isSeen(source.id, item.url) &&
+		!isHidden(item.url) &&
+		!(site !== undefined && isBlocked(site)) &&
+		!isKeywordBlocked(source.id, item.title, item.url)
+	)
+}
+
 function rowBlocked(row: HTMLElement, sourceId?: string): boolean {
 	const { site, url, title } = row.dataset
 	return (
@@ -140,7 +150,8 @@ export class Column {
 	constructor(
 		readonly source: SourceMeta,
 		private readonly onSettled: () => void,
-		private readonly onSettings: (id: string) => void
+		private readonly onSettings: (id: string) => void,
+		private readonly onUnseenChange?: () => void
 	) {
 		this.el = el('section', 'column')
 		this.el.id = `source-${source.id}`
@@ -192,26 +203,22 @@ export class Column {
 
 	restyle(): void {
 		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) applyState(row)
+		this.onUnseenChange?.()
 	}
 
 	itemUrls(): ReadonlySet<string> {
 		return new Set(this.shown?.items.map((item) => item.url))
 	}
 
+	hasUnseenItems(): boolean {
+		return this.shown?.items.some((item) => isUnseenItem(item, this.source)) ?? false
+	}
+
 	hasNewUnseenItems(previous: ReadonlySet<string>): boolean {
 		return (
-			this.shown?.items.some((item) => {
-				const { url, title } = item
-				const site = siteOf(item, this.source)
-				return (
-					!previous.has(url) &&
-					!isSeen(this.source.id, url) &&
-					!isRead(url) &&
-					!isHidden(url) &&
-					!(site !== undefined && isBlocked(site)) &&
-					!isKeywordBlocked(this.source.id, title, url)
-				)
-			}) ?? false
+			this.shown?.items.some(
+				(item) => !previous.has(item.url) && !isRead(item.url) && isUnseenItem(item, this.source)
+			) ?? false
 		)
 	}
 
@@ -315,7 +322,10 @@ export class Column {
 			row.style.setProperty('--arrival-index', String(arrivalIndex++))
 			row.classList.add('is-unseen', 'is-flashing')
 		}
-		if (arrived.length > 0) markSeen(this.source.id, arrived)
+		if (arrived.length > 0) {
+			markSeen(this.source.id, arrived)
+			this.onUnseenChange?.()
+		}
 	}
 
 	private paintFresh(): void {
@@ -340,6 +350,7 @@ export class Column {
 		this.paintFresh()
 		if (this.visible) this.observeRows()
 		this.renderFoot()
+		this.onUnseenChange?.()
 		this.onSettled()
 	}
 

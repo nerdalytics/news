@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { isBlocked, isFavorite } from '../src/settings'
 import { temperature } from '../src/temperature'
 import { openSiteDialog } from '../src/ui/site-dialog'
+import { invokeClose } from './dialog-command'
 
 beforeEach(() => {
 	localStorage.clear()
@@ -29,6 +30,14 @@ describe('site dialog heat', () => {
 		button('Block').click()
 		expect(isBlocked('b.example')).toBe(true)
 		expect(temperature('hn', 'all')).toBeCloseTo(0)
+	})
+
+	it('targets the site dialog with Cancel without changing domain state', () => {
+		openSiteDialog('cancel.example', 'hn')
+		invokeClose(button('Cancel'))
+		expect(document.querySelector<HTMLDialogElement>('dialog.action')?.open).toBe(false)
+		expect(isFavorite('cancel.example')).toBe(false)
+		expect(isBlocked('cancel.example')).toBe(false)
 	})
 
 	it('records no heat when the source is unknown', () => {

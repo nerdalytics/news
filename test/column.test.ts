@@ -221,7 +221,7 @@ describe('Column novelty', () => {
 		document.body.replaceChildren()
 	})
 
-	async function columnWith(items: FeedItem[], sourceId = 'hn') {
+	async function columnWith(items: FeedItem[], sourceId = 'hn', onUnseenChange = vi.fn()) {
 		vi.resetModules()
 		localStorage.setItem(
 			`thenews:feed:v1:${sourceId}`,
@@ -232,7 +232,8 @@ describe('Column novelty', () => {
 		return new Column(
 			byId(sourceId)!,
 			() => {},
-			() => {}
+			() => {},
+			onUnseenChange
 		)
 	}
 
@@ -273,6 +274,55 @@ describe('Column novelty', () => {
 	function seenUrls(): string[] {
 		return JSON.parse(localStorage.getItem('thenews:seen:v1:hn') ?? '[]')
 	}
+
+	it('reports unseen entries until viewport observation has seen all eligible URLs', async () => {
+		const changed = vi.fn()
+		const column = await columnWith([item(A), item(B)], 'hn', changed)
+		expect(column.hasUnseenItems()).toBe(true)
+		expect(changed).toHaveBeenCalled()
+		column.setVisible(true)
+		observer().intersect(A)
+		expect(column.hasUnseenItems()).toBe(true)
+		changed.mockClear()
+		observer().intersect(B)
+		expect(column.hasUnseenItems()).toBe(false)
+		expect(changed).toHaveBeenCalledTimes(1)
+		const { isRead } = await import('../src/read')
+		expect(isRead(A)).toBe(false)
+		expect(isRead(B)).toBe(false)
+	})
+
+	it('excludes filtered and hidden items while keeping read and seen independent', async () => {
+		const blocked = 'https://blocked-dot.example/article'
+		const hidden = 'https://hidden-dot.example/article'
+		const filtered = 'https://filtered-dot.example/article'
+		const changed = vi.fn()
+		const column = await columnWith(
+			[item(A), item(blocked), item(hidden), item(filtered)],
+			'hn',
+			changed
+		)
+		const { setBlocked, setBlocklist } = await import('../src/settings')
+		const { hide } = await import('../src/hidden')
+		const { markRead, markUnread } = await import('../src/read')
+		setBlocked('blocked-dot.example', true)
+		hide(hidden)
+		setBlocklist('hn', { keywords: ['filtered-dot'], advanced: '', mode: 'dim' })
+		markRead(A)
+		column.restyle()
+		expect(column.hasUnseenItems()).toBe(true)
+		column.setVisible(true)
+		observer().intersect(A)
+		expect(column.hasUnseenItems()).toBe(false)
+		markUnread(A)
+		column.restyle()
+		expect(column.hasUnseenItems()).toBe(false)
+		setBlocklist('hn', { keywords: [], advanced: '', mode: 'dim' })
+		changed.mockClear()
+		column.restyle()
+		expect(column.hasUnseenItems()).toBe(true)
+		expect(changed).toHaveBeenCalledTimes(1)
+	})
 
 	it('marks an item seen only when it scrolls into view', async () => {
 		const column = await columnWith([item(A), item(B)])

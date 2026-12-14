@@ -287,7 +287,8 @@ export class Deck {
 		const column = new Column(
 			source,
 			() => this.onSettled(),
-			(id) => this.options.onManage(id)
+			(id) => this.options.onManage(id),
+			() => this.updateTabUnseen(id)
 		)
 		this.columns.set(id, column)
 		return column
@@ -345,7 +346,17 @@ export class Deck {
 			}
 			const reference = this.options.tabs.children[index] ?? null
 			if (reference !== tab) this.options.tabs.insertBefore(tab, reference)
+			this.updateTabUnseen(id)
 		}
+	}
+
+	private updateTabUnseen(id: string): void {
+		const tab = this.tabs.get(id)
+		const source = sourceById(id)
+		if (!tab || !source) return
+		const unseen = this.columns.get(id)?.hasUnseenItems() ?? false
+		tab.classList.toggle('has-unseen', unseen)
+		tab.setAttribute('aria-label', unseen ? `${source.name}, unseen entries` : source.name)
 	}
 
 	private measure(): number {

@@ -1,6 +1,6 @@
 import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../settings'
 import { HEAT, recordHeat } from '../temperature'
-import { el, enableOutsideDismiss } from './dom'
+import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
 
 let dialog: HTMLDialogElement | undefined
 let site = ''
@@ -40,9 +40,7 @@ function render(): void {
 		if (sourceId) recordHeat(sourceId, isBlocked(site) ? HEAT.block : -HEAT.block)
 		dialog?.close()
 	})
-	const cancel = el('button', 'link-btn', 'Cancel')
-	cancel.type = 'button'
-	cancel.addEventListener('click', () => dialog?.close())
+	const cancel = dialogCloseButton(dialog, 'link-btn', 'Cancel')
 	const body = el('div', 'action-body')
 	body.append(title, el('p', undefined, text), favToggle, blockToggle, cancel)
 	dialog.replaceChildren(body)
