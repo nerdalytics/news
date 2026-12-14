@@ -1,5 +1,5 @@
 import { getSettings, setBlocked, setFavorite } from '../settings'
-import { el, enableOutsideDismiss } from './dom'
+import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
 
 export type DomainListKind = 'favorites' | 'blocked'
 
@@ -17,9 +17,7 @@ export function openDomainListDialog(kind: DomainListKind): HTMLDialogElement {
 	const head = el('header', 'sheet-head')
 	const title = el('h2', undefined, blocked ? 'Blocked domains' : 'Favorite domains')
 	title.id = 'domain-list-title'
-	const done = el('button', 'link-btn done', 'Done')
-	done.type = 'button'
-	done.addEventListener('click', () => dialog.close())
+	const done = dialogCloseButton(dialog, 'link-btn done', 'Done')
 	head.append(title, done)
 	const body = el('div', 'sheet-body domain-list-body')
 	const hint = el(

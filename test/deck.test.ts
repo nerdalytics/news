@@ -17,9 +17,15 @@ import { openInBrowser } from '../src/ui/open'
 vi.mock('../src/ui/column', () => ({
 	Column: class {
 		el: HTMLElement
-		constructor(source: { id: string }) {
+		constructor(
+			source: { id: string },
+			_onSettled: () => void,
+			_onSettings: (id: string) => void,
+			onUnseenChange: () => void
+		) {
 			this.el = document.createElement('section')
 			this.el.id = `source-${source.id}`
+			this.el.addEventListener('unseen-change', onUnseenChange)
 		}
 		activate(): Promise<void> {
 			if (this.el.dataset.loading === 'true') {
@@ -47,6 +53,9 @@ vi.mock('../src/ui/column', () => ({
 		}
 		itemUrls(): ReadonlySet<string> {
 			return new Set<string>(JSON.parse(this.el.dataset.urls ?? '[]'))
+		}
+		hasUnseenItems(): boolean {
+			return this.hasNewUnseenItems(new Set())
 		}
 		hasNewUnseenItems(previous: ReadonlySet<string>): boolean {
 			const seen = new Set<string>(JSON.parse(this.el.dataset.seen ?? '[]'))
@@ -848,6 +857,34 @@ describe('engagement heat', () => {
 		deck.sync(['hn', 'github'])
 		deck.swipe(row({ url: 'https://x.example/' }), 'next')
 		expect(temperature('hn', 'all')).toBeCloseTo(0.9)
+	})
+})
+
+describe('source unseen indicator', () => {
+	it('updates the dot without replacing a tab or clearing it on selection', () => {
+		const { deck, deckEl, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github'])
+		const column = deckEl.querySelector<HTMLElement>('#source-github')!
+		const tab = tabsEl.querySelector<HTMLAnchorElement>('.tab[data-id="github"]')!
+		expect(tab.classList.contains('has-unseen')).toBe(false)
+		column.dataset.urls = JSON.stringify(['a', 'b'])
+		column.dispatchEvent(new Event('unseen-change'))
+		expect(tab.classList.contains('has-unseen')).toBe(true)
+		expect(tab.getAttribute('aria-label')).toContain('unseen entries')
+		deck.select('github')
+		expect(tab.getAttribute('aria-current')).toBe('true')
+		expect(tab.classList.contains('has-unseen')).toBe(true)
+		column.dataset.seen = JSON.stringify(['a'])
+		column.dispatchEvent(new Event('unseen-change'))
+		expect(tab.classList.contains('has-unseen')).toBe(true)
+		column.dataset.seen = JSON.stringify(['a', 'b'])
+		column.dispatchEvent(new Event('unseen-change'))
+		expect(tab.classList.contains('has-unseen')).toBe(false)
+		expect(tab.getAttribute('aria-label')).not.toContain('unseen entries')
+		expect(tabsEl.querySelector('.tab[data-id="github"]')).toBe(tab)
+		column.dataset.urls = JSON.stringify(['a', 'b', 'c'])
+		column.dispatchEvent(new Event('unseen-change'))
+		expect(tab.classList.contains('has-unseen')).toBe(true)
 	})
 })
 

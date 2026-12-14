@@ -12,7 +12,7 @@ import { sourceById } from '../sources/index'
 import { GROUPS } from '../sources/types'
 import { anyHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
 import { blockedModeSelect } from './blocked-mode-select'
-import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
+import { dialogCloseButton, el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { openDomainListDialog } from './domain-list-dialog'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
 import { createSourceList, type SourceList } from './source-list'
@@ -469,12 +469,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	const title = el('h2', undefined, 'Manage sources')
 	title.id = 'manage-title'
 	heading.append(title, el('p', 'sheet-subtitle', 'Choose what you read. Make the order yours.'))
-	const done = el('button', 'link-btn done', 'Done')
-	done.type = 'button'
-	if ('commandForElement' in HTMLButtonElement.prototype) {
-		done.setAttribute('commandfor', sheet.id)
-		done.setAttribute('command', 'close')
-	} else done.addEventListener('click', () => sheet.close())
+	const done = dialogCloseButton(sheet, 'link-btn done', 'Done')
 	head.append(heading, done)
 
 	previewWrap = el('div', 'strip-preview')

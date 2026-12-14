@@ -3,7 +3,7 @@ import { peek } from '../cache'
 import { getBlocklist, parseBlockedMode, setBlocklist } from '../settings'
 import { sourceById } from '../sources/index'
 import { blockedModeSelect } from './blocked-mode-select'
-import { el, enableOutsideDismiss } from './dom'
+import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
 
 let dialog: HTMLDialogElement | undefined
 let sourceId = ''
@@ -106,9 +106,7 @@ function render(): void {
 		})
 		dialog?.close()
 	})
-	const cancel = el('button', 'link-btn', 'Cancel')
-	cancel.type = 'button'
-	cancel.addEventListener('click', () => dialog?.close())
+	const cancel = dialogCloseButton(dialog, 'link-btn', 'Cancel')
 
 	const body = el('div', 'action-body')
 	body.append(

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBlocklist, getSettings, setBlocklist, updateSettings } from '../src/settings'
 import { openBlocklistDialog } from '../src/ui/blocklist-dialog'
+import { invokeClose } from './dialog-command'
 
 vi.mock('../src/cache', () => ({
 	peek: () => ({
@@ -106,7 +107,7 @@ describe('blocklist editing', () => {
 		inputs.keywords.value = 'TypeScript'
 		inputs.advanced.value = ''
 		inputs.mode.value = 'hide'
-		dialog.querySelector<HTMLButtonElement>('.link-btn')!.click()
+		invokeClose(dialog.querySelector<HTMLButtonElement>('.link-btn')!)
 		expect(getBlocklist('hn')).toEqual({ keywords: ['rust'], advanced: '^Rust', mode: 'dim' })
 		dialog = openBlocklistDialog('hn')
 		inputs = fields(dialog)

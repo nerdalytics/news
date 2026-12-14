@@ -16,7 +16,7 @@ import {
 	totalsFor,
 } from '../stats'
 import { cadenceFactor, temperature } from '../temperature'
-import { el, enableOutsideDismiss, mountBadgeIcon } from './dom'
+import { dialogCloseButton, el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { type DomainListKind, openDomainListDialog } from './domain-list-dialog'
 
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 })
@@ -307,9 +307,7 @@ export function openStatsDialog(): HTMLDialogElement {
 	const head = el('header', 'sheet-head')
 	const title = el('h2', undefined, 'Reading statistics')
 	title.id = 'stats-title'
-	const done = el('button', 'link-btn done', 'Done')
-	done.type = 'button'
-	done.addEventListener('click', () => dialog.close())
+	const done = dialogCloseButton(dialog, 'link-btn done', 'Done')
 	head.append(title, done)
 	const body = el('div', 'sheet-body stats-body')
 	const store = readStats()

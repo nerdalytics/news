@@ -8,6 +8,7 @@ import { SOURCES } from '../src/sources/index'
 import { recordRead, temperature } from '../src/temperature'
 import { SWIPE_ACTIONS } from '../src/ui/gestures'
 import { openManageDialog } from '../src/ui/manage'
+import { invokeClose } from './dialog-command'
 
 vi.mock('../src/hosted-check', () => ({ checkHosted: vi.fn(async () => {}) }))
 vi.mock('../src/reset', () => ({ startFresh: vi.fn(async () => {}) }))
@@ -122,7 +123,7 @@ describe('openManageDialog', () => {
 
 	it('closes the sheet from the Done button', () => {
 		openManageDialog()
-		sheet().querySelector<HTMLButtonElement>('.done')?.click()
+		invokeClose(sheet().querySelector<HTMLButtonElement>('.done')!)
 		expect(sheet().open).toBe(false)
 	})
 })
@@ -270,9 +271,9 @@ describe('reading statistics', () => {
 			stats.querySelector<HTMLButtonElement>(`.stats-manage-domains[data-kind="${kind}"]`)!.click()
 			const manager = document.querySelector<HTMLDialogElement>('.domain-list-sheet')!
 			manager.querySelector<HTMLButtonElement>('.domain-list-remove')!.click()
-			manager.querySelector<HTMLButtonElement>('.done')!.click()
+			invokeClose(manager.querySelector<HTMLButtonElement>('.done')!)
 		}
-		stats.querySelector<HTMLButtonElement>('.done')!.click()
+		invokeClose(stats.querySelector<HTMLButtonElement>('.done')!)
 		expect(sheet().querySelector('[data-kind="favorites"]')?.textContent).toBe(
 			'Favorite domains (0)'
 		)
@@ -729,7 +730,7 @@ describe('source activation', () => {
 		return input
 	}
 	const close = (): void => {
-		sheet().querySelector<HTMLButtonElement>('.done')?.click()
+		invokeClose(sheet().querySelector<HTMLButtonElement>('.done')!)
 	}
 
 	it('selects an individually enabled source after saving its enabled state', () => {
@@ -777,16 +778,12 @@ describe('source activation', () => {
 		expect(onEnable.mock.calls).toEqual([['github']])
 	})
 
-	it('closes declaratively when invoker commands exist', () => {
-		Object.defineProperty(HTMLButtonElement.prototype, 'commandForElement', {
-			configurable: true,
-			value: null,
-		})
+	it('targets its own sheet with a native close command', () => {
 		openManageDialog()
-		const done = sheet().querySelector<HTMLButtonElement>('.done')
-		expect(done?.getAttribute('command')).toBe('close')
-		expect(done?.getAttribute('commandfor')).toBe('manage-sheet')
-		Reflect.deleteProperty(HTMLButtonElement.prototype, 'commandForElement')
+		const done = sheet().querySelector<HTMLButtonElement>('.done')!
+		expect(done.commandForElement).toBe(sheet())
+		invokeClose(done)
+		expect(sheet().open).toBe(false)
 	})
 
 	it.each([false, true])(
