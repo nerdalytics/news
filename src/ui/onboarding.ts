@@ -51,9 +51,12 @@ export function showOnboarding(picks: readonly string[] = []): void {
 		const offeredNow = offered(list.read())
 		start.disabled = !offeredNow.some((source) => source.enabled)
 		hint.hidden = !start.disabled && !pending.size
-		hint.textContent = pending.size
-			? 'Some picks are still unavailable. You can start now and keep them enabled.'
-			: 'Switch on at least one source.'
+		hint.textContent = 'Switch on at least one source.'
+		if (pending.size) {
+			hint.textContent = start.disabled
+				? 'Your picks aren’t available yet. Wait or switch on another source to start.'
+				: 'Some picks are still unavailable. You can start now and keep them enabled.'
+		}
 		bulk.textContent =
 			offeredNow.length > 0 && offeredNow.every((setting) => setting.enabled)
 				? 'Disable all'

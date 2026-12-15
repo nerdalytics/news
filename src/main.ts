@@ -130,7 +130,7 @@ whenIdle(() => {
 		hostedSources().filter((source) => enabled.has(source.id) && !isAvailable(source))
 	)
 })
-whenIdle(() => void loadManage())
+whenIdle(() => void loadManage().catch(() => undefined))
 
 if (isFirstVisit()) void onboard()
 else if (enabledIds().length === 0) hideSplash()

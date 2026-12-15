@@ -164,8 +164,7 @@ function catalogue(): void {
 	more.onclick = () => {
 		expanded = !expanded
 		render()
-		if (expanded) grid.children.item(batch)?.scrollIntoView({ block: 'nearest' })
-		else node('.tools').scrollIntoView({ block: 'start' })
+		node('.tools').scrollIntoView({ block: 'start' })
 	}
 	render()
 }
