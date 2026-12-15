@@ -64,3 +64,22 @@ it('keeps picks across searches and passes only source IDs to the reader', () =>
 	search.dispatchEvent(new Event('input'))
 	expect(document.querySelector('#results')?.textContent).toContain('No matches')
 })
+
+it('narrows a category by language and preserves picks across filters', () => {
+	const category = document.querySelector<HTMLSelectElement>('.tools select')!
+	category.value = 'design'
+	category.dispatchEvent(new Event('change'))
+	tap('.language-options [value=es]')
+	expect(document.querySelectorAll('.catalogue button')).toHaveLength(1)
+	expect(document.querySelector('.catalogue')?.textContent).toContain('Gràffica')
+	tap('.catalogue button')
+	tap('.language-options [value=fr]')
+	tap('.language-options [value=es]')
+	expect(document.querySelector('.catalogue')?.textContent).toContain('Journal du Design')
+	tap('.catalogue button')
+	tap('.language-options [value=""]')
+	expect(document.querySelectorAll('.catalogue button').length).toBeGreaterThan(2)
+	expect(document.querySelector<HTMLAnchorElement>('#continue')?.href).toBe(
+		`${location.origin}/news/app/#pick=graffica,journaldesign`
+	)
+})

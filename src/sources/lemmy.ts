@@ -2,9 +2,8 @@ import { safeUrl } from '../format'
 import { getJson } from '../net'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
-const INSTANCE = 'https://lemmy.world'
+const DEFAULT_INSTANCE = 'https://lemmy.world'
 const SPARE_POSTS = 10
-const ENDPOINT = `${INSTANCE}/api/v3/post/list?community_name=technology&sort=Hot&limit=${LIMIT + SPARE_POSTS}`
 
 interface PostView {
 	post: {
@@ -28,8 +27,8 @@ function isListed({ post }: PostView): boolean {
 	return !(post.nsfw || post.removed || post.deleted || post.featured_community)
 }
 
-function toItem({ post, counts }: PostView): FeedItem {
-	const discussion = `${INSTANCE}/post/${post.id}`
+function toItem({ post, counts }: PostView, instance: string): FeedItem {
+	const discussion = `${instance}/post/${post.id}`
 	const item: FeedItem = {
 		id: String(post.id),
 		title: post.name,
@@ -46,14 +45,20 @@ function uniqueByUrl(items: FeedItem[]): FeedItem[] {
 	return items.filter((item) => !seen.has(item.url) && seen.add(item.url))
 }
 
-export function parse(response: ListResponse): FeedItem[] {
-	return uniqueByUrl(response.posts.filter(isListed).map(toItem)).slice(0, LIMIT)
+export function parse(response: ListResponse, instance = DEFAULT_INSTANCE): FeedItem[] {
+	return uniqueByUrl(response.posts.filter(isListed).map((view) => toItem(view, instance))).slice(
+		0,
+		LIMIT
+	)
 }
 
-const adapter: SourceAdapter = {
-	async fetch(ctx) {
-		return parse(await getJson<ListResponse>(ENDPOINT, ctx))
-	},
+export function community(instance: string, name: string): SourceAdapter {
+	const endpoint = `${instance}/api/v3/post/list?community_name=${name}&sort=Hot&limit=${LIMIT + SPARE_POSTS}`
+	return {
+		async fetch(ctx) {
+			return parse(await getJson<ListResponse>(endpoint, ctx), instance)
+		},
+	}
 }
 
-export default adapter
+export default community(DEFAULT_INSTANCE, 'technology')

@@ -86,6 +86,14 @@ describe('Column status row', () => {
 		return column
 	}
 
+	it('marks the article language without changing reader controls or mixed feeds', async () => {
+		const column = await columnFor('graffica')
+		expect(column.el.querySelector('.title')?.getAttribute('lang')).toBe('es')
+		expect(column.el.querySelector('.meta')?.hasAttribute('lang')).toBe(false)
+		const mixed = await columnFor('github')
+		expect(mixed.el.querySelector('.title')?.hasAttribute('lang')).toBe(false)
+	})
+
 	it('shows the live fetch time for a browser source despite a stale hosted record', async () => {
 		const column = await columnFor('hn', Date.now() - 8 * 3600 * 1000)
 		expect(column.el.querySelector('.col-foot')?.textContent).toContain('Updated just now')

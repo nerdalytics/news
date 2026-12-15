@@ -111,8 +111,14 @@ function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIEl
 	if (site) row.dataset.site = site
 	applyState(row)
 	const content = el('div', 'item-body')
-	content.append(externalLink('title', item.url, item.title))
-	if (item.description) content.append(el('p', 'desc', item.description))
+	const title = externalLink('title', item.url, item.title)
+	if (source.language !== 'mul') title.lang = source.language
+	content.append(title)
+	if (item.description) {
+		const description = el('p', 'desc', item.description)
+		if (source.language !== 'mul') description.lang = source.language
+		content.append(description)
+	}
 	content.append(renderMeta(item, source))
 	row.append(el('span', 'rank', String(item.rank ?? index + 1)), content)
 	return row

@@ -46,7 +46,18 @@ export function groupColor(id: GroupId): string {
 	return GROUPS.find((group) => group.id === id)?.color ?? 'transparent'
 }
 
+export const LANGUAGES = {
+	en: 'English',
+	de: 'Deutsch',
+	fr: 'Français',
+	es: 'Español',
+	mul: 'Multilingual',
+} as const
+
+export type Language = keyof typeof LANGUAGES
+
 export interface SourceMeta {
+	language: Language
 	id: string
 	name: string
 	tagline: string

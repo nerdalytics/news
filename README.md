@@ -10,12 +10,29 @@ window.
 
 ## Getting started
 
-On your first visit TheNews asks you to choose your sources. Every source
-starts switched off. Switch on what you want to read, drag the sources into
-the order you like, and tap **Start reading**. You can change both at any
-time in the settings.
+Choose sources on the [welcome page](https://nerdalytics.github.io/news/welcome/)
+or go straight to the [reader](https://nerdalytics.github.io/news/app/).
+The reader starts with your picks. Switch on any other sources you want,
+drag them into order and tap **Start reading**.
+
+Open **Languages** to choose one or more languages. Search by name to narrow
+the list further. The filter uses the main language of each source. Some
+feeds carry stories in several languages and are listed under **Multilingual**.
+Choose **All languages** to clear the language filter. Your picks stay selected
+even when hidden.
 
 ## Sources
+
+### Live sources in German, French and Spanish
+
+| Category | Deutsch | Français | Español |
+| --- | --- | --- | --- |
+| Aggregators & community | Feddit · DACH | Jlai.lu · France | WordPress España |
+| Tech news | netzpolitik.org | IT-Connect | MuyComputerPRO |
+| Design & creative | Design Tagebuch | Journal du Design | Gràffica |
+| Security | Deutschland sicher im Netz | ZATAZ | MuySeguridad |
+| Science & engineering | ingenieur.de | Trust My Science | Muy Interesante |
+| Blogs & people | Linux und Ich | BlogNT | Enrique Dans |
 
 ### Tech and startups
 
@@ -205,8 +222,10 @@ favorite `news.example.com`.
 The settings button in each source's header opens source management. You can:
 
 - Switch sources on and off and drag them into any order.
-- Search sources, shuffle enabled sources, or sort by temperature with seven
-  cooling choices. Keyboard users can move a focused drag handle with the arrow keys.
+- Filter by name and language. While a filter is active, bulk selection,
+  shuffling and temperature sorting affect only the visible sources.
+  Clear the filters to drag a source or move its handle with the arrow keys.
+- Choose from seven cooling options when sorting by temperature.
 - Undo the latest order change while source management remains open. This restores
   the order and keeps any enable/disable choices made afterward.
 - Filter a source by keywords or a regular expression. In its blocklist dialog,

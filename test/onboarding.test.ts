@@ -56,3 +56,28 @@ it('stages catalogue choices until the reader confirms and ignores unknown sourc
 	expect(dialog.querySelector<HTMLButtonElement>('.primary-btn')?.disabled).toBe(false)
 	expect(document.cookie).toBe(before)
 })
+
+it('only enables matches and keeps a hidden welcome pick when starting to read', async () => {
+	const { showOnboarding } = await import('../src/ui/onboarding')
+	const settings = await import('../src/settings')
+	showOnboarding(['hn'])
+	const dialog = document.querySelector('.onboarding')!
+	dialog.querySelector<HTMLButtonElement>('.language-options [value=fr]')!.click()
+	const bulk = dialog.querySelector<HTMLButtonElement>('.bulk-toggle')!
+	const start = dialog.querySelector<HTMLButtonElement>('.primary-btn')!
+	expect(bulk.textContent).toBe('Enable shown')
+	bulk.click()
+	expect(bulk.textContent).toBe('Disable shown')
+	bulk.click()
+	expect(start.disabled).toBe(false)
+	bulk.click()
+	start.click()
+	const enabled = settings
+		.getSettings()
+		.sources.filter((s) => s.enabled)
+		.map((s) => s.id)
+	const { SOURCES } = await import('../src/sources/index')
+	expect(enabled.sort()).toEqual(
+		['hn', ...SOURCES.filter((s) => s.language === 'fr' && !s.hosted).map((s) => s.id)].sort()
+	)
+})

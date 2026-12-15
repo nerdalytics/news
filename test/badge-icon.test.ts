@@ -36,6 +36,7 @@ const source = (over: Partial<SourceMeta>): SourceMeta => ({
 	accent: ['#000000', '#ffffff'],
 	home: 'https://x.test/',
 	comments: false,
+	language: 'en',
 	fetch: 'browser',
 	ttl: 10,
 	...over,

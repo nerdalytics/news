@@ -44,10 +44,8 @@ export function showOnboarding(picks: readonly string[] = []): void {
 	start.disabled = true
 	const hint = el('p', 'onboarding-hint', 'Switch on at least one source.')
 
-	const bulk = el('button', 'link-btn bulk-toggle', 'Enable all')
-	bulk.type = 'button'
 	const pending = new Set(picks.filter((id) => sourceById(id)))
-	const syncBulk = (): void => {
+	const syncStart = (): void => {
 		const offeredNow = offered(list.read())
 		start.disabled = !offeredNow.some((source) => source.enabled)
 		hint.hidden = !start.disabled && !pending.size
@@ -57,23 +55,14 @@ export function showOnboarding(picks: readonly string[] = []): void {
 				? 'Your picks aren’t available yet. Wait or switch on another source to start.'
 				: 'Some picks are still unavailable. You can start now and keep them enabled.'
 		}
-		bulk.textContent =
-			offeredNow.length > 0 && offeredNow.every((setting) => setting.enabled)
-				? 'Disable all'
-				: 'Enable all'
 	}
-	bulk.addEventListener('click', () => {
-		const offeredNow = offered(list.read())
-		list.setAll(!(offeredNow.length > 0 && offeredNow.every((setting) => setting.enabled)))
-		syncBulk()
-	})
 
 	const warmed = new Set<string>()
 	const list = createSourceList({
 		grouped: true,
 		onChange: (sources) => {
 			warmUp(sources, warmed)
-			syncBulk()
+			syncStart()
 		},
 		scroller: body,
 	})
@@ -88,7 +77,7 @@ export function showOnboarding(picks: readonly string[] = []): void {
 				pending.delete(source.id) ? { ...source, enabled: true } : source
 			)
 		)
-		syncBulk()
+		syncStart()
 	}
 	render(getSettings().sources)
 	onAvailabilityChange(() => {
@@ -110,7 +99,7 @@ export function showOnboarding(picks: readonly string[] = []): void {
 
 	const foot = el('footer', 'onboarding-foot')
 	foot.append(hint, start)
-	body.append(mark, title, intro, bulk, list.searchWrap, ...list.nodes)
+	body.append(mark, title, intro, list.searchWrap, list.bulk, ...list.nodes)
 	screen.append(body, foot)
 	document.body.append(screen)
 	screen.showModal()

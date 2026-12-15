@@ -22,6 +22,7 @@ function source(id: string): SourceMeta {
 		accent: ['#000', '#fff'],
 		badge: ['#000', '#fff'],
 		comments: false,
+		language: 'en',
 		fetch: 'browser',
 		home: 'https://example.com/',
 		id,
