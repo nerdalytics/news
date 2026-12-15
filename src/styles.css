@@ -1,3 +1,5 @@
+@import "./palette.css";
+
 @property --dx {
 	syntax: "<length>";
 	inherits: true;
@@ -39,7 +41,6 @@
 	--item-pad: calc(var(--gutter) - var(--gap-xs));
 	--src-pad: 12px;
 	--sheet-radius: 28px;
-	--tap: 44px;
 	--dim-blocked: 0.4;
 	--dim-read: 0.5;
 	--dim-disabled: 0.4;
@@ -52,15 +53,6 @@
 	--bar-move: 0s;
 	--warning: light-dark(#c2410c, #fb923c);
 	--on-warning: light-dark(#ffffff, #1c1206);
-	--bg: light-dark(#f6f4ee, #171917);
-	--surface: light-dark(#fffef9, #20231f);
-	--surface-strong: light-dark(#e8e5dc, #30352f);
-	--text: light-dark(#242921, #f2f2e9);
-	--text-visited: light-dark(#70766b, #a4ac9d);
-	--muted: light-dark(#62695d, #a4ac9d);
-	--line: light-dark(#dedfd5, #33382f);
-	--accent: light-dark(#ad4829, #ee9672);
-	--on-accent: light-dark(#fffef9, #241a13);
 	--danger: light-dark(#b42318, #ff8a7a);
 	--bone: light-dark(#e8e5dc, #30352f);
 	--bar-height: 80px;
@@ -72,11 +64,6 @@
 	--gutter: max(clamp(1rem, 3vw, 2.25rem), var(--safe-inline));
 	--edition-width: 76rem;
 	--story-min: 27rem;
-	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-	--editorial: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
-	--safe-top: env(safe-area-inset-top, 0px);
-	--safe-bottom: env(safe-area-inset-bottom, 0px);
-	--safe-inline: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	font-size: 100%;
 	line-height: 1.4;
@@ -2368,4 +2355,20 @@ body[data-status="off"] .meta {
 	html:active-view-transition-type(backward)::view-transition-new(deck) {
 		animation-name: slide-from-left;
 	}
+}
+
+.install h3 {
+	margin: 0;
+	font-size: 1rem;
+}
+.install ol {
+	padding-inline-start: 1.4rem;
+	margin-bottom: 0.75rem;
+}
+.install li + li {
+	margin-top: 0.5rem;
+}
+.install li::marker {
+	color: var(--accent);
+	font-weight: 650;
 }
