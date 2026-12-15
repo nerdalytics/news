@@ -1,10 +1,19 @@
 import { isAvailable, onAvailabilityChange } from '../availability'
 import { refresh } from '../cache'
 import { checkHosted } from '../hosted-check'
-import { getSettings, type SourceSetting, updateSettings, withHiddenSources } from '../settings'
+import { m, message } from '../i18n'
+import {
+	getSettings,
+	parseSources,
+	type SourceSetting,
+	serializeSources,
+	updateSettings,
+	withHiddenSources,
+} from '../settings'
 import { sourceById } from '../sources/index'
 import { LIMIT } from '../sources/types'
 import { el } from './dom'
+import { interfaceLanguage, takeLanguageDraft } from './interface-language'
 import { createSourceList } from './source-list'
 
 const MARK =
@@ -27,33 +36,27 @@ export function showOnboarding(picks: readonly string[] = []): void {
 	const body = el('div', 'onboarding-body')
 	const mark = el('div', 'onboarding-mark')
 	mark.innerHTML = MARK
-	const backup = el('button', 'link-btn', 'Back up & restore')
+	const backup = el('button', 'link-btn', m.backup.title)
 	backup.type = 'button'
 	backup.onclick = async () => (await import('./backup-dialog')).openBackupDialog()
 	mark.append(backup)
-	const title = el('h1', undefined, 'Choose your sources')
+	const title = el('h1', undefined, m.onboarding.title)
 	title.id = 'onboarding-title'
-	const intro = el(
-		'p',
-		'onboarding-intro',
-		`TheNews shows the top ${LIMIT} entries of every source you switch on. Drag the handles to set the order. You can change both later.`
-	)
+	const intro = el('p', 'onboarding-intro', message(m.onboarding.intro, { limit: LIMIT }))
 
-	const start = el('button', 'primary-btn', 'Start reading')
+	const start = el('button', 'primary-btn', m.onboarding.start)
 	start.type = 'button'
 	start.disabled = true
-	const hint = el('p', 'onboarding-hint', 'Switch on at least one source.')
+	const hint = el('p', 'onboarding-hint', m.onboarding.hint)
 
 	const pending = new Set(picks.filter((id) => sourceById(id)))
 	const syncStart = (): void => {
 		const offeredNow = offered(list.read())
 		start.disabled = !offeredNow.some((source) => source.enabled)
 		hint.hidden = !start.disabled && !pending.size
-		hint.textContent = 'Switch on at least one source.'
+		hint.textContent = m.onboarding.hint
 		if (pending.size) {
-			hint.textContent = start.disabled
-				? 'Your picks aren’t available yet. Wait or switch on another source to start.'
-				: 'Some picks are still unavailable. You can start now and keep them enabled.'
+			hint.textContent = start.disabled ? m.onboarding.wait : m.onboarding.pending
 		}
 	}
 
@@ -79,7 +82,15 @@ export function showOnboarding(picks: readonly string[] = []): void {
 		)
 		syncStart()
 	}
-	render(getSettings().sources)
+	const draft = takeLanguageDraft()
+	const initial = draft === undefined ? getSettings().sources : parseSources(draft)
+	for (const setting of initial) if (setting.enabled) pending.add(setting.id)
+	render(initial)
+	const selection = () =>
+		withHiddenSources(list.read()).map((source) =>
+			pending.has(source.id) ? { ...source, enabled: true } : source
+		)
+	const language = interfaceLanguage(() => serializeSources(selection()))
 	onAvailabilityChange(() => {
 		if (screen.isConnected) {
 			render(withHiddenSources(list.read()))
@@ -88,18 +99,14 @@ export function showOnboarding(picks: readonly string[] = []): void {
 	void checkHosted()
 
 	start.addEventListener('click', () => {
-		updateSettings({
-			sources: withHiddenSources(list.read()).map((source) =>
-				pending.has(source.id) ? { ...source, enabled: true } : source
-			),
-		})
+		updateSettings({ sources: selection() })
 		screen.close()
 		screen.remove()
 	})
 
 	const foot = el('footer', 'onboarding-foot')
 	foot.append(hint, start)
-	body.append(mark, title, intro, list.searchWrap, list.bulk, ...list.nodes)
+	body.append(mark, language, title, intro, list.searchWrap, list.bulk, ...list.nodes)
 	screen.append(body, foot)
 	document.body.append(screen)
 	screen.showModal()

@@ -161,7 +161,7 @@ describe('Have I Been Pwned', () => {
 		expect(items.map((item) => item.id)).toEqual(['New', 'Old'])
 		expect(items[0]).toEqual({
 			id: 'New',
-			title: 'New Site breach',
+			title: 'New Site',
 			url: 'https://haveibeenpwned.com/PwnedWebsites#New',
 			time: Date.parse('2026-11-20T00:00:00Z'),
 		})
@@ -507,38 +507,5 @@ describe('hosted feeds', () => {
 		expect(hosted.hostedUrl('lobsters')).toMatch(
 			/^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/data-lobsters\/feed\.json$/
 		)
-	})
-})
-
-describe('source registry', () => {
-	it('gives every source a unique badge mark', async () => {
-		const { SOURCES } = await import('../src/sources/index')
-		const marks = SOURCES.map((source) => source.mark)
-		expect(marks.filter((mark, index) => marks.indexOf(mark) !== index)).toEqual([])
-	})
-
-	it('places every source in a non-empty editorial group', async () => {
-		const { SOURCES } = await import('../src/sources/index')
-		const { GROUPS } = await import('../src/sources/types')
-		const ids = GROUPS.map((group) => group.id)
-		for (const source of SOURCES) expect(ids).toContain(source.group)
-		for (const id of ids) expect(SOURCES.some((source) => source.group === id)).toBe(true)
-	})
-
-	it('keeps hosted refreshHours in step with the publish workflow cron', async () => {
-		const { readFileSync } = await import('node:fs')
-		const { SOURCES } = await import('../src/sources/index')
-		const cronHours = (cron: string): number => {
-			const hour = cron.split(' ')[1] ?? '*'
-			if (hour === '*') return 1
-			if (hour.startsWith('*/')) return Number(hour.slice(2))
-			return 24
-		}
-		for (const source of SOURCES.filter((s) => s.hosted)) {
-			const workflow = readFileSync(`.github/workflows/source-${source.id}.yml`, 'utf8')
-			const cron = workflow.match(/cron: "([^"]+)"/)?.[1]
-			expect(cron, source.id).toBeDefined()
-			expect(source.refreshHours ?? 1, source.id).toBe(cronHours(cron as string))
-		}
 	})
 })

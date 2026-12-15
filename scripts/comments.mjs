@@ -1,5 +1,9 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs'
-import { join, extname } from 'node:path'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { extname, join } from 'node:path'
+
+const LETTER_PATTERN = /[A-Za-z]/
+const IDENTIFIER_CHAR_PATTERN = /[A-Za-z0-9_$]/
+const WHITESPACE_PATTERN = /\s/
 
 const ROOTS = ['src', 'scripts', 'test', '.github']
 const EXTRA = ['vite.config.ts', 'index.html']
@@ -137,7 +141,7 @@ function scanRegex(src, i) {
 		else if (c === ']') inClass = false
 		else if (c === '/' && !inClass) {
 			j++
-			while (j < n && /[A-Za-z]/.test(src[j])) j++
+			while (j < n && LETTER_PATTERN.test(src[j])) j++
 			return j
 		}
 		j++
@@ -208,7 +212,7 @@ function scan(src, i, line, comments, stopBrace) {
 			prev = 'value'
 			continue
 		}
-		if (/[A-Za-z0-9_$]/.test(c)) {
+		if (IDENTIFIER_CHAR_PATTERN.test(c)) {
 			word += c
 			i++
 			continue
@@ -338,7 +342,7 @@ function scanYaml(src, comments) {
 			line = r.line
 			continue
 		}
-		if (c === '#' && (i === 0 || /\s/.test(src[i - 1]))) {
+		if (c === '#' && (i === 0 || WHITESPACE_PATTERN.test(src[i - 1]))) {
 			let j = i
 			while (j < n && src[j] !== '\n') j++
 			comments.push({
@@ -378,7 +382,7 @@ export function files() {
 	const out = []
 	for (const root of ROOTS) walk(root, out)
 	for (const extra of EXTRA) if (statSync(extra).isFile()) out.push(extra)
-	return out.sort()
+	return out.sort((a, b) => a.localeCompare(b))
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

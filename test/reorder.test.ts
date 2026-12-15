@@ -14,7 +14,10 @@ function pointer(type: string, target: Element, x: number, y: number): void {
 	target.dispatchEvent(new Ctor(type, { bubbles: true, button: 0, clientX: x, clientY: y }))
 }
 
-const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 40))
+const tick = (): Promise<void> =>
+	new Promise((resolve) => {
+		setTimeout(resolve, 40)
+	})
 
 function setup() {
 	const scroller = document.createElement('div')

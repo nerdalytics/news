@@ -1,43 +1,51 @@
+import { count } from '../format'
+import { locale, m, message } from '../i18n'
 import { sourceById } from '../sources/index'
 import type { SourceMeta } from '../sources/types'
 import { el, mountBadgeIcon, prefersReducedMotion } from '../ui/dom'
 
+const example = m.examples
+function discussion(points: number, comments: number, hours?: number): string {
+	const meta = [count(points, 'point'), count(comments, 'comment')]
+	if (hours) meta.push(message(m.feed.hour, { n: hours }))
+	return meta.join(' · ')
+}
 const editions = {
 	hn: [
-		['Building a search engine for a million books', '428 points · 96 comments · 2h'],
-		['A tiny computer made of paper', '302 points · 61 comments · 3h'],
-		['Why the night sky looks different at sea', '186 points · 43 comments · 5h'],
-		['Show HN: A map of forgotten railways', '118 points · 28 comments · 6h'],
+		[example.books, discussion(428, 96, 2)],
+		[example.paper, discussion(302, 61, 3)],
+		[example.sea, discussion(186, 43, 5)],
+		[example.rail, discussion(118, 28, 6)],
 	],
 	mastodon: [
-		['The revival of the personal web', '162 shares · social.example'],
-		['What a forest sounds like at dawn', '97 shares · field.example'],
-		['Making a neighborhood weather station', '52 shares · build.example'],
-		['A small guide to digital gardening', '45 shares · garden.example'],
+		[example.web, `${count(162, 'share')} · social.example`],
+		[example.forest, `${count(97, 'share')} · field.example`],
+		[example.weather, `${count(52, 'share')} · build.example`],
+		[example.gardening, `${count(45, 'share')} · garden.example`],
 	],
 	github: [
-		['lumen / a tiny typesetting engine', '2.3k stars · Rust'],
-		['papertrail / search your notes offline', '1.4k stars · TypeScript'],
-		['atlas / maps for the command line', '871 stars · Go'],
-		['grain / a film emulation toolkit', '539 stars · Swift'],
+		[example.lumen, `${count(2300, 'star')} · Rust`],
+		[example.papertrail, `${count(1400, 'star')} · TypeScript`],
+		[example.atlas, `${count(871, 'star')} · Go`],
+		[example.grain, `${count(539, 'star')} · Swift`],
 	],
 	lobsters: [
-		['Writing a database from scratch', '92 points · 17 comments'],
-		['How I read a new codebase', '63 points · 29 comments'],
-		['Adventures in type inference', '47 points · 18 comments'],
-		['Parsing a billion rows in one pass', '32 points · 12 comments'],
+		[example.database, discussion(92, 17)],
+		[example.code, discussion(63, 29)],
+		[example.types, discussion(47, 18)],
+		[example.rows, discussion(32, 12)],
 	],
 	wired: [
-		['The next chapter for electric bicycles', 'Transportation · 1h'],
-		['Inside a library of rare sounds', 'Culture · 2h'],
-		['How cities are finding space for trees', 'Science · 4h'],
-		['These cameras fit in your pocket', 'Gear · 5h'],
+		[example.bikes, `${example.transport} · ${message(m.feed.hour, { n: 1 })}`],
+		[example.sounds, `${example.culture} · ${message(m.feed.hour, { n: 2 })}`],
+		[example.trees, `${example.science} · ${message(m.feed.hour, { n: 4 })}`],
+		[example.pocket, `${example.gear} · ${message(m.feed.hour, { n: 5 })}`],
 	],
 	cisakev: [
-		['Network appliance update released', 'Added today · Network'],
-		['Browser security patch available', 'Added today · Browser'],
-		['New advisory for email servers', 'Added yesterday · Email'],
-		['Operating system update available', 'Added yesterday · System'],
+		[example.appliance, example.networkMeta],
+		[example.patch, example.browserMeta],
+		[example.email, example.emailMeta],
+		[example.system, example.systemMeta],
 	],
 } as const
 
@@ -58,7 +66,7 @@ export function preview(stage: HTMLElement): void {
 	const phone = stage.querySelector<HTMLElement>('.phone')
 	const date = stage.querySelector('time')
 	if (!orbit || !dock || !paper || !paths || !phone || !date) return
-	date.textContent = new Intl.DateTimeFormat('en', {
+	date.textContent = new Intl.DateTimeFormat(locale, {
 		weekday: 'short',
 		month: 'short',
 		day: 'numeric',

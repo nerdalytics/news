@@ -28,14 +28,14 @@ export function readCookie(name: string): string | undefined {
 	}
 }
 
-export function replaceCookie(name: string, value: string | null): void {
+export function replaceCookie(name: string, value: string | null, path = cookiePath()): void {
 	if (value === null) {
-		deleteLegacy(name)
+		deleteLegacy(name, path)
 		return
 	}
 	const secure = location.protocol === 'https:' ? '; Secure' : ''
 	// biome-ignore lint/suspicious/noDocumentCookie: fallback for browsers without the Cookie Store API
-	document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${MAX_AGE_SECONDS}; Path=${cookiePath()}; SameSite=Lax${secure}`
+	document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${MAX_AGE_SECONDS}; Path=${path}; SameSite=Lax${secure}`
 }
 
 export function writeCookie(name: string, value: string): void {
@@ -54,9 +54,9 @@ export function writeCookie(name: string, value: string): void {
 		.catch(() => replaceCookie(name, value))
 }
 
-function deleteLegacy(name: string): void {
+function deleteLegacy(name: string, path = cookiePath()): void {
 	// biome-ignore lint/suspicious/noDocumentCookie: fallback for browsers without the Cookie Store API
-	document.cookie = `${name}=; Max-Age=0; Path=${cookiePath()}`
+	document.cookie = `${name}=; Max-Age=0; Path=${path}`
 }
 
 export async function deleteCookie(name: string): Promise<void> {

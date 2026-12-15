@@ -1,34 +1,48 @@
+import { locale, m, message, plural } from './i18n'
 import { DAY, HOUR, MINUTE } from './time'
+
+const WWW_PATTERN = /^www\./
 
 const WEEK = 7 * DAY
 const MONTH = 30 * DAY
 const YEAR = 365 * DAY
 
-const AGE_UNITS: ReadonlyArray<readonly [size: number, suffix: string]> = [
-	[YEAR, 'y'],
-	[MONTH, 'mo'],
-	[WEEK, 'w'],
-	[DAY, 'd'],
-	[HOUR, 'h'],
-	[MINUTE, 'm'],
+const AGE_UNITS: ReadonlyArray<
+	readonly [size: number, unit: 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute']
+> = [
+	[YEAR, 'year'],
+	[MONTH, 'month'],
+	[WEEK, 'week'],
+	[DAY, 'day'],
+	[HOUR, 'hour'],
+	[MINUTE, 'minute'],
 ]
 
 export function timeAgo(time: number, now = Date.now()): string {
 	const age = now - time
-	for (const [size, suffix] of AGE_UNITS) {
-		if (age >= size) return `${Math.floor(age / size)}${suffix}`
+	if (!Number.isFinite(age)) return m.feed.now
+	for (const [size, unit] of AGE_UNITS) {
+		if (age < size) continue
+		const n = Math.floor(age / size)
+		const key =
+			(unit === 'year' || unit === 'month') && plural.select(n) !== 'one'
+				? (`${unit}s` as const)
+				: unit
+		return message(m.feed[key], { n })
 	}
-	return 'now'
+	return m.feed.now
 }
 
-const COMPACT = new Intl.NumberFormat('en', { maximumFractionDigits: 1, notation: 'compact' })
+const COMPACT = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, notation: 'compact' })
 
 export function compact(value: number): string {
 	return COMPACT.format(value)
 }
 
 export function count(value: number, noun: string): string {
-	return `${compact(value)} ${noun}${value === 1 ? '' : 's'}`
+	if (!Object.hasOwn(m.counts, noun)) return `${compact(value)} ${noun}`
+	const forms = m.counts[noun as keyof typeof m.counts]
+	return `${compact(value)} ${plural.select(value) === 'one' ? forms.one : forms.other}`
 }
 
 export function safeUrl(value: unknown): string | undefined {
@@ -42,7 +56,7 @@ export function safeUrl(value: unknown): string | undefined {
 }
 
 export function hostOf(url: string): string {
-	return new URL(url).hostname.replace(/^www\./, '')
+	return new URL(url).hostname.replace(WWW_PATTERN, '')
 }
 
 const MAX_CODE_POINT = 0x10ffff

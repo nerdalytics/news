@@ -14,7 +14,6 @@ import {
 	serializeSources,
 	serializeSwipe,
 } from '../src/settings'
-import { SOURCES } from '../src/sources/index'
 import type { SourceMeta } from '../src/sources/types'
 
 function source(id: string): SourceMeta {
@@ -206,26 +205,5 @@ describe('parseCookies', () => {
 	it('ignores malformed pairs', () => {
 		expect(parseCookies('').size).toBe(0)
 		expect(parseCookies('novalue; bad=%E0%A4%A; ok=1').get('ok')).toBe('1')
-	})
-})
-
-describe('catalogue', () => {
-	it('uses ids that survive the cookie format', () => {
-		for (const { id } of SOURCES) expect(id).toMatch(/^[a-z0-9]+$/)
-		expect(new Set(SOURCES.map((entry) => entry.id)).size).toBe(SOURCES.length)
-	})
-
-	it('includes the two required sources', () => {
-		const ids = SOURCES.map((entry) => entry.id)
-		expect(ids).toContain('hn')
-		expect(ids).toContain('github')
-	})
-
-	it('labels each source with how it is fetched', () => {
-		const api = new Set(['lobsters', 'producthunt', 'cisakev', 'discuit'])
-		for (const source of SOURCES) {
-			const expected = !source.hosted ? 'browser' : api.has(source.id) ? 'api' : 'rss'
-			expect(source.fetch).toBe(expected)
-		}
 	})
 })

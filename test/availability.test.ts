@@ -5,7 +5,7 @@ const HOUR = 60 * 60 * 1000
 const lobsters = sourceById('lobsters')!
 const github = sourceById('github')!
 
-async function load(): Promise<typeof import('../src/availability')> {
+function load(): Promise<typeof import('../src/availability')> {
 	vi.resetModules()
 	return import('../src/availability')
 }

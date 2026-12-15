@@ -1,3 +1,4 @@
+import { languageNames, m } from '../i18n'
 export interface Count {
 	value: number
 	label: string
@@ -32,12 +33,12 @@ export interface SourceAdapter {
 export type FetchType = 'browser' | 'rss' | 'api'
 
 export const GROUPS = [
-	{ id: 'aggregators', label: 'Aggregators & community', color: '#4f7cff' },
-	{ id: 'news', label: 'Tech news', color: '#e2574c' },
-	{ id: 'design', label: 'Design & creative', color: '#c14dd6' },
-	{ id: 'security', label: 'Security', color: '#d9a520' },
-	{ id: 'science', label: 'Science & engineering', color: '#1f9d74' },
-	{ id: 'blogs', label: 'Blogs & people', color: '#8a6cf0' },
+	{ id: 'aggregators', label: m.groups.aggregators, color: '#4f7cff' },
+	{ id: 'news', label: m.groups.news, color: '#e2574c' },
+	{ id: 'design', label: m.groups.design, color: '#c14dd6' },
+	{ id: 'security', label: m.groups.security, color: '#d9a520' },
+	{ id: 'science', label: m.groups.science, color: '#1f9d74' },
+	{ id: 'blogs', label: m.groups.blogs, color: '#8a6cf0' },
 ] as const
 
 export type GroupId = (typeof GROUPS)[number]['id']
@@ -47,11 +48,8 @@ export function groupColor(id: GroupId): string {
 }
 
 export const LANGUAGES = {
-	en: 'English',
-	de: 'Deutsch',
-	fr: 'Français',
-	es: 'Español',
-	mul: 'Multilingual',
+	...languageNames,
+	mul: m.filters.multilingual,
 } as const
 
 export type Language = keyof typeof LANGUAGES

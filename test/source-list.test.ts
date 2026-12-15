@@ -304,7 +304,7 @@ describe('grouped and searchable list', () => {
 		expect(handle.disabled).toBe(true)
 		const explanation = source.searchWrap.querySelector<HTMLElement>('.src-search-note')!
 		expect(explanation.hidden).toBe(false)
-		expect(explanation.textContent).toContain('Clear search to reorder.')
+		expect(explanation.textContent).toContain('Clear search to reorder sources.')
 		handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
 		expect(source.read().map(({ id }) => id)).toEqual(['hn', 'github'])
 		expect(onChange).not.toHaveBeenCalled()
@@ -325,7 +325,7 @@ describe('grouped and searchable list', () => {
 
 it('combines multiple languages with name search, keeps filters across refresh and restores handles', () => {
 	const onChange = vi.fn()
-	const list = createSourceList({
+	const picker = createSourceList({
 		grouped: true,
 		scroller: document.createElement('div'),
 		onChange,
@@ -336,16 +336,16 @@ it('combines multiple languages with name search, keeps filters across refresh a
 		{ id: 'netzpolitik', enabled: true },
 		{ id: 'itconnect', enabled: false },
 	]
-	list.render(sources)
-	const [rows, empty] = list.nodes
-	const filter = list.searchWrap.querySelector<HTMLDetailsElement>('details.language-filter')!
+	picker.render(sources)
+	const [rows, empty] = picker.nodes
+	const filter = picker.searchWrap.querySelector<HTMLDetailsElement>('details.language-filter')!
 	const toggle = (code: string) =>
 		filter.querySelector<HTMLButtonElement>(`button[value="${code}"]`)!.click()
 	const search = (term: string) => {
-		list.search.value = term
-		list.search.dispatchEvent(new Event('input'))
+		picker.search.value = term
+		picker.search.dispatchEvent(new Event('input'))
 	}
-	const ids = () => list.visible().map((s) => s.id)
+	const ids = () => picker.visible().map((s) => s.id)
 	expect(filter.open).toBe(false)
 	toggle('fr')
 	toggle('es')
@@ -358,15 +358,15 @@ it('combines multiple languages with name search, keeps filters across refresh a
 	toggle('es')
 	expect(ids()).toEqual([])
 	expect(empty.hidden).toBe(false)
-	expect(list.bulk.disabled).toBe(true)
+	expect(picker.bulk.disabled).toBe(true)
 	search('')
-	list.render([...sources, { id: 'zataz', enabled: false }])
+	picker.render([...sources, { id: 'zataz', enabled: false }])
 	expect(ids()).toEqual(['itconnect', 'zataz'])
 	toggle('')
 	expect(ids()).toHaveLength(6)
 	expect(rows.querySelector('.handle:disabled')).toBeNull()
 	expect(
-		list
+		picker
 			.read()
 			.filter((s) => s.enabled)
 			.map((s) => s.id)

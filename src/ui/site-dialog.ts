@@ -1,3 +1,4 @@
+import { m, message } from '../i18n'
 import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../settings'
 import { HEAT, recordHeat } from '../temperature'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
@@ -14,18 +15,18 @@ function render(): void {
 	title.id = 'site-title'
 	const hides = getSettings().blockedMode === 'hide'
 	const text = favorite
-		? 'This site is a favorite. TheNews marks its entries with a star and a faint tint.'
+		? m.sites.favorite
 		: blocked
 			? hides
-				? 'You blocked this site. TheNews hides its entries.'
-				: 'You blocked this site. TheNews dims its entries and crosses out its name.'
+				? m.sites.hidden
+				: m.sites.dimmed
 			: hides
-				? 'Favorite this site to highlight its entries, or block it to hide them from the list.'
-				: 'Favorite this site to highlight its entries, or block it to dim them and cross out its name. Its entries stay in the list either way.'
+				? m.sites.hideHelp
+				: m.sites.dimHelp
 	const favToggle = el(
 		'button',
 		'primary-btn',
-		favorite ? `Unfavorite ${site}` : `Favorite ${site}`
+		message(favorite ? m.sites.remove : m.sites.add, { site })
 	)
 	favToggle.type = 'button'
 	favToggle.addEventListener('click', () => {
@@ -33,14 +34,18 @@ function render(): void {
 		if (sourceId) recordHeat(sourceId, isFavorite(site) ? HEAT.favorite : -HEAT.favorite)
 		dialog?.close()
 	})
-	const blockToggle = el('button', 'secondary-btn', blocked ? `Unblock ${site}` : `Block ${site}`)
+	const blockToggle = el(
+		'button',
+		'secondary-btn',
+		message(blocked ? m.sites.unblock : m.sites.block, { site })
+	)
 	blockToggle.type = 'button'
 	blockToggle.addEventListener('click', () => {
 		setBlocked(site, !blocked)
 		if (sourceId) recordHeat(sourceId, isBlocked(site) ? HEAT.block : -HEAT.block)
 		dialog?.close()
 	})
-	const cancel = dialogCloseButton(dialog, 'link-btn', 'Cancel')
+	const cancel = dialogCloseButton(dialog, 'link-btn', m.common.cancel)
 	const body = el('div', 'action-body')
 	body.append(title, el('p', undefined, text), favToggle, blockToggle, cancel)
 	dialog.replaceChildren(body)

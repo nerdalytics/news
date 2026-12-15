@@ -1,5 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { extract, files, commentLines } from './comments.mjs'
+import { commentLines, extract, files } from './comments.mjs'
+
+const TRAILING_SPACE_PATTERN = /[ \t]+$/
 
 const EXEMPT = /biome-ignore|^# v\d+\.\d+\.\d+$/
 
@@ -15,7 +17,7 @@ function strip(src, comments) {
 		if (before.trim() === '' && after.trim() === '') {
 			out = out.slice(0, lineStart) + out.slice(lineEnd + 1)
 		} else if (after.trim() === '') {
-			out = out.slice(0, c.startOffset).replace(/[ \t]+$/, '') + out.slice(c.endOffset)
+			out = out.slice(0, c.startOffset).replace(TRAILING_SPACE_PATTERN, '') + out.slice(c.endOffset)
 		} else {
 			out = out.slice(0, c.startOffset) + out.slice(c.endOffset)
 		}

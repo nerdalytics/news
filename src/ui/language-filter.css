@@ -67,3 +67,17 @@
 .language-options [aria-pressed="true"]::before {
 	content: "✓ " / "";
 }
+
+.interface-language {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	font-size: 0.875rem;
+	min-width: 0;
+}
+.interface-language select {
+	max-width: 100%;
+	min-height: var(--tap);
+}

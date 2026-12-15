@@ -1,3 +1,4 @@
+import { m, message } from '../i18n'
 import { LANGUAGES, type Language } from '../sources/types'
 import { el } from './dom'
 
@@ -7,12 +8,12 @@ export function searchText(text: string): string {
 
 export function createLanguageFilter(onChange: () => void) {
 	const element = el('details', 'language-filter')
-	const summary = el('summary', undefined, 'Languages')
-	const value = el('span', 'language-value', 'All')
+	const summary = el('summary', undefined, m.filters.languages)
+	const value = el('span', 'language-value', m.filters.all)
 	summary.append(value)
 	const options = el('div', 'language-options')
 	options.setAttribute('role', 'group')
-	options.setAttribute('aria-label', 'Filter sources by language')
+	options.setAttribute('aria-label', m.filters.filter)
 	element.append(summary, options)
 
 	const selected = new Set<Language>()
@@ -27,13 +28,13 @@ export function createLanguageFilter(onChange: () => void) {
 			button.setAttribute('aria-pressed', String(code ? selected.has(code) : !selected.size))
 		value.textContent =
 			selected.size > 2
-				? `${selected.size} selected`
-				: [...selected].map((code) => LANGUAGES[code]).join(', ') || 'All'
+				? message(m.filters.selected, { n: selected.size })
+				: [...selected].map((code) => LANGUAGES[code]).join(', ') || m.filters.all
 		onChange()
 	}
 
 	for (const code of ['', ...languages] as const) {
-		const button = el('button', undefined, code ? LANGUAGES[code] : 'All languages')
+		const button = el('button', undefined, code ? LANGUAGES[code] : m.filters.allLanguages)
 		button.type = 'button'
 		button.value = code
 		if (code && code !== 'mul') button.lang = code

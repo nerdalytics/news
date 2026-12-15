@@ -6,7 +6,7 @@
 		<title>TheNews</title>
 		<meta
 			name="description"
-			content="TheNews shows the top 20 entries of Hacker News, GitHub and other developer sources on one page."
+			content="{{description}}"
 		/>
 		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ee" />
 		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171917" />
@@ -15,10 +15,12 @@
 		<meta name="apple-mobile-web-app-title" content="TheNews" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<script>
+			'use strict'
+			const themeCookie = /(?:^|; )thenews_theme=(light|dark)/
 			;(() => {
 				window.__splashT0 = performance.now()
 				try {
-					const stored = /(?:^|; )thenews_theme=(light|dark)/.exec(document.cookie)
+					const stored = themeCookie.exec(document.cookie)
 					if (stored) document.documentElement.dataset.theme = stored[1]
 				} catch {}
 			})()
@@ -40,7 +42,6 @@
 			#splash {
 				position: fixed;
 				inset: 0;
-				height: 100vh;
 				height: 100svh;
 				z-index: 100;
 				display: grid;
@@ -114,11 +115,11 @@
 		</header>
 		<main id="deck" class="deck"></main>
 		<footer class="bar">
-			<nav id="tabs" class="tabs" aria-label="Sources"></nav>
+			<nav id="tabs" class="tabs"></nav>
 		</footer>
 		<noscript>
 			<p style="padding: 24px; font-family: system-ui, sans-serif">
-				TheNews fetches its feeds in your browser, so it needs JavaScript.
+				{{requiresJS}}
 			</p>
 		</noscript>
 		<script type="module" src="/src/main.ts"></script>

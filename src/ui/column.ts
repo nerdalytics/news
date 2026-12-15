@@ -3,6 +3,7 @@ import { isKeywordBlocked } from '../blocklist'
 import { type Feed, isFresh, peek, refresh } from '../cache'
 import { count, hostOf, timeAgo } from '../format'
 import { isHidden } from '../hidden'
+import { m, message } from '../i18n'
 import { describeError } from '../net'
 import { isRead } from '../read'
 import { isSeen, markSeen } from '../seen'
@@ -11,6 +12,7 @@ import type { FeedItem, SourceMeta } from '../sources/types'
 import { el, icon, mountBadgeIcon } from './dom'
 
 const SKELETON_ROWS = 8
+const LEGACY_BREACH_SUFFIX = / breach$/
 
 function externalLink(className: string, href: string, text: string): HTMLAnchorElement {
 	const link = el('a', className, text)
@@ -36,7 +38,7 @@ function siteButton(site: string, label: string): HTMLButtonElement {
 	button.type = 'button'
 	button.dataset.site = site
 	button.setAttribute('aria-haspopup', 'dialog')
-	button.setAttribute('aria-label', `${label}, options for ${site}`)
+	button.setAttribute('aria-label', message(m.feed.options, { label, site }))
 	return button
 }
 
@@ -111,8 +113,12 @@ function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIEl
 	if (site) row.dataset.site = site
 	applyState(row)
 	const content = el('div', 'item-body')
-	const title = externalLink('title', item.url, item.title)
-	if (source.language !== 'mul') title.lang = source.language
+	const breach = source.id === 'hibp'
+	const headline = breach
+		? message(m.feed.breach, { name: item.title.replace(LEGACY_BREACH_SUFFIX, '') })
+		: item.title
+	const title = externalLink('title', item.url, headline)
+	if (!breach && source.language !== 'mul') title.lang = source.language
 	content.append(title)
 	if (item.description) {
 		const description = el('p', 'desc', item.description)
@@ -139,7 +145,7 @@ function renderSkeleton(): HTMLOListElement {
 
 function updatedLabel(fetchedAt: number): string {
 	const age = timeAgo(fetchedAt)
-	return age === 'now' ? 'Updated just now' : `Updated ${age} ago`
+	return age === m.feed.now ? m.feed.justNow : message(m.feed.updated, { age })
 }
 
 export class Column {
@@ -253,7 +259,7 @@ export class Column {
 		const actions = el('div', 'col-actions')
 		const settings = el('button', 'icon-btn col-settings')
 		settings.type = 'button'
-		settings.setAttribute('aria-label', `Settings for ${this.source.name}`)
+		settings.setAttribute('aria-label', message(m.feed.settings, { name: this.source.name }))
 		settings.append(icon('sliders'))
 		settings.addEventListener('click', () => this.onSettings(this.source.id))
 		actions.append(settings)
@@ -347,7 +353,7 @@ export class Column {
 	private render(feed: Feed): void {
 		this.shown = feed
 		if (feed.items.length === 0) {
-			this.body.replaceChildren(el('p', 'notice', 'This source returned no entries.'))
+			this.body.replaceChildren(el('p', 'notice', m.feed.empty))
 		} else {
 			const list = el('ol', 'list')
 			list.append(...feed.items.map((item, index) => renderItem(item, index, this.source)))
@@ -361,7 +367,7 @@ export class Column {
 	}
 
 	private retryButton(): HTMLButtonElement {
-		const retry = el('button', 'link-btn', 'Try again')
+		const retry = el('button', 'link-btn', m.feed.retry)
 		retry.type = 'button'
 		retry.addEventListener('click', () => void this.load('high'))
 		return retry
@@ -379,20 +385,20 @@ export class Column {
 		)
 		this.foot.replaceChildren(el('span', undefined, updated))
 		if (!problem) return
-		const warning = el('p', 'foot-problem', `Could not refresh. ${problem} `)
+		const warning = el('p', 'foot-problem', `${message(m.feed.refreshFailed, { problem })} `)
 		warning.setAttribute('role', 'status')
 		warning.append(this.retryButton())
 		this.foot.prepend(warning)
 	}
 
-	private renderError(message: string): void {
+	private renderError(problem: string): void {
 		if (this.shown) {
-			this.renderFoot(message)
+			this.renderFoot(problem)
 			return
 		}
 		const notice = el('div', 'notice')
 		notice.setAttribute('role', 'status')
-		notice.append(el('p', undefined, message), this.retryButton())
+		notice.append(el('p', undefined, problem), this.retryButton())
 		this.body.replaceChildren(notice)
 	}
 }

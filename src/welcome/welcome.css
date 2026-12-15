@@ -17,12 +17,22 @@
 * {
 	box-sizing: border-box;
 }
+h1,
+h2,
+h3,
+.primary,
+.secondary,
+.pill {
+	overflow-wrap: anywhere;
+	hyphens: auto;
+}
 body,
 h1,
 h2,
 h3,
 p,
 ol,
+fieldset,
 figure {
 	margin: 0;
 	padding: 0;
@@ -35,6 +45,7 @@ select {
 	color: inherit;
 	touch-action: manipulation;
 }
+fieldset,
 button,
 input,
 select {
@@ -557,5 +568,33 @@ footer.mast {
 	from {
 		opacity: 0;
 		translate: 0 0.7rem;
+	}
+}
+
+header .interface-language span {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+header .interface-language select {
+	border: 1px solid var(--line);
+	border-radius: 0.85rem;
+	background: var(--surface);
+	padding-inline: 0.5rem;
+	font-size: 1rem;
+}
+@media (max-width: 36rem) {
+	header nav {
+		flex: 1 1 100%;
+		justify-content: space-between;
+	}
+	header .interface-language {
+		flex: 1 1 7rem;
+		max-width: 11rem;
+	}
+	header .interface-language select {
+		width: 100%;
 	}
 }

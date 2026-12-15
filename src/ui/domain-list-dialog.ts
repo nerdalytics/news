@@ -1,3 +1,4 @@
+import { m, message } from '../i18n'
 import { getSettings, setBlocked, setFavorite } from '../settings'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
 
@@ -15,18 +16,12 @@ export function openDomainListDialog(kind: DomainListKind): HTMLDialogElement {
 	dialog.setAttribute('aria-labelledby', 'domain-list-title')
 	dialog.setAttribute('closedby', 'any')
 	const head = el('header', 'sheet-head')
-	const title = el('h2', undefined, blocked ? 'Blocked domains' : 'Favorite domains')
+	const title = el('h2', undefined, blocked ? m.common.blocked : m.common.favorites)
 	title.id = 'domain-list-title'
-	const done = dialogCloseButton(dialog, 'link-btn done', 'Done')
+	const done = dialogCloseButton(dialog, 'link-btn done', m.common.done)
 	head.append(title, done)
 	const body = el('div', 'sheet-body domain-list-body')
-	const hint = el(
-		'p',
-		'domain-list-hint',
-		blocked
-			? 'Manage the domains you blocked. Changes apply immediately.'
-			: 'Remove a favorite to stop highlighting its entries. Changes apply immediately.'
-	)
+	const hint = el('p', 'domain-list-hint', blocked ? m.sites.blockedIntro : m.sites.favoriteIntro)
 	const list = el('ul', 'domain-list')
 	const empty = el('p', 'domain-list-empty')
 	const status = el('p', 'domain-list-status')
@@ -40,16 +35,19 @@ export function openDomainListDialog(kind: DomainListKind): HTMLDialogElement {
 				const action = el(
 					'button',
 					'link-btn domain-list-remove',
-					blocked ? 'Unblock' : 'Unfavorite'
+					blocked ? m.actions.unblock : m.actions.unfavorite
 				)
 				action.type = 'button'
-				action.setAttribute('aria-label', `${blocked ? 'Unblock' : 'Unfavorite'} ${domain}`)
+				action.setAttribute(
+					'aria-label',
+					message(blocked ? m.sites.unblock : m.sites.remove, { site: domain })
+				)
 				action.addEventListener('click', () => {
 					if (blocked) setBlocked(domain, false)
 					else setFavorite(domain, false)
 					status.textContent = blocked
-						? `${domain} unblocked.`
-						: `${domain} removed from favorites.`
+						? message(m.sites.unblocked, { site: domain })
+						: message(m.sites.removed, { site: domain })
 					render(index)
 				})
 				buttons.push(action)
@@ -59,7 +57,7 @@ export function openDomainListDialog(kind: DomainListKind): HTMLDialogElement {
 		)
 		list.hidden = domains.length === 0
 		empty.hidden = domains.length > 0
-		empty.textContent = blocked ? 'No blocked domains.' : 'No favorite domains.'
+		empty.textContent = blocked ? m.sites.noBlocked : m.sites.noFavorites
 		if (removedIndex !== undefined)
 			(buttons[Math.min(removedIndex, buttons.length - 1)] ?? done).focus()
 	}

@@ -1,3 +1,4 @@
+import { m, message } from './i18n'
 import { SECOND } from './time'
 import { SLOP_PX } from './ui/gestures'
 
@@ -18,7 +19,7 @@ function log(line: string): void {
 }
 
 function copied(): void {
-	panel.textContent = `copied ${lines.length} lines`
+	panel.textContent = message(m.common.copied, { n: lines.length })
 	setTimeout(render, SECOND)
 }
 

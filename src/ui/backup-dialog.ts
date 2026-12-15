@@ -1,4 +1,5 @@
 import { describeBackup, exportBackup, parseBackup, restoreBackup } from '../backup'
+import { m, message } from '../i18n'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
 
 function downloadBackup(): void {
@@ -18,30 +19,25 @@ export function openBackupDialog(): HTMLDialogElement {
 	sheet.setAttribute('closedby', 'any')
 	enableOutsideDismiss(sheet)
 	const body = el('div', 'action-body')
-	const title = el('h2', undefined, 'Back up & restore')
+	const title = el('h2', undefined, m.backup.title)
 	title.id = 'backup-title'
-	const explanation = el(
-		'p',
-		undefined,
-		'Save your sources, settings, filters, reading history and statistics in a private file. It includes article URLs. Keep it somewhere safe.'
-	)
-	const save = el('button', 'primary-btn', 'Export your data')
-	const choose = el('button', 'secondary-btn', 'Import a backup')
+	const explanation = el('p', undefined, m.backup.description)
+	const save = el('button', 'primary-btn', m.backup.exportData)
+	const choose = el('button', 'secondary-btn', m.backup.importData)
 	const file = el('input')
 	file.type = 'file'
 	file.accept = '.json,application/json'
 	file.hidden = true
 	const status = el('p')
 	status.setAttribute('role', 'status')
-	const restore = el('button', 'warning-btn', 'Replace my data')
+	const restore = el('button', 'warning-btn', m.backup.replace)
 	restore.hidden = true
 	let pending = ''
 	save.onclick = () => {
 		try {
 			downloadBackup()
 		} catch {
-			status.textContent =
-				'Could not export a complete backup. Check that this browser allows storage and that you have saved data.'
+			status.textContent = m.backup.exportError
 			restore.hidden = true
 		}
 	}
@@ -57,10 +53,10 @@ export function openBackupDialog(): HTMLDialogElement {
 		try {
 			pending = await selected.text()
 			const summary = describeBackup(parseBackup(pending))
-			status.textContent = `${summary}. Restoring this file replaces your current settings and reading history. Export a copy first to keep them.`
+			status.textContent = message(m.backup.warning, { summary })
 			restore.hidden = false
 		} catch {
-			status.textContent = 'Choose a valid TheNews backup. Nothing has changed.'
+			status.textContent = m.backup.invalid
 		} finally {
 			choose.disabled = false
 		}
@@ -70,7 +66,10 @@ export function openBackupDialog(): HTMLDialogElement {
 			restoreBackup(pending)
 			location.replace(location.pathname)
 		} catch (error) {
-			status.textContent = error instanceof Error ? error.message : 'Could not restore this file.'
+			status.textContent =
+				error instanceof Error && [m.backup.failed, m.backup.interrupted].includes(error.message)
+					? error.message
+					: m.backup.restoreError
 			restore.hidden = true
 		}
 	}
@@ -82,7 +81,7 @@ export function openBackupDialog(): HTMLDialogElement {
 		file,
 		status,
 		restore,
-		dialogCloseButton(sheet, 'link-btn', 'Close')
+		dialogCloseButton(sheet, 'link-btn', m.common.close)
 	)
 	sheet.append(body)
 	sheet.onclose = () => sheet.remove()

@@ -9,9 +9,7 @@
 	},
 	"files": {
 		"includes": [
-			"**/*.ts",
-			"**/*.json",
-			"**/*.css",
+			"**/*.{ts,tsx,js,mjs,jsx,json,css,html}",
 			"!dist",
 			"!node_modules",
 			"!.agents",
@@ -29,7 +27,8 @@
 			"quoteStyle": "single",
 			"semicolons": "asNeeded",
 			"trailingCommas": "es5"
-		}
+		},
+		"globals": ["__BUILD_ID__", "__REPOSITORY__"]
 	},
 	"json": {
 		"formatter": {
@@ -40,16 +39,117 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"a11y": "error",
+			"correctness": {
+				"preset": "all",
+				"useQwikValidLexicalScope": "off",
+				"useImportExtensions": "off"
+			},
+			"performance": "error",
+			"security": {
+				"preset": "all",
+				"noSecrets": {
+					"level": "error",
+					"options": {
+						"entropyThreshold": 45
+					}
+				}
+			},
+			"suspicious": {
+				"preset": "all",
+				"useBaseline": "off",
+				"noEmptyBlockStatements": "off",
+				"noUnnecessaryConditions": "off"
+			},
+			"nursery": {
+				"noAccidentalBitwiseOperators": "error",
+				"noAsyncPromiseFinally": "error",
+				"noAwaitInPromiseMethods": "error",
+				"noBooleanSortComparator": "error",
+				"noChainedComparison": "error",
+				"noCollectionBracketAccess": "error",
+				"noConstantComparisons": "error",
+				"noDuplicateExports": "error",
+				"noDuplicateMapKeys": "error",
+				"noEagerArrayMethodsInLoops": "error",
+				"noExtendNative": "error",
+				"noFloatingPromises": "error",
+				"noImpliedEval": "error",
+				"noInvalidFetchOptions": "error",
+				"noInvalidFileInputAccept": "error",
+				"noInvalidRemoveEventListener": "error",
+				"noLateCurrentTargetAccess": "error",
+				"noLateEventControl": "error",
+				"noMisusedPromises": "error",
+				"noNonScalableViewport": "error",
+				"noPromiseExecutorReturn": "error",
+				"noReturnInFinally": "error",
+				"noSelfImport": "error",
+				"noUninvokedArrayCallback": "error",
+				"noUnmodifiedLoopCondition": "error",
+				"noUnsafeIframeSandbox": "error",
+				"noUnsafeSqliteInterpolation": "error",
+				"noUselessAssignment": "error",
+				"noUselessRecursion": "error",
+				"useAwaitThenable": "error",
+				"useGlobalRegexInMatchAll": "error",
+				"useGlobalRegexInReplaceAll": "error",
+				"useValidCharacterComparison": "error",
+				"useControlLabel": "error"
+			}
 		}
 	},
 	"overrides": [
+		{
+			"includes": ["scripts/**", "test/**", "vite.config.ts"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noNodejsModules": "off",
+						"noProcessGlobal": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["scripts/*.mjs", "scripts/hosted/**/*.mjs"],
+			"formatter": {
+				"enabled": false
+			},
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noConsole": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["scripts/biome/*.js"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noUndeclaredDependencies": "off",
+						"noUnresolvedImports": "off"
+					}
+				}
+			}
+		},
 		{
 			"includes": ["**/test/**", "**/*.test.ts"],
 			"linter": {
 				"rules": {
 					"style": {
 						"noNonNullAssertion": "off"
+					},
+					"performance": {
+						"noAwaitInLoops": "off",
+						"noNamespaceImport": "off",
+						"useTopLevelRegex": "off"
+					},
+					"suspicious": {
+						"noMisplacedAssertion": "off"
 					}
 				}
 			}
@@ -63,11 +163,81 @@
 					}
 				}
 			}
+		},
+		{
+			"includes": ["scripts/biome/verify.mjs"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noMisplacedAssertion": "off"
+					}
+				}
+			}
+		},
+		{
+			"includes": ["test/**", "scripts/biome/verify.mjs"],
+			"linter": {
+				"rules": {
+					"security": {
+						"preset": "all",
+						"noSecrets": {
+							"level": "error",
+							"options": {
+								"entropyThreshold": 50
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/sources/index.ts"],
+			"linter": {
+				"rules": {
+					"security": {
+						"preset": "all",
+						"noSecrets": {
+							"level": "error",
+							"options": {
+								"entropyThreshold": 56
+							}
+						}
+					}
+				}
+			}
 		}
 	],
 	"vcs": {
 		"clientKind": "git",
 		"enabled": true,
 		"useIgnoreFile": true
+	},
+	"plugins": [
+		{
+			"path": "./scripts/biome/no-inline-copy.js",
+			"includes": ["src/**/*.{ts,tsx,js,jsx}"]
+		},
+		{
+			"path": "./scripts/biome/reader.js",
+			"includes": [
+				"src/ui/thermo.ts",
+				"src/ui/gestures.ts",
+				"src/temperature.ts",
+				"src/sources/index.ts",
+				"src/sources/publications.ts"
+			]
+		},
+		{
+			"path": "./scripts/biome/project.js",
+			"includes": ["scripts/biome-data-*/project.js"]
+		}
+	],
+	"html": {
+		"formatter": {
+			"enabled": false
+		},
+		"linter": {
+			"enabled": true
+		}
 	}
 }

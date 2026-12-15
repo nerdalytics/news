@@ -1,5 +1,6 @@
 import { isAvailable, onAvailabilityChange } from './availability'
 import { checkHosted } from './hosted-check'
+import { locale, m } from './i18n'
 import { launchIntent } from './launch'
 import {
 	DESC_MAX,
@@ -72,10 +73,11 @@ const deck = new Deck({
 	tabs: required<HTMLElement>('#tabs'),
 })
 
+required('#tabs').setAttribute('aria-label', m.common.sources)
 const editionDate = required<HTMLTimeElement>('#edition-date')
 const today = new Date()
 editionDate.dateTime = today.toISOString()
-editionDate.textContent = new Intl.DateTimeFormat(undefined, {
+editionDate.textContent = new Intl.DateTimeFormat(locale, {
 	weekday: 'short',
 	month: 'short',
 	day: 'numeric',

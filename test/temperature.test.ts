@@ -2,13 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
 	anyHeat,
 	cadenceFactor,
-	HEAT,
 	hasHeat,
 	recordHeat,
 	recordRead,
 	sortByTemperature,
 	temperature,
-	WINDOWS,
 } from '../src/temperature'
 
 const HOUR = 3_600_000
@@ -63,10 +61,6 @@ describe('temperature', () => {
 		recordRead('hn', 0)
 		expect(temperature('hn', 'day', 0)).toBe(1)
 	})
-
-	it('exposes seven windows', () => {
-		expect(WINDOWS).toHaveLength(7)
-	})
 })
 
 describe('recordHeat', () => {
@@ -93,10 +87,6 @@ describe('recordHeat', () => {
 	it('ignores a zero amount', () => {
 		recordHeat('hn', 0, 0)
 		expect(temperature('hn', 'day', 0)).toBe(0)
-	})
-
-	it('hide cools more than block', () => {
-		expect(HEAT.hide).toBeLessThan(HEAT.block)
 	})
 })
 

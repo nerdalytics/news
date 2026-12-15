@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const KEY = 'thenews:read:v1'
 
-async function load(): Promise<typeof import('../src/read')> {
+function load(): Promise<typeof import('../src/read')> {
 	vi.resetModules()
 	return import('../src/read')
 }
