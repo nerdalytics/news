@@ -3,6 +3,7 @@ import devto from './devto'
 import ghadvisories from './ghadvisories'
 import github from './github'
 import hackernews from './hackernews'
+import heiseonline from './heiseonline'
 import hibp from './hibp'
 import { hostedAdapter } from './hosted'
 import huggingface from './huggingface'
@@ -1256,19 +1257,33 @@ export const SOURCES: readonly SourceMeta[] = [
 	},
 	{
 		id: 'heise',
-		group: 'news',
+		group: 'security',
 		language: 'de',
 		name: 'heise Security',
 		tagline: m.taglines.heise,
 		mark: 'HE',
 		badge: ['#cc0000', '#ffffff'],
-		icon: 'https://www.heise.de/icons/ho/favicon/favicon.svg',
 		accent: ['#cc0000', '#f87171'],
 		home: 'https://www.heise.de/security/',
 		comments: false,
 		fetch: 'rss',
 		hosted: true,
 		ttl: 30,
+	},
+	{
+		id: 'heiseonline',
+		group: 'news',
+		language: 'de',
+		name: 'heise online',
+		tagline: m.taglines.heiseonline,
+		mark: 'HO',
+		badge: ['#14315b', '#ffffff'],
+		icon: 'https://www.heise.de/icons/ho/favicon/favicon.svg',
+		accent: ['#14315b', '#93c5fd'],
+		home: 'https://www.heise.de/',
+		comments: false,
+		fetch: 'browser',
+		ttl: 15,
 	},
 	{
 		id: 'golem',
@@ -1278,6 +1293,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		tagline: m.taglines.golem,
 		mark: 'GO',
 		badge: ['#1e3a8a', '#ffffff'],
+		icon: 'https://www.golem.de/assets/icons/icon.svg',
 		accent: ['#1e3a8a', '#93c5fd'],
 		home: 'https://www.golem.de/',
 		comments: false,
@@ -1533,6 +1549,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		tagline: m.taglines.fedditdach,
 		mark: 'DA',
 		badge: ['#934725', '#ffffff'],
+		icon: 'https://feddit.org/pictrs/image/35bd74af-73bc-4c70-85b3-4826dfe880f4.webp',
 		accent: ['#934725', '#f2ac88'],
 		home: 'https://feddit.org/c/dach',
 		comments: true,
@@ -1547,6 +1564,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		tagline: m.taglines.jlaifrance,
 		mark: 'FR',
 		badge: ['#3853a3', '#ffffff'],
+		icon: 'https://jlai.lu/pictrs/image/bf05fc72-518c-436c-870f-e2cf0465014e.png',
 		accent: ['#3853a3', '#9ab3ff'],
 		home: 'https://jlai.lu/c/france',
 		comments: true,
@@ -1573,6 +1591,7 @@ const ADAPTERS: Record<string, SourceAdapter> = {
 	devto,
 	ghadvisories,
 	github,
+	heiseonline,
 	hibp,
 	hn: hackernews,
 	huggingface,

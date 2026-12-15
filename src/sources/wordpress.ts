@@ -1,4 +1,4 @@
-import { decodeEntities, safeUrl } from '../format'
+import { htmlToText, safeUrl } from '../format'
 import { getJson } from '../net'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
@@ -10,9 +10,7 @@ function plainText(field: unknown): string {
 		typeof field.rendered !== 'string'
 	)
 		return ''
-	return decodeEntities(field.rendered.replace(/<[^>]*>/g, ' '))
-		.replace(/\s+/g, ' ')
-		.trim()
+	return htmlToText(field.rendered)
 }
 
 export function parse(posts: unknown): FeedItem[] {

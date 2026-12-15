@@ -67,6 +67,27 @@ it('keeps picks across searches and passes only source IDs to the reader', () =>
 	expect(document.querySelector('#results')?.textContent).toContain('No matches')
 })
 
+it('lets readers choose heise online and heise Security independently', () => {
+	const search = document.querySelector<HTMLInputElement>('.tools input')!
+	const category = document.querySelector<HTMLSelectElement>('.tools select')!
+	search.value = 'heise'
+	search.dispatchEvent(new Event('input'))
+	tap('.language-options [value=de]')
+	for (const [group, name] of [
+		['news', 'heise online'],
+		['security', 'heise Security'],
+	] as const) {
+		category.value = group
+		category.dispatchEvent(new Event('change'))
+		expect(document.querySelectorAll('.catalogue button')).toHaveLength(1)
+		expect(document.querySelector('.catalogue')?.textContent).toContain(name)
+		tap('.catalogue button')
+	}
+	expect(document.querySelector<HTMLAnchorElement>('#continue')?.hash).toBe(
+		'#pick=heiseonline,heise'
+	)
+})
+
 it('narrows a category by language and preserves picks across filters', () => {
 	const category = document.querySelector<HTMLSelectElement>('.tools select')!
 	category.value = 'design'

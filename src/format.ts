@@ -93,6 +93,12 @@ export function decodeEntities(text: string): string {
 	return text.replace(/&(#\d+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);/g, decodeEntity)
 }
 
+export function htmlToText(html: string): string {
+	return decodeEntities(html.replace(/<[^>]*>/g, ' '))
+		.replace(/\s+/g, ' ')
+		.trim()
+}
+
 export function utcDatePath(date: Date): string {
 	return utcDate(date).replaceAll('-', '/')
 }
