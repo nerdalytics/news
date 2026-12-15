@@ -326,7 +326,7 @@ function createOrderFeedback(): { element: HTMLElement; save: SaveSources } {
 		status.textContent = 'Previous reading order restored.'
 		sources?.render(listedSources(), activeWindow)
 		renderPreview()
-		updateBulkToggle()
+		updateSourceCount()
 		status.focus({ preventScroll: true })
 	})
 	element.append(status, undo)
@@ -386,7 +386,7 @@ function renderTemperatureBar(save: SaveSources): HTMLElement {
 	const sort = el('button', 'link-btn temp-sort', 'Sort by temperature')
 	sort.type = 'button'
 	sort.addEventListener('click', () => {
-		const sorted = [...listedSources()].sort(
+		const sorted = (sources?.visible() ?? []).sort(
 			(a, b) => temperature(b.id, activeWindow) - temperature(a.id, activeWindow)
 		)
 		save(sorted, 'Sorted by temperature.', 'Already sorted by temperature.')
@@ -397,14 +397,7 @@ function renderTemperatureBar(save: SaveSources): HTMLElement {
 	return bar
 }
 
-function allEnabled(): boolean {
-	const listed = listedSources()
-	return listed.length > 0 && listed.every((setting) => setting.enabled)
-}
-
-function updateBulkToggle(): void {
-	const button = dialog?.querySelector<HTMLButtonElement>('.bulk-toggle')
-	if (button) button.textContent = allEnabled() ? 'Disable all' : 'Enable all'
+function updateSourceCount(): void {
 	const count = dialog?.querySelector<HTMLElement>('.source-count')
 	const listed = listedSources()
 	if (count)
@@ -425,18 +418,12 @@ function renderGroupLegend(): HTMLElement {
 	return legend
 }
 
-function renderBulkBar(save: SaveSources): HTMLElement {
+function renderBulkBar(save: SaveSources, toggle: HTMLButtonElement): HTMLElement {
 	const bar = el('div', 'bulk-bar')
-	const toggle = el('button', 'link-btn bulk-toggle', allEnabled() ? 'Disable all' : 'Enable all')
-	toggle.type = 'button'
-	toggle.addEventListener('click', () => {
-		sources?.setAll(!allEnabled())
-		updateBulkToggle()
-	})
 	const shuffle = el('button', 'link-btn bulk-shuffle', 'Shuffle enabled')
 	shuffle.type = 'button'
 	shuffle.addEventListener('click', () => {
-		const listed = listedSources()
+		const listed = sources?.visible() ?? []
 		const enabled = listed.filter((setting) => setting.enabled)
 		const disabled = listed.filter((setting) => !setting.enabled)
 		for (let i = enabled.length - 1; i > 0; i--) {
@@ -484,6 +471,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	previewWrap.append(preview, order.element)
 
 	const body = el('div', 'sheet-body')
+	const toolsBody = el('div', 'source-tools-body')
 	const sourcesSection = el('details', 'sheet-section')
 	sourcesSection.open = true
 	sources = createSourceList({
@@ -491,7 +479,19 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		onChange: (next) => {
 			order.save(next)
 			renderPreview()
-			updateBulkToggle()
+			updateSourceCount()
+		},
+		onFilter: (filtered, count) => {
+			const sort = toolsBody.querySelector<HTMLButtonElement>('.temp-sort')
+			const shuffle = toolsBody.querySelector<HTMLButtonElement>('.bulk-shuffle')
+			if (sort) {
+				sort.disabled = count < 2
+				sort.textContent = filtered ? 'Sort shown by temperature' : 'Sort by temperature'
+			}
+			if (shuffle) {
+				shuffle.disabled = count < 2
+				shuffle.textContent = filtered ? 'Shuffle enabled matches' : 'Shuffle enabled'
+			}
 		},
 		onEnable: (id) => onEnable?.(id),
 		scroller: body,
@@ -516,8 +516,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		el('p', 'source-hint', 'Drag a handle to move a source.')
 	)
 	const tools = el('details', 'source-tools')
-	const toolsBody = el('div', 'source-tools-body')
-	toolsBody.append(renderTemperatureBar(order.save), renderBulkBar(order.save))
+	toolsBody.append(renderTemperatureBar(order.save), renderBulkBar(order.save, sources.bulk))
 	tools.append(el('summary', 'source-tools-head', 'Sort & select'), toolsBody)
 	const settingsSection = el('details', 'sheet-section')
 	const sourcesHead = el('summary', 'section-head', 'Sources')
@@ -555,7 +554,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		const top = readingSettings ? Math.floor(prefs.getBoundingClientRect().top) : undefined
 		sources?.render(listedSources(), activeWindow)
 		renderPreview()
-		updateBulkToggle()
+		updateSourceCount()
 		if (top !== undefined) body.scrollTop += Math.floor(prefs.getBoundingClientRect().top) - top
 	}
 	settingsSection.append(settingsHead, prefs)
@@ -583,7 +582,7 @@ export function openManageDialog(focusSource?: string, onEnable?: (id: string) =
 	sources?.render(listedSources(), activeWindow)
 	dialog.showModal()
 	renderPreview()
-	updateBulkToggle()
+	updateSourceCount()
 	if (focusSource) {
 		const row = dialog.querySelector<HTMLElement>(`.src[data-id="${focusSource}"]`)
 		row?.scrollIntoView({ block: 'center' })

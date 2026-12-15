@@ -1,5 +1,6 @@
 @import "../palette.css";
 @import "./preview.css";
+@import "../ui/language-filter.css";
 
 :root {
 	color-scheme: light dark;

@@ -1,6 +1,7 @@
 import { SOURCES } from '../sources/index'
-import { GROUPS } from '../sources/types'
+import { GROUPS, LANGUAGES } from '../sources/types'
 import { el, icon, prefersReducedMotion } from '../ui/dom'
+import { createLanguageFilter, searchText } from '../ui/language-filter'
 import { enableReorder } from '../ui/reorder'
 import { badge, preview } from './preview'
 
@@ -113,6 +114,8 @@ function activity(): void {
 function catalogue(): void {
 	const search = node<HTMLInputElement>('.tools input')
 	const category = node<HTMLSelectElement>('.tools select')
+	const languages = createLanguageFilter(() => resetPage())
+	node('.tools').after(languages.element)
 	const grid = node('.catalogue')
 	const more = node<HTMLButtonElement>('#more')
 	const link = node<HTMLAnchorElement>('#continue')
@@ -132,23 +135,24 @@ function catalogue(): void {
 		)
 		results.textContent = matches.length
 			? `${grid.childElementCount} of ${matches.length}`
-			: 'No matches. Try another name or category.'
+			: 'No matches. Try another name, category or language.'
 		more.hidden = matches.length <= batch
 		more.textContent = expanded ? 'Show fewer' : 'Show all'
 	}
 	const render = () => {
-		const term = search.value.trim().toLowerCase()
+		const term = searchText(search.value)
 		matches = SOURCES.filter(
 			(s) =>
+				languages.matches(s.language) &&
 				(!category.value || s.group === category.value) &&
-				`${s.name} ${s.id} ${s.tagline}`.toLowerCase().includes(term)
+				searchText(`${s.name} ${s.id} ${s.tagline}`).includes(term)
 		)
 		grid.replaceChildren(
 			...matches.slice(0, expanded ? matches.length : batch).map((source) => {
 				const button = el('button')
 				button.setAttribute('aria-pressed', String(picks.has(source.id)))
 				const title = el('span', undefined, source.name)
-				title.append(el('small', undefined, source.tagline))
+				title.append(el('small', undefined, `${LANGUAGES[source.language]} · ${source.tagline}`))
 				button.append(badge(source), title)
 				button.onclick = () => {
 					if (picks.has(source.id)) picks.delete(source.id)
@@ -161,10 +165,11 @@ function catalogue(): void {
 		)
 		update()
 	}
-	search.oninput = category.onchange = () => {
+	const resetPage = () => {
 		expanded = false
 		render()
 	}
+	search.oninput = category.onchange = resetPage
 	more.onclick = () => {
 		expanded = !expanded
 		render()

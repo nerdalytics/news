@@ -6,20 +6,23 @@ import hibp from './hibp'
 import { hostedAdapter } from './hosted'
 import huggingface from './huggingface'
 import launchllama from './launchllama'
-import lemmy from './lemmy'
+import lemmy, { community } from './lemmy'
 import mastodon from './mastodon'
 import nick from './nicklaunches'
+import { PUBLICATIONS } from './publications'
 import showhn from './showhn'
 import stackoverflow from './stackoverflow'
 import tnw from './thenextweb'
 import type { SourceAdapter, SourceMeta } from './types'
 import uneed from './uneed'
 import wikipedia from './wikipedia'
+import { wordpress } from './wordpress'
 
 export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'hn',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Hacker News',
 		tagline: 'Top stories',
 		mark: 'Y',
@@ -34,6 +37,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'github',
 		group: 'aggregators',
+		language: 'mul',
 		name: 'GitHub',
 		tagline: 'Most starred new repos this week',
 		mark: 'GH',
@@ -49,6 +53,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'devto',
 		group: 'aggregators',
+		language: 'en',
 		name: 'DEV',
 		tagline: 'Top posts today',
 		mark: 'DEV',
@@ -63,6 +68,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'lemmy',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Lemmy',
 		tagline: 'Technology on lemmy.world',
 		mark: 'L',
@@ -76,6 +82,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'discuit',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Discuit',
 		tagline: 'Newest links across communities',
 		mark: 'D',
@@ -91,6 +98,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'tnw',
 		group: 'news',
+		language: 'en',
 		name: 'The Next Web',
 		tagline: 'Latest stories',
 		mark: 'TNW',
@@ -105,6 +113,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'mastodon',
 		group: 'aggregators',
+		language: 'mul',
 		name: 'Mastodon',
 		tagline: 'Trending links on mastodon.social',
 		mark: 'M',
@@ -120,6 +129,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'stackoverflow',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Stack Overflow',
 		tagline: 'Hot questions this week',
 		mark: 'SO',
@@ -135,6 +145,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'huggingface',
 		group: 'science',
+		language: 'mul',
 		name: 'Hugging Face',
 		tagline: 'Trending models',
 		mark: 'HF',
@@ -149,6 +160,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'wikipedia',
 		group: 'science',
+		language: 'en',
 		name: 'Wikipedia',
 		tagline: 'Most read articles yesterday',
 		mark: 'W',
@@ -162,6 +174,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'showhn',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Show HN',
 		tagline: 'Projects shared on Hacker News',
 		mark: 'SH',
@@ -176,6 +189,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'uneed',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Uneed',
 		tagline: "Today's launch ranking",
 		mark: 'U',
@@ -191,6 +205,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'nick',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Nick Launches',
 		tagline: "This week's launches by upvotes",
 		mark: 'NL',
@@ -204,6 +219,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'launchllama',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Launch Llama',
 		tagline: 'Top products this week',
 		mark: 'LL',
@@ -218,6 +234,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'lobsters',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Lobsters',
 		tagline: 'Hottest stories',
 		mark: 'LB',
@@ -232,6 +249,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'producthunt',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Product Hunt',
 		tagline: "Today's top products",
 		mark: 'P',
@@ -246,6 +264,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'betalist',
 		group: 'aggregators',
+		language: 'en',
 		name: 'BetaList',
 		tagline: 'Newest startups',
 		mark: 'B',
@@ -261,6 +280,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'devhunt',
 		group: 'aggregators',
+		language: 'en',
 		name: 'DevHunt',
 		tagline: "This week's launches from rank 41",
 		mark: 'DH',
@@ -275,6 +295,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'smollaunch',
 		group: 'aggregators',
+		language: 'en',
 		name: 'Smol Launch',
 		tagline: "This week's ranking",
 		mark: 'SL',
@@ -290,6 +311,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'techcrunch',
 		group: 'news',
+		language: 'en',
 		name: 'TechCrunch',
 		tagline: 'Latest startup and tech news',
 		mark: 'TC',
@@ -305,6 +327,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'slashdot',
 		group: 'news',
+		language: 'en',
 		name: 'Slashdot',
 		tagline: 'News for nerds, stuff that matters',
 		mark: 'DT',
@@ -319,6 +342,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'theverge',
 		group: 'news',
+		language: 'en',
 		name: 'The Verge',
 		tagline: 'Latest tech and culture news',
 		mark: 'VG',
@@ -335,6 +359,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'wired',
 		group: 'news',
+		language: 'en',
 		name: 'WIRED',
 		tagline: 'Latest technology and culture stories',
 		mark: 'WI',
@@ -349,6 +374,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'creativeboom',
 		group: 'design',
+		language: 'en',
 		name: 'Creative Boom',
 		tagline: 'Latest creative industry news',
 		mark: 'CB',
@@ -364,6 +390,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'csstricks',
 		group: 'design',
+		language: 'en',
 		name: 'CSS-Tricks',
 		tagline: 'Latest web design and CSS articles',
 		mark: 'CT',
@@ -379,6 +406,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'smashing',
 		group: 'design',
+		language: 'en',
 		name: 'Smashing Magazine',
 		tagline: 'Web design and development articles',
 		mark: 'SM',
@@ -395,6 +423,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'awwwards',
 		group: 'design',
+		language: 'mul',
 		name: 'Awwwards',
 		tagline: 'Sites of the day',
 		mark: 'AW',
@@ -409,6 +438,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'sidebar',
 		group: 'design',
+		language: 'en',
 		name: 'Sidebar',
 		tagline: 'Daily design links',
 		mark: 'SB',
@@ -424,6 +454,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'siteinspire',
 		group: 'design',
+		language: 'mul',
 		name: 'Site Inspire',
 		tagline: 'Newly featured websites',
 		mark: 'SI',
@@ -438,6 +469,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'colossal',
 		group: 'design',
+		language: 'en',
 		name: 'Colossal',
 		tagline: 'Latest art and design posts',
 		mark: 'CO',
@@ -453,6 +485,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'booooooom',
 		group: 'design',
+		language: 'en',
 		name: 'Booooooom',
 		tagline: 'Latest art and design posts',
 		mark: 'BO',
@@ -467,6 +500,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'landbook',
 		group: 'design',
+		language: 'mul',
 		name: 'Land-book',
 		tagline: 'Newly featured websites',
 		mark: 'LK',
@@ -481,6 +515,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'behance',
 		group: 'design',
+		language: 'mul',
 		name: 'Behance',
 		tagline: 'Featured design projects',
 		mark: 'Be',
@@ -495,6 +530,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'netflixtech',
 		group: 'blogs',
+		language: 'en',
 		name: 'Netflix Tech Blog',
 		tagline: 'Latest engineering posts',
 		mark: 'N',
@@ -510,6 +546,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'thehackernews',
 		group: 'security',
+		language: 'en',
 		name: 'The Hacker News',
 		tagline: 'Latest security news',
 		mark: 'TH',
@@ -525,6 +562,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'bleepingcomputer',
 		group: 'security',
+		language: 'en',
 		name: 'BleepingComputer',
 		tagline: 'Security news and ransomware reports',
 		mark: 'BC',
@@ -539,6 +577,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'krebs',
 		group: 'blogs',
+		language: 'en',
 		name: 'Krebs on Security',
 		tagline: 'Investigative security journalism',
 		mark: 'KR',
@@ -553,6 +592,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'securityweek',
 		group: 'security',
+		language: 'en',
 		name: 'SecurityWeek',
 		tagline: 'Cybersecurity news and analysis',
 		mark: 'SW',
@@ -568,6 +608,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'darkreading',
 		group: 'security',
+		language: 'en',
 		name: 'Dark Reading',
 		tagline: 'Security news and analysis',
 		mark: 'DR',
@@ -582,6 +623,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'schneier',
 		group: 'blogs',
+		language: 'en',
 		name: 'Schneier on Security',
 		tagline: 'Security commentary and essays',
 		mark: 'SC',
@@ -597,6 +639,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'troyhunt',
 		group: 'blogs',
+		language: 'en',
 		name: 'Troy Hunt',
 		tagline: 'Breaches and security commentary',
 		mark: 'TY',
@@ -611,6 +654,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'grahamcluley',
 		group: 'blogs',
+		language: 'en',
 		name: 'Graham Cluley',
 		tagline: 'Security news and comment',
 		mark: 'GC',
@@ -626,6 +670,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'sans',
 		group: 'security',
+		language: 'en',
 		name: 'SANS ISC',
 		tagline: 'Daily internet storm center diaries',
 		mark: 'IS',
@@ -641,6 +686,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'portswigger',
 		group: 'security',
+		language: 'en',
 		name: 'PortSwigger Research',
 		tagline: 'Web security research',
 		mark: 'PS',
@@ -656,6 +702,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'cisa',
 		group: 'security',
+		language: 'en',
 		name: 'CISA Advisories',
 		tagline: 'US government security advisories',
 		mark: 'CA',
@@ -671,6 +718,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'talos',
 		group: 'security',
+		language: 'en',
 		name: 'Cisco Talos',
 		tagline: 'Threat intelligence and research',
 		mark: 'TA',
@@ -685,6 +733,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'projectzero',
 		group: 'security',
+		language: 'en',
 		name: 'Project Zero',
 		tagline: 'Google vulnerability research',
 		mark: 'PZ',
@@ -701,6 +750,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'mssecurity',
 		group: 'security',
+		language: 'en',
 		name: 'Microsoft Security',
 		tagline: 'Microsoft security guidance',
 		mark: 'MS',
@@ -715,6 +765,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'cloudflare',
 		group: 'security',
+		language: 'en',
 		name: 'Cloudflare',
 		tagline: 'Cloudflare security and engineering',
 		mark: 'CF',
@@ -729,6 +780,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'trailofbits',
 		group: 'security',
+		language: 'en',
 		name: 'Trail of Bits',
 		tagline: 'Security research and audits',
 		mark: 'TB',
@@ -743,6 +795,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'githubsecurity',
 		group: 'security',
+		language: 'en',
 		name: 'GitHub Security',
 		tagline: 'GitHub security news',
 		mark: 'GS',
@@ -759,6 +812,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'unit42',
 		group: 'security',
+		language: 'en',
 		name: 'Unit 42',
 		tagline: 'Palo Alto threat research',
 		mark: 'U4',
@@ -774,6 +828,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'sentinellabs',
 		group: 'security',
+		language: 'en',
 		name: 'SentinelLabs',
 		tagline: 'SentinelOne threat research',
 		mark: 'SE',
@@ -788,6 +843,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'huntress',
 		group: 'security',
+		language: 'en',
 		name: 'Huntress',
 		tagline: 'Threat analysis and tradecraft',
 		mark: 'HU',
@@ -802,6 +858,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'awssecurity',
 		group: 'security',
+		language: 'en',
 		name: 'AWS Security',
 		tagline: 'AWS security blog',
 		mark: 'AS',
@@ -816,6 +873,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'detectify',
 		group: 'security',
+		language: 'en',
 		name: 'Detectify',
 		tagline: 'Web security research',
 		mark: 'DE',
@@ -830,6 +888,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'hackthebox',
 		group: 'security',
+		language: 'en',
 		name: 'Hack The Box',
 		tagline: 'Offensive security writeups',
 		mark: 'HB',
@@ -844,6 +903,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'socket',
 		group: 'security',
+		language: 'en',
 		name: 'Socket',
 		tagline: 'Supply-chain security research',
 		mark: 'SK',
@@ -859,6 +919,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'aikido',
 		group: 'security',
+		language: 'en',
 		name: 'Aikido',
 		tagline: 'AppSec and supply-chain security',
 		mark: 'AI',
@@ -874,6 +935,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'snyk',
 		group: 'security',
+		language: 'en',
 		name: 'Snyk',
 		tagline: 'Developer security research',
 		mark: 'SY',
@@ -889,6 +951,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'endorlabs',
 		group: 'security',
+		language: 'en',
 		name: 'Endor Labs',
 		tagline: 'Supply-chain security research',
 		mark: 'EL',
@@ -904,6 +967,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'chainguard',
 		group: 'security',
+		language: 'en',
 		name: 'Chainguard',
 		tagline: 'Software supply-chain security',
 		mark: 'CG',
@@ -919,6 +983,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'stepsecurity',
 		group: 'security',
+		language: 'en',
 		name: 'StepSecurity',
 		tagline: 'CI/CD and supply-chain security',
 		mark: 'ST',
@@ -934,6 +999,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'gitguardian',
 		group: 'security',
+		language: 'en',
 		name: 'GitGuardian',
 		tagline: 'Secrets detection research',
 		mark: 'GG',
@@ -949,6 +1015,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'sonatype',
 		group: 'security',
+		language: 'en',
 		name: 'Sonatype',
 		tagline: 'Software supply-chain research',
 		mark: 'SN',
@@ -965,6 +1032,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'mend',
 		group: 'security',
+		language: 'en',
 		name: 'Mend',
 		tagline: 'Open-source security research',
 		mark: 'ME',
@@ -980,6 +1048,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'wiz',
 		group: 'security',
+		language: 'en',
 		name: 'Wiz',
 		tagline: 'Cloud security research',
 		mark: 'WZ',
@@ -994,6 +1063,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'sysdig',
 		group: 'security',
+		language: 'en',
 		name: 'Sysdig',
 		tagline: 'Cloud and container security',
 		mark: 'SD',
@@ -1009,6 +1079,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'upwind',
 		group: 'security',
+		language: 'en',
 		name: 'Upwind',
 		tagline: 'Runtime cloud security',
 		mark: 'UW',
@@ -1024,6 +1095,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'censys',
 		group: 'security',
+		language: 'en',
 		name: 'Censys',
 		tagline: 'Internet intelligence research',
 		mark: 'CE',
@@ -1039,6 +1111,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'vulncheck',
 		group: 'security',
+		language: 'en',
 		name: 'VulnCheck',
 		tagline: 'Vulnerability intelligence',
 		mark: 'VC',
@@ -1055,6 +1128,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'greynoise',
 		group: 'security',
+		language: 'en',
 		name: 'GreyNoise',
 		tagline: 'Internet threat intelligence',
 		mark: 'GN',
@@ -1070,6 +1144,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'binarly',
 		group: 'security',
+		language: 'en',
 		name: 'Binarly',
 		tagline: 'Firmware and supply-chain research',
 		mark: 'BI',
@@ -1084,6 +1159,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'bishopfox',
 		group: 'security',
+		language: 'en',
 		name: 'Bishop Fox',
 		tagline: 'Offensive security research',
 		mark: 'BF',
@@ -1099,6 +1175,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'doyensec',
 		group: 'security',
+		language: 'en',
 		name: 'Doyensec',
 		tagline: 'Application security research',
 		mark: 'DO',
@@ -1114,6 +1191,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'rustsec',
 		group: 'security',
+		language: 'en',
 		name: 'RustSec',
 		tagline: 'Rust crate security advisories',
 		mark: 'RS',
@@ -1128,6 +1206,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'ghadvisories',
 		group: 'security',
+		language: 'en',
 		name: 'GitHub Advisories',
 		tagline: 'Global security advisories',
 		mark: 'GA',
@@ -1143,6 +1222,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'cisakev',
 		group: 'security',
+		language: 'en',
 		name: 'CISA KEV',
 		tagline: 'Known exploited vulnerabilities',
 		mark: 'KE',
@@ -1159,6 +1239,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'hibp',
 		group: 'security',
+		language: 'en',
 		name: 'Have I Been Pwned',
 		tagline: 'Latest data breaches',
 		mark: 'HP',
@@ -1174,8 +1255,9 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'heise',
 		group: 'news',
+		language: 'de',
 		name: 'heise Security',
-		tagline: 'German security news',
+		tagline: 'Security news',
 		mark: 'HE',
 		badge: ['#cc0000', '#ffffff'],
 		icon: 'https://www.heise.de/icons/ho/favicon/favicon.svg',
@@ -1189,8 +1271,9 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'golem',
 		group: 'news',
+		language: 'de',
 		name: 'Golem',
-		tagline: 'German IT news',
+		tagline: 'IT news',
 		mark: 'GO',
 		badge: ['#1e3a8a', '#ffffff'],
 		accent: ['#1e3a8a', '#93c5fd'],
@@ -1203,6 +1286,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrum',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum',
 		tagline: 'Latest technology news from IEEE',
 		mark: 'SP',
@@ -1218,6 +1302,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumai',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum AI',
 		tagline: 'Artificial intelligence on IEEE Spectrum',
 		mark: 'SA',
@@ -1233,6 +1318,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumrobotics',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Robotics',
 		tagline: 'Robotics on IEEE Spectrum',
 		mark: 'SR',
@@ -1248,6 +1334,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumenergy',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Energy',
 		tagline: 'Energy on IEEE Spectrum',
 		mark: 'EN',
@@ -1263,6 +1350,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumhealth',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Health',
 		tagline: 'Biomedical tech on IEEE Spectrum',
 		mark: 'HL',
@@ -1278,6 +1366,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumcomputing',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Computing',
 		tagline: 'Computing on IEEE Spectrum',
 		mark: 'CP',
@@ -1293,6 +1382,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumsemiconductors',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Semiconductors',
 		tagline: 'Semiconductors on IEEE Spectrum',
 		mark: 'SS',
@@ -1308,6 +1398,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumelectronics',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Consumer Electronics',
 		tagline: 'Consumer electronics on IEEE Spectrum',
 		mark: 'EC',
@@ -1323,6 +1414,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumtelecom',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Telecommunications',
 		tagline: 'Telecommunications on IEEE Spectrum',
 		mark: 'TL',
@@ -1338,6 +1430,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumaerospace',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Aerospace',
 		tagline: 'Aerospace on IEEE Spectrum',
 		mark: 'AE',
@@ -1353,6 +1446,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumtransport',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Transportation',
 		tagline: 'Transportation on IEEE Spectrum',
 		mark: 'TR',
@@ -1368,6 +1462,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumclimate',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Climate Tech',
 		tagline: 'Climate tech on IEEE Spectrum',
 		mark: 'CL',
@@ -1383,6 +1478,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumhistory',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum History of Technology',
 		tagline: 'Tech history on IEEE Spectrum',
 		mark: 'HS',
@@ -1398,6 +1494,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumcareers',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum Careers',
 		tagline: 'Careers on IEEE Spectrum',
 		mark: 'CR',
@@ -1413,6 +1510,7 @@ export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'spectrumdiy',
 		group: 'science',
+		language: 'en',
 		name: 'IEEE Spectrum DIY',
 		tagline: 'DIY projects on IEEE Spectrum',
 		mark: 'DI',
@@ -1425,6 +1523,35 @@ export const SOURCES: readonly SourceMeta[] = [
 		hosted: true,
 		ttl: 60,
 	},
+	{
+		id: 'fedditdach',
+		group: 'aggregators',
+		language: 'de',
+		name: 'Feddit · DACH',
+		tagline: 'Hot discussions in German',
+		mark: 'DA',
+		badge: ['#934725', '#ffffff'],
+		accent: ['#934725', '#f2ac88'],
+		home: 'https://feddit.org/c/dach',
+		comments: true,
+		fetch: 'browser',
+		ttl: 10,
+	},
+	{
+		id: 'jlaifrance',
+		group: 'aggregators',
+		language: 'fr',
+		name: 'Jlai.lu · France',
+		tagline: 'Hot discussions from France',
+		mark: 'FR',
+		badge: ['#3853a3', '#ffffff'],
+		accent: ['#3853a3', '#9ab3ff'],
+		home: 'https://jlai.lu/c/france',
+		comments: true,
+		fetch: 'browser',
+		ttl: 10,
+	},
+	...PUBLICATIONS,
 ]
 
 const BY_ID = new Map(SOURCES.map((source) => [source.id, source]))
@@ -1438,6 +1565,9 @@ export function sourceById(id: string): SourceMeta | undefined {
 }
 
 const ADAPTERS: Record<string, SourceAdapter> = {
+	...Object.fromEntries(PUBLICATIONS.map(({ id, home }) => [id, wordpress(home)])),
+	fedditdach: community('https://feddit.org', 'dach'),
+	jlaifrance: community('https://jlai.lu', 'france'),
 	devto,
 	ghadvisories,
 	github,

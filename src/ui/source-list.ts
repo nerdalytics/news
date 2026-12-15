@@ -1,11 +1,12 @@
 import { compileBlocklist } from '../blocklist'
 import { getBlocklist, type SourceSetting } from '../settings'
 import { sourceById } from '../sources/index'
-import { GROUPS, type GroupId, groupColor, type SourceMeta } from '../sources/types'
+import { GROUPS, type GroupId, groupColor, LANGUAGES, type SourceMeta } from '../sources/types'
 import { HEAT, hasHeat, recordHeat, temperature, WINDOW_LABELS, type Window } from '../temperature'
 import { openBlocklistDialog } from './blocklist-dialog'
 import { el, icon, mountBadgeIcon } from './dom'
 import { SLOP_PX } from './gestures'
+import { createLanguageFilter, searchText } from './language-filter'
 import { enableReorder } from './reorder'
 import { thermo } from './thermo'
 
@@ -13,6 +14,7 @@ interface SourceListOptions {
 	grouped: boolean
 	scroller: HTMLElement
 	onChange: (sources: SourceSetting[]) => void
+	onFilter?: (filtered: boolean, count: number) => void
 	onEnable?: (id: string) => void
 	refresh?: () => void
 	onActive?: (id: string | null) => void
@@ -22,6 +24,8 @@ export interface SourceList {
 	nodes: [HTMLUListElement, HTMLElement, HTMLElement]
 	search: HTMLInputElement
 	searchWrap: HTMLElement
+	bulk: HTMLButtonElement
+	visible(): SourceSetting[]
 	setAll(enabled: boolean): void
 	render(sources: readonly SourceSetting[], window?: Window): void
 	read(): SourceSetting[]
@@ -48,7 +52,7 @@ function fuzzyMatch(query: string, text: string): boolean {
 
 function describe(source: SourceMeta): string {
 	const marks = source.comments ? ['comments', source.fetch] : [source.fetch]
-	return `${source.tagline} · ${marks.join(' · ')}`
+	return `${LANGUAGES[source.language]} · ${source.tagline} · ${marks.join(' · ')}`
 }
 
 function renderRow(
@@ -140,62 +144,80 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	searchNote.setAttribute('role', 'status')
 	searchNote.hidden = true
 	search.setAttribute('aria-describedby', searchNote.id)
-	searchWrap.append(searchLabel, search, searchNote)
+	const languages = createLanguageFilter(() => applyFilter())
+	searchWrap.append(searchLabel, search, languages.element, searchNote)
+	const bulk = el('button', 'link-btn bulk-toggle', 'Enable all')
+	bulk.type = 'button'
 	let query = ''
 
+	const readRows = (rows: HTMLElement[]): SourceSetting[] =>
+		rows.map((row) => ({
+			enabled: row.querySelector<HTMLInputElement>('.check')?.checked === true,
+			id: row.dataset.id ?? '',
+		}))
+	const read = () => readRows(rowsOf())
+	const visible = () => readRows(rowsOf().filter((row) => !row.hidden))
+
+	const syncBulk = () => {
+		const shown = visible()
+		bulk.disabled = shown.length === 0
+		const action = shown.length && shown.every((s) => s.enabled) ? 'Disable' : 'Enable'
+		bulk.textContent = action + (list.classList.contains('is-filtered') ? ' shown' : ' all')
+	}
+
 	const applyFilter = (): void => {
-		list.classList.toggle('is-filtered', query !== '')
-		const visible = new Map<GroupId, boolean>()
+		const filtered = query !== '' || languages.active
+		const clear = languages.active ? 'Clear filters' : 'Clear search'
+		list.classList.toggle('is-filtered', filtered)
+		const groups = new Set<GroupId>()
 		let matches = 0
 		for (const row of rowsOf()) {
 			const source = sourceById(row.dataset.id ?? '')
-			const haystack = `${source?.name ?? ''} ${source?.id ?? ''}`.toLowerCase()
-			const match = query === '' || fuzzyMatch(query, haystack)
-			row.hidden = !match
-			if (match) matches += 1
+			if (!source) continue
+			row.hidden =
+				!languages.matches(source.language) ||
+				(!!query && !fuzzyMatch(query, searchText(`${source.name} ${source.id}`)))
+			if (!row.hidden) {
+				matches += 1
+				groups.add(source.group)
+			}
 			const handle = row.querySelector<HTMLButtonElement>('.handle')
 			if (handle) {
-				handle.disabled = query !== ''
-				handle.title = query ? 'Clear search to reorder sources' : 'Drag to reorder'
+				handle.disabled = filtered
+				handle.title = filtered ? `${clear} to reorder sources` : 'Drag to reorder'
 			}
-			const group = (row.dataset.group ?? '') as GroupId
-			visible.set(group, (visible.get(group) ?? false) || match)
 		}
-		for (const child of Array.from(list.children) as HTMLElement[]) {
-			if (child.classList.contains('src-group'))
-				child.hidden = !(visible.get((child.dataset.group ?? '') as GroupId) ?? false)
-		}
+		for (const [id, header] of headers) header.hidden = !groups.has(id)
 		empty.hidden = matches > 0
-		empty.textContent = query
-			? 'No sources found. Try another name.'
+		empty.textContent = filtered
+			? 'No sources found. Try another name or language.'
 			: 'No sources are available yet.'
-		searchNote.hidden = query === '' || matches === 0
-		searchNote.textContent = query
-			? `${matches} ${matches === 1 ? 'source' : 'sources'} found. Clear search to reorder.`
+		searchNote.hidden = !filtered || matches === 0
+		searchNote.textContent = filtered
+			? `${matches} ${matches === 1 ? 'source' : 'sources'} found. ${clear} to reorder.`
 			: ''
+		syncBulk()
+		options.onFilter?.(filtered, matches)
 	}
 
 	search.addEventListener('input', () => {
-		query = search.value.trim().toLowerCase()
+		query = searchText(search.value)
 		applyFilter()
 	})
 
 	const setAll = (enabled: boolean): void => {
 		for (const row of rowsOf()) {
+			if (row.hidden) continue
 			const check = row.querySelector<HTMLInputElement>('.check')
 			const id = row.dataset.id
 			if (!check || !id || check.checked === enabled) continue
 			check.checked = enabled
 			recordHeat(id, enabled ? HEAT.enable : HEAT.disable)
 		}
+		syncBulk()
 		options.onChange(read())
 	}
-
-	const read = (): SourceSetting[] =>
-		rowsOf().map((row) => ({
-			enabled: row.querySelector<HTMLInputElement>('.check')?.checked === true,
-			id: row.dataset.id ?? '',
-		}))
+	bulk.onclick = () => setAll(!visible().every((setting) => setting.enabled))
 
 	const announce = (row: HTMLElement): void => {
 		const rows = rowsOf()
@@ -253,6 +275,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		if (id && input instanceof HTMLInputElement) {
 			recordHeat(id, input.checked ? HEAT.enable : HEAT.disable)
 		}
+		syncBulk()
 		options.onChange(read())
 		if (id && input instanceof HTMLInputElement && input.matches('.check') && input.checked) {
 			options.onEnable?.(id)
@@ -284,6 +307,8 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		nodes: [list, empty, live],
 		search,
 		searchWrap,
+		bulk,
+		visible,
 		setAll,
 		read,
 		render(sources, window = 'day') {

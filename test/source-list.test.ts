@@ -322,3 +322,54 @@ describe('grouped and searchable list', () => {
 		expect(onChange).toHaveBeenCalledTimes(1)
 	})
 })
+
+it('combines multiple languages with name search, keeps filters across refresh and restores handles', () => {
+	const onChange = vi.fn()
+	const list = createSourceList({
+		grouped: true,
+		scroller: document.createElement('div'),
+		onChange,
+	})
+	const sources = [
+		...settings,
+		{ id: 'graffica', enabled: false },
+		{ id: 'netzpolitik', enabled: true },
+		{ id: 'itconnect', enabled: false },
+	]
+	list.render(sources)
+	const [rows, empty] = list.nodes
+	const filter = list.searchWrap.querySelector<HTMLDetailsElement>('details.language-filter')!
+	const toggle = (code: string) =>
+		filter.querySelector<HTMLButtonElement>(`button[value="${code}"]`)!.click()
+	const search = (term: string) => {
+		list.search.value = term
+		list.search.dispatchEvent(new Event('input'))
+	}
+	const ids = () => list.visible().map((s) => s.id)
+	expect(filter.open).toBe(false)
+	toggle('fr')
+	toggle('es')
+	expect(filter.querySelector('summary')?.textContent).toContain('Français, Español')
+	expect(ids()).toEqual(['itconnect', 'graffica'])
+	expect(rows.querySelectorAll('.src-group:not([hidden])')).toHaveLength(2)
+	expect(rows.querySelector('.handle:enabled')).toBeNull()
+	search('graf')
+	expect(ids()).toEqual(['graffica'])
+	toggle('es')
+	expect(ids()).toEqual([])
+	expect(empty.hidden).toBe(false)
+	expect(list.bulk.disabled).toBe(true)
+	search('')
+	list.render([...sources, { id: 'zataz', enabled: false }])
+	expect(ids()).toEqual(['itconnect', 'zataz'])
+	toggle('')
+	expect(ids()).toHaveLength(6)
+	expect(rows.querySelector('.handle:disabled')).toBeNull()
+	expect(
+		list
+			.read()
+			.filter((s) => s.enabled)
+			.map((s) => s.id)
+	).toEqual(['hn', 'netzpolitik'])
+	expect(onChange).not.toHaveBeenCalled()
+})

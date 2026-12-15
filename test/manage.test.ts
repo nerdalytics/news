@@ -359,13 +359,13 @@ describe('source list and preview', () => {
 		})
 		openManageDialog()
 		expect(row('hn').querySelector('.src-tag')?.textContent).toBe(
-			'Top stories · comments · browser'
+			'English · Top stories · comments · browser'
 		)
 		expect(row('lobsters').querySelector('.src-tag')?.textContent).toBe(
-			'Hottest stories · comments · api'
+			'English · Hottest stories · comments · api'
 		)
 		expect(row('techcrunch').querySelector('.src-tag')?.textContent).toBe(
-			'Latest startup and tech news · rss'
+			'English · Latest startup and tech news · rss'
 		)
 	})
 })
@@ -697,10 +697,10 @@ describe('source order undo', () => {
 	it('keeps the active source search when undoing an order change', () => {
 		recordRead('github')
 		openManageDialog()
+		sort()
 		const search = sheet().querySelector<HTMLInputElement>('.src-search')!
 		search.value = 'github'
 		search.dispatchEvent(new Event('input'))
-		sort()
 		undo().click()
 		expect(ids()).toEqual(['hn', 'github'])
 		expect(search.value).toBe('github')
@@ -964,4 +964,49 @@ describe('sheet sections', () => {
 		settings.dispatchEvent(new Event('toggle'))
 		expect(body.scrollTo).not.toHaveBeenCalled()
 	})
+})
+
+it('leaves hidden sources in place when selecting, sorting and shuffling a language', () => {
+	const original = [
+		{ id: 'itconnect', enabled: false },
+		{ id: 'hn', enabled: true },
+		{ id: 'zataz', enabled: true },
+		{ id: 'graffica', enabled: false },
+	]
+	updateSettings({ sources: original })
+	recordRead('zataz')
+	recordRead('zataz')
+	const onEnable = vi.fn()
+	openManageDialog(undefined, onEnable)
+	const click = (selector: string) => sheet().querySelector<HTMLButtonElement>(selector)!.click()
+	const ids = () => getSettings().sources.map((s) => s.id)
+	click('.language-options [value=fr]')
+	expect(row('hn').hidden).toBe(true)
+	expect(getSettings().sources).toEqual(original)
+	click('.bulk-toggle')
+	expect(
+		getSettings()
+			.sources.filter((s) => s.enabled)
+			.map((s) => s.id)
+	).toEqual(['itconnect', 'hn', 'zataz'])
+	expect(onEnable).not.toHaveBeenCalled()
+	expect(temperature('hn', 'all')).toBe(0)
+	click('.temp-sort')
+	expect(ids()).toEqual(['zataz', 'hn', 'itconnect', 'graffica'])
+	click('.order-undo')
+	expect(ids()).toEqual(original.map((s) => s.id))
+	expect(row('hn').hidden).toBe(true)
+	const random = vi.spyOn(Math, 'random').mockReturnValue(0)
+	click('.bulk-shuffle')
+	random.mockRestore()
+	expect(ids()).toEqual(['zataz', 'hn', 'itconnect', 'graffica'])
+	click('.bulk-toggle')
+	expect(
+		getSettings()
+			.sources.filter((s) => s.enabled)
+			.map((s) => s.id)
+	).toEqual(['hn'])
+	sheet().close()
+	openManageDialog()
+	expect(row('hn').hidden).toBe(false)
 })
