@@ -1,5 +1,6 @@
 @import "./palette.css";
 @import "./ui/language-filter.css";
+@import "./ui/age-range.css";
 
 @property --dx {
 	syntax: "<length>";
@@ -1893,6 +1894,22 @@ body[data-status="off"] .meta {
 
 .action-body .link-btn {
 	min-height: 44px;
+}
+
+.filter-body {
+	padding-bottom: 1rem;
+}
+
+.filter-actions {
+	display: flex;
+	flex: none;
+	gap: 1.5rem;
+	border-top: 1px solid var(--line);
+	padding: 0.75rem var(--gutter) calc(var(--safe-bottom) + 0.75rem);
+}
+
+.filter-actions .primary-btn {
+	flex: 1;
 }
 
 .blocklist-keywords,

@@ -107,14 +107,13 @@
 		"matching": "Entradas coincidentes",
 		"validation": "Corrige la expresión regular o borra el campo para usar tus palabras clave.",
 		"invalid": "Expresión regular no válida",
-		"empty": "Aún no hay palabras clave",
 		"preview": "Corrige la expresión para ver la vista previa.",
-		"save": "Guardar lista de bloqueo",
-		"edit": "Editar lista de bloqueo activa",
-		"set": "Crear lista de bloqueo",
-		"title": "Lista de bloqueo de {name}",
-		"forSource": "Lista de bloqueo de {name}",
-		"active": "Lista de bloqueo activa de {name}",
+		"save": "Guardar filtros",
+		"edit": "Editar filtros activos",
+		"set": "Configurar filtros",
+		"title": "Filtros de {name}",
+		"forSource": "Filtros de {name}",
+		"active": "Filtros activos de {name}",
 		"count": "Coincidencias en {matched} de {total} entradas"
 	},
 	"actions": {
@@ -531,5 +530,16 @@
 		"linuxundich": "Linux, Android y alojamiento propio",
 		"blognt": "Vida digital y nuevos dispositivos",
 		"enriquedans": "Ensayos sobre tecnología y sociedad"
+	},
+	"age": {
+		"title": "Antigüedad de los artículos",
+		"reset": "Restablecer",
+		"minimum": "Antigüedad mínima",
+		"maximum": "Antigüedad máxima",
+		"now": "Ahora",
+		"unlimited": "Sin límite",
+		"hint": "Los artículos fuera de este intervalo se ocultan. Los artículos sin fecha siguen visibles.",
+		"empty": "No hay artículos en el intervalo seleccionado.",
+		"count": "{hidden} de {total} artículos ocultos por antigüedad"
 	}
 }

@@ -107,14 +107,13 @@
 		"matching": "Matching entries",
 		"validation": "Enter a valid regular expression, or clear this field to use your keywords.",
 		"invalid": "Invalid regular expression",
-		"empty": "No keywords yet",
 		"preview": "Fix the regular expression to see the preview.",
-		"save": "Save blocklist",
-		"edit": "Edit active blocklist",
-		"set": "Set a blocklist",
-		"title": "{name} blocklist",
-		"forSource": "Blocklist for {name}",
-		"active": "Blocklist for {name}, active",
+		"save": "Save filters",
+		"edit": "Edit active filters",
+		"set": "Set filters",
+		"title": "Filters for {name}",
+		"forSource": "Filters for {name}",
+		"active": "Filters for {name}, active",
 		"count": "{matched} of {total} current entries match"
 	},
 	"actions": {
@@ -531,5 +530,16 @@
 		"linuxundich": "Linux, Android and self-hosting",
 		"blognt": "Digital life and new devices",
 		"enriquedans": "Essays on technology and society"
+	},
+	"age": {
+		"title": "Article age",
+		"reset": "Reset",
+		"minimum": "Minimum age",
+		"maximum": "Maximum age",
+		"now": "Now",
+		"unlimited": "No limit",
+		"hint": "Articles outside this range are hidden. Undated articles stay visible.",
+		"empty": "No articles are in the selected age range.",
+		"count": "{hidden} of {total} articles hidden by age"
 	}
 }

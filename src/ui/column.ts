@@ -1,3 +1,4 @@
+import { ageStatus } from '../age-range'
 import { generatedAt } from '../availability'
 import { isKeywordBlocked } from '../blocklist'
 import { type Feed, isFresh, peek, refresh } from '../cache'
@@ -12,6 +13,7 @@ import type { FeedItem, SourceMeta } from '../sources/types'
 import { el, icon, mountBadgeIcon } from './dom'
 
 const SKELETON_ROWS = 8
+const MAX_TIMEOUT_MS = 2 ** 31 - 1
 const LEGACY_BREACH_SUFFIX = / breach$/
 
 function externalLink(className: string, href: string, text: string): HTMLAnchorElement {
@@ -87,12 +89,13 @@ function rowBlocked(row: HTMLElement, sourceId?: string): boolean {
 	)
 }
 
-function applyState(row: HTMLElement): void {
+function applyState(row: HTMLElement, inRange: boolean): void {
 	const { site, url, title, source } = row.dataset
 	const settings = getSettings()
 	const siteBlocked = site !== undefined && isBlocked(site)
 	const keywordBlocked = isKeywordBlocked(source, title, url)
 	row.hidden =
+		!inRange ||
 		(url !== undefined && isHidden(url)) ||
 		(siteBlocked && settings.blockedMode === 'hide') ||
 		(keywordBlocked && source !== undefined && settings.blocklists[source]?.mode === 'hide')
@@ -101,7 +104,7 @@ function applyState(row: HTMLElement): void {
 	const blocked = siteBlocked || keywordBlocked
 	row.classList.toggle('is-blocked', blocked)
 	row.classList.toggle('is-favorite', site !== undefined && isFavorite(site))
-	if (blocked || read) row.classList.remove('is-unseen', 'is-flashing')
+	if (row.hidden || blocked || read) row.classList.remove('is-unseen', 'is-flashing')
 }
 
 function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIElement {
@@ -111,7 +114,6 @@ function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIEl
 	row.dataset.source = source.id
 	const site = siteOf(item, source)
 	if (site) row.dataset.site = site
-	applyState(row)
 	const content = el('div', 'item-body')
 	const breach = source.id === 'hibp'
 	const headline = breach
@@ -154,6 +156,11 @@ export class Column {
 	private readonly foot: HTMLElement
 	private pending: Promise<void> | undefined
 	private shown: Feed | undefined
+	private readonly rows = new Map<HTMLElement, FeedItem>()
+	private readonly inRange: FeedItem[] = []
+	private readonly ageNotice = el('p', 'notice', m.age.empty)
+	private ageTimer: number | undefined
+	private removed = false
 	private visible = false
 	private readonly fresh = new Set<string>()
 	private readonly entered = new Set<string>()
@@ -214,23 +221,46 @@ export class Column {
 	}
 
 	restyle(): void {
-		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) applyState(row)
+		window.clearTimeout(this.ageTimer)
+		const range = getSettings().blocklists[this.source.id]?.age
+		const now = Date.now()
+		let next = Infinity
+		this.inRange.length = 0
+		for (const [row, item] of this.rows) {
+			const status = ageStatus(item.time, range, now)
+			if (status.visible) this.inRange.push(item)
+			next = Math.min(next, status.next)
+			applyState(row, status.visible)
+			if (range && status.visible && item.time) {
+				const time = row.querySelector('time')
+				if (time) time.textContent = timeAgo(item.time, now)
+			}
+		}
+		this.ageNotice.hidden = this.inRange.length > 0
+		if (Number.isFinite(next)) {
+			this.ageTimer = window.setTimeout(() => this.restyle(), Math.min(next - now, MAX_TIMEOUT_MS))
+		}
 		this.onUnseenChange?.()
 	}
 
+	remove(): void {
+		this.removed = true
+		window.clearTimeout(this.ageTimer)
+		this.observer?.disconnect()
+		this.el.remove()
+	}
+
 	itemUrls(): ReadonlySet<string> {
-		return new Set(this.shown?.items.map((item) => item.url))
+		return new Set(this.inRange.map((item) => item.url))
 	}
 
 	hasUnseenItems(): boolean {
-		return this.shown?.items.some((item) => isUnseenItem(item, this.source)) ?? false
+		return this.inRange.some((item) => isUnseenItem(item, this.source))
 	}
 
 	hasNewUnseenItems(previous: ReadonlySet<string>): boolean {
-		return (
-			this.shown?.items.some(
-				(item) => !previous.has(item.url) && !isRead(item.url) && isUnseenItem(item, this.source)
-			) ?? false
+		return this.inRange.some(
+			(item) => !previous.has(item.url) && !isRead(item.url) && isUnseenItem(item, this.source)
 		)
 	}
 
@@ -344,25 +374,31 @@ export class Column {
 		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) {
 			const url = row.dataset.url ?? ''
 			const blocked = rowBlocked(row, this.source.id)
-			const unseen = !blocked && !isRead(url) && this.fresh.has(url)
+			const unseen = !row.hidden && !blocked && !isRead(url) && this.fresh.has(url)
 			row.classList.toggle('is-unseen', unseen)
 			if (!unseen) row.classList.remove('is-flashing')
 		}
 	}
 
 	private render(feed: Feed): void {
+		if (this.removed) return
 		this.shown = feed
+		this.rows.clear()
 		if (feed.items.length === 0) {
 			this.body.replaceChildren(el('p', 'notice', m.feed.empty))
 		} else {
 			const list = el('ol', 'list')
-			list.append(...feed.items.map((item, index) => renderItem(item, index, this.source)))
-			this.body.replaceChildren(list)
+			for (const [index, item] of feed.items.entries()) {
+				const row = renderItem(item, index, this.source)
+				this.rows.set(row, item)
+				list.append(row)
+			}
+			this.body.replaceChildren(list, this.ageNotice)
 		}
+		this.restyle()
 		this.paintFresh()
 		if (this.visible) this.observeRows()
 		this.renderFoot()
-		this.onUnseenChange?.()
 		this.onSettled()
 	}
 

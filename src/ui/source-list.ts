@@ -36,7 +36,8 @@ let listSequence = 0
 
 function updateFilter(button: HTMLButtonElement, source: SourceMeta): void {
 	const blocklist = getBlocklist(source.id)
-	const active = compileBlocklist(blocklist.keywords, blocklist.advanced) !== null
+	const active =
+		blocklist.age !== undefined || compileBlocklist(blocklist.keywords, blocklist.advanced) !== null
 	button.classList.toggle('has-filter', active)
 	button.setAttribute(
 		'aria-label',

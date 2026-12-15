@@ -275,7 +275,7 @@ export class Deck {
 	private removeStale(): void {
 		for (const [id, column] of this.columns) {
 			if (this.order.includes(id)) continue
-			column.el.remove()
+			column.remove()
 			this.columns.delete(id)
 			this.visible.delete(id)
 			this.scrollTops.delete(id)
@@ -571,6 +571,9 @@ export class Deck {
 		const navigation = ++this.navigation
 		const returning = this.wasHidden
 		this.wasHidden = false
+		for (const [id, column] of this.columns) {
+			if (getSettings().blocklists[id]?.age) column.restyle()
+		}
 		for (const id of this.visible) {
 			const column = this.columns.get(id)
 			if (returning) column?.endVisit()
