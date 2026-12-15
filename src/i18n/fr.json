@@ -107,14 +107,13 @@
 		"matching": "Articles correspondants",
 		"validation": "Corrigez l'expression régulière ou videz le champ pour utiliser vos mots-clés.",
 		"invalid": "Expression régulière non valide",
-		"empty": "Aucun mot-clé",
 		"preview": "Corrigez l'expression pour voir l'aperçu.",
-		"save": "Enregistrer la liste de blocage",
-		"edit": "Modifier la liste de blocage active",
-		"set": "Créer une liste de blocage",
-		"title": "Liste de blocage de {name}",
-		"forSource": "Liste de blocage de {name}",
-		"active": "Liste de blocage active pour {name}",
+		"save": "Enregistrer les filtres",
+		"edit": "Modifier les filtres actifs",
+		"set": "Définir les filtres",
+		"title": "Filtres de {name}",
+		"forSource": "Filtres de {name}",
+		"active": "Filtres actifs de {name}",
 		"count": "Correspondances dans {matched} articles sur {total}"
 	},
 	"actions": {
@@ -531,5 +530,16 @@
 		"linuxundich": "Linux, Android et auto-hébergement",
 		"blognt": "Vie numérique et nouveaux appareils",
 		"enriquedans": "Essais sur la technologie et la société"
+	},
+	"age": {
+		"title": "Âge des articles",
+		"reset": "Réinitialiser",
+		"minimum": "Âge minimum",
+		"maximum": "Âge maximum",
+		"now": "Maintenant",
+		"unlimited": "Sans limite",
+		"hint": "Les articles en dehors de cette plage sont masqués. Les articles sans date restent visibles.",
+		"empty": "Aucun article dans la plage sélectionnée.",
+		"count": "Le filtre d’âge masque {hidden} articles sur {total}."
 	}
 }

@@ -12,6 +12,7 @@ import {
 	setBlocklist,
 	updateSettings,
 } from '../src/settings'
+import { HOUR } from '../src/time'
 import { parseKeywords } from '../src/ui/blocklist-dialog'
 
 beforeEach(() => {
@@ -70,13 +71,15 @@ describe('per-source blocklists', () => {
 	it('parses stored blocklists defensively', () => {
 		expect(
 			parseBlocklists({
-				hn: { keywords: [' rust ', 'rust', '', 3], advanced: '' },
+				hn: { keywords: [' rust ', 'rust', '', 3], advanced: '', age: { min: HOUR, max: 0 } },
 				bad: 'nope',
 				github: { keywords: [], advanced: '^x' },
+				wired: { age: { min: HOUR, max: null } },
 			})
 		).toEqual({
 			hn: { keywords: ['rust'], advanced: '', mode: 'dim' },
 			github: { keywords: [], advanced: '^x', mode: 'dim' },
+			wired: { keywords: [], advanced: '', mode: 'dim', age: { min: HOUR, max: null } },
 		})
 		expect(parseBlocklists(null)).toEqual({})
 	})

@@ -1,3 +1,4 @@
+import { validAgeRange } from './age-range'
 import { parseCookies, replaceCookie } from './cookies'
 import { safeUrl } from './format'
 import { locale, m, message, plural } from './i18n'
@@ -91,6 +92,7 @@ function validData(key: string, raw: unknown): boolean {
 		case BLOCKLISTS:
 			return bySource(value, (rule) => {
 				if (
+					(rule.age !== undefined && !validAgeRange(rule.age)) ||
 					typeof rule.advanced !== 'string' ||
 					!Array.isArray(rule.keywords) ||
 					!rule.keywords.every((k) => typeof k === 'string') ||

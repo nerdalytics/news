@@ -1,9 +1,8 @@
 import { locale, m, message, plural } from './i18n'
-import { DAY, HOUR, MINUTE } from './time'
+import { DAY, HOUR, MINUTE, WEEK } from './time'
 
 const WWW_PATTERN = /^www\./
 
-const WEEK = 7 * DAY
 const MONTH = 30 * DAY
 const YEAR = 365 * DAY
 

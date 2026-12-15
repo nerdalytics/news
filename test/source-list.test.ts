@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setBlocklist, updateSettings } from '../src/settings'
 import { recordHeat } from '../src/temperature'
+import { HOUR } from '../src/time'
 import { createSourceList } from '../src/ui/source-list'
 
 afterEach(() => document.body.replaceChildren())
@@ -44,13 +45,17 @@ describe('source list reconcile', () => {
 		setBlocklist('hn', { keywords: ['AI'], advanced: '', mode: 'dim' })
 		source.render(settings)
 		expect(filter.classList.contains('has-filter')).toBe(true)
-		expect(filter.getAttribute('aria-label')).toBe('Blocklist for Hacker News, active')
+		expect(filter.getAttribute('aria-label')).toBe('Filters for Hacker News, active')
 		setBlocklist('hn', { keywords: ['AI'], advanced: '(', mode: 'dim' })
 		source.render(settings)
 		expect(filter.classList.contains('has-filter')).toBe(false)
 		setBlocklist('hn', { keywords: [], advanced: '', mode: 'hide' })
 		source.render(settings)
-		expect(filter.getAttribute('aria-label')).toBe('Blocklist for Hacker News')
+		expect(filter.getAttribute('aria-label')).toBe('Filters for Hacker News')
+		setBlocklist('hn', { keywords: [], advanced: '', mode: 'dim', age: { min: 0, max: HOUR } })
+		source.render(settings)
+		expect(filter.classList.contains('has-filter')).toBe(true)
+		expect(filter.getAttribute('aria-label')).toBe('Filters for Hacker News, active')
 	})
 	it('keeps row nodes across re-renders so an in-flight tap survives', () => {
 		const source = list()

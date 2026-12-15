@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBlocklist, getSettings, setBlocklist, updateSettings } from '../src/settings'
+import { DAY, HOUR } from '../src/time'
 import { openBlocklistDialog } from '../src/ui/blocklist-dialog'
 import { invokeClose } from './dialog-command'
 
 vi.mock('../src/cache', () => ({
 	peek: () => ({
 		items: [
-			{ title: 'Rust release', url: 'https://rust.example/release' },
+			{ title: 'Rust release', url: 'https://rust.example/release', time: Date.now() - HOUR },
 			{ title: 'TypeScript release', url: 'https://typescript.example/release' },
 		],
 	}),
@@ -40,6 +41,61 @@ function fields(dialog: HTMLDialogElement) {
 }
 
 describe('blocklist editing', () => {
+	it('saves an age range on its own and lets each source reset it without losing keywords', () => {
+		const dialog = openBlocklistDialog('hn')
+		const sliders = () => [...dialog.querySelectorAll<HTMLInputElement>('input[type=range]')]
+		const move = (input: HTMLInputElement, direction: number, label: string) => {
+			while (input.getAttribute('aria-valuetext') !== label) {
+				const previous = input.valueAsNumber
+				input.valueAsNumber += direction
+				if (input.valueAsNumber === previous) break
+				input.dispatchEvent(new Event('input'))
+			}
+			expect(input.getAttribute('aria-valuetext')).toBe(label)
+		}
+		expect(sliders()).toHaveLength(2)
+		const [min, max] = sliders()
+		move(min!, 1, '2 hours')
+		move(max!, -1, '4 weeks')
+		expect(Number(min!.max)).toBe(max!.valueAsNumber - 1)
+		expect(Number(max!.min)).toBe(min!.valueAsNumber + 1)
+		expect(dialog.querySelector('.age-count')?.textContent).toBe('1 of 2 articles hidden by age')
+		expect(getSettings().blocklists.hn).toBeUndefined()
+		fields(dialog).save.click()
+		expect(getBlocklist('hn').age).toEqual({ min: 2 * HOUR, max: 28 * DAY })
+		expect(getBlocklist('github').age).toBeUndefined()
+		openBlocklistDialog('hn')
+		expect(sliders().map((input) => input.getAttribute('aria-valuetext'))).toEqual([
+			'2 hours',
+			'4 weeks',
+		])
+		dialog.querySelector<HTMLButtonElement>('.age-reset')!.click()
+		expect(dialog.querySelector('.age-count')?.textContent).toBe('0 of 2 articles hidden by age')
+		fields(dialog).keywords.value = 'rust'
+		fields(dialog).save.click()
+		expect(getBlocklist('hn')).toEqual({ keywords: ['rust'], advanced: '', mode: 'dim' })
+	})
+
+	it('can limit only one end and cancel a change without touching the saved range', () => {
+		const dialog = openBlocklistDialog('hn')
+		const min = dialog.querySelector<HTMLInputElement>('#age-min')!
+		expect(min.labels?.[0]?.textContent).toContain('Minimum age')
+		min.stepUp()
+		min.dispatchEvent(new Event('input'))
+		fields(dialog).save.click()
+		const saved = getBlocklist('hn').age
+		expect(saved?.min).toBeGreaterThan(0)
+		expect(saved?.max).toBeNull()
+		openBlocklistDialog('hn')
+		dialog.querySelector<HTMLButtonElement>('.age-reset')!.click()
+		invokeClose(dialog.querySelector<HTMLButtonElement>('.link-btn')!)
+		expect(getBlocklist('hn').age).toEqual(saved)
+		openBlocklistDialog('hn')
+		dialog.querySelector<HTMLButtonElement>('.age-reset')!.click()
+		fields(dialog).save.click()
+		expect(getSettings().blocklists.hn).toBeUndefined()
+	})
+
 	it('rejects invalid overrides without losing edits or replacing the saved working filter', () => {
 		setBlocklist('hn', { keywords: ['rust'], advanced: '', mode: 'dim' })
 		const dialog = openBlocklistDialog('hn')

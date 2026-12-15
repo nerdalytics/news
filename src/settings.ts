@@ -1,3 +1,4 @@
+import { type AgeRange, validAgeRange } from './age-range'
 import { onCookieChange, readCookie, writeCookie } from './cookies'
 import { SOURCES } from './sources/index'
 import type { SourceMeta } from './sources/types'
@@ -21,6 +22,7 @@ export interface SourceSetting {
 }
 
 export interface SourceBlocklist {
+	age?: AgeRange
 	keywords: readonly string[]
 	advanced: string
 	mode: BlockedMode
@@ -153,7 +155,8 @@ export function parseBlocklists(stored: unknown): Record<string, SourceBlocklist
 			: []
 		const advanced = typeof entry.advanced === 'string' ? entry.advanced : ''
 		const mode = parseBlockedMode(entry.mode)
-		if (keywords.length > 0 || advanced !== '' || mode === 'hide')
+		if (validAgeRange(entry.age)) out[id] = { keywords, advanced, mode, age: entry.age }
+		else if (keywords.length > 0 || advanced !== '' || mode === 'hide')
 			out[id] = { keywords, advanced, mode }
 	}
 	return out
@@ -310,7 +313,12 @@ export function getBlocklist(sourceId: string): SourceBlocklist {
 
 export function setBlocklist(sourceId: string, blocklist: SourceBlocklist): void {
 	const next = { ...current.blocklists }
-	if (blocklist.keywords.length === 0 && blocklist.advanced === '' && blocklist.mode === 'dim')
+	if (
+		!blocklist.age &&
+		blocklist.keywords.length === 0 &&
+		blocklist.advanced === '' &&
+		blocklist.mode === 'dim'
+	)
 		delete next[sourceId]
 	else next[sourceId] = blocklist
 	updateSettings({ blocklists: next })

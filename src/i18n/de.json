@@ -107,14 +107,13 @@
 		"matching": "Passende Einträge",
 		"validation": "Gib einen gültigen regulären Ausdruck ein oder leere das Feld, um deine Begriffe zu verwenden.",
 		"invalid": "Ungültiger regulärer Ausdruck",
-		"empty": "Noch keine Begriffe",
 		"preview": "Korrigiere den Ausdruck für die Vorschau.",
-		"save": "Sperrliste speichern",
-		"edit": "Aktive Sperrliste bearbeiten",
-		"set": "Sperrliste einrichten",
-		"title": "Sperrliste für {name}",
-		"forSource": "Sperrliste für {name}",
-		"active": "Aktive Sperrliste für {name}",
+		"save": "Filter speichern",
+		"edit": "Aktive Filter bearbeiten",
+		"set": "Filter festlegen",
+		"title": "Filter für {name}",
+		"forSource": "Filter für {name}",
+		"active": "Aktive Filter für {name}",
 		"count": "Treffer in {matched} von {total} Einträgen"
 	},
 	"actions": {
@@ -531,5 +530,16 @@
 		"linuxundich": "Linux, Android und Selbsthosting",
 		"blognt": "Digitaler Alltag und neue Geräte",
 		"enriquedans": "Essays über Technik und Gesellschaft"
+	},
+	"age": {
+		"title": "Alter der Artikel",
+		"reset": "Zurücksetzen",
+		"minimum": "Mindestalter",
+		"maximum": "Höchstalter",
+		"now": "Jetzt",
+		"unlimited": "Unbegrenzt",
+		"hint": "Artikel außerhalb dieses Zeitraums werden ausgeblendet. Artikel ohne Datum bleiben sichtbar.",
+		"empty": "Keine Artikel im gewählten Zeitraum.",
+		"count": "Der Altersfilter blendet {hidden} von {total} Artikeln aus."
 	}
 }

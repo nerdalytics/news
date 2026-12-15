@@ -4,6 +4,7 @@ import { deleteCookie, readCookie, replaceCookie, writeCookie } from '../src/coo
 import { COOKIE_NAMES } from '../src/settings'
 import { recordClick } from '../src/stats'
 import { recordRead } from '../src/temperature'
+import { HOUR, WEEK } from '../src/time'
 
 function clear(): void {
 	localStorage.clear()
@@ -74,6 +75,23 @@ describe('personal backups', () => {
 		expect(readCookie('thenews_theme')).toBeUndefined()
 		expect(readCookie('thenews_sources')).toBe('github.hn.-wired')
 		expect(readCookie('thenews_swipe')).toBe('left_hide.rightlong_next')
+	})
+
+	it('restores age-only filters and rejects crossed or unsupported limits before writing', () => {
+		const key = 'thenews:blocklists:v1'
+		const rules = (min: number, max: number | null) =>
+			JSON.stringify({ hn: { keywords: [], advanced: '', age: { min, max } } })
+		const original = rules(2 * HOUR, 4 * WEEK)
+		localStorage.setItem(key, original)
+		const backup = parseBackup(exportBackup())
+		localStorage.removeItem(key)
+		restoreBackup(JSON.stringify(backup))
+		expect(localStorage.getItem(key)).toBe(original)
+		for (const bad of [rules(HOUR, HOUR), rules(WEEK, HOUR), rules(-1, null), rules(0, 123)]) {
+			backup.data[key] = bad
+			expect(() => restoreBackup(JSON.stringify(backup))).toThrow()
+			expect(localStorage.getItem(key)).toBe(original)
+		}
 	})
 
 	it('rejects invalid and unrecognized data before writing anything', () => {

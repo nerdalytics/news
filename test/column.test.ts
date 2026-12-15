@@ -3,6 +3,7 @@ import type { Feed } from '../src/cache'
 import { deleteCookie } from '../src/cookies'
 import { sourceById } from '../src/sources/index'
 import type { FeedItem } from '../src/sources/types'
+import { DAY, HOUR } from '../src/time'
 import { siteOf } from '../src/ui/column'
 
 const item = (url: string): FeedItem => ({ id: '1', title: 'A title', url })
@@ -132,6 +133,7 @@ describe('Column reading controls', () => {
 	})
 
 	afterEach(() => {
+		vi.useRealTimers()
 		vi.doUnmock('../src/cache')
 		vi.resetModules()
 	})
@@ -559,6 +561,80 @@ describe('Column novelty', () => {
 		expect(flashingUrls(column)).toEqual([A])
 		expect(seenUrls()).toEqual([blocked, A])
 		expect(urls(column, '.item.is-blocked')).toEqual([blocked])
+	})
+
+	it('keeps both age boundaries and undated articles, independently of keyword dimming', async () => {
+		vi.useFakeTimers()
+		const now = Date.now()
+		const age = { min: 2 * HOUR, max: 28 * DAY }
+		const dated = (url: string, elapsed: number) => ({ ...item(url), time: now - elapsed })
+		const young = 'https://example.com/young'
+		const old = 'https://example.com/old'
+		const column = await columnWith([
+			dated(young, age.min - 1),
+			dated(A, age.min),
+			dated(B, age.max),
+			dated(old, age.max + 1),
+			item(C),
+		])
+		const { setBlocklist } = await import('../src/settings')
+		setBlocklist('hn', { keywords: ['/a'], advanced: '', mode: 'dim', age })
+		column.restyle()
+		expect(urls(column, '.item:not([hidden])')).toEqual([A, B, C])
+		expect(urls(column, '.item.is-blocked')).toEqual([A])
+		column.setVisible(true)
+		observer().intersect(young, old, A, B, C)
+		expect(seenUrls()).toEqual([A, B, C])
+		expect(column.hasUnseenItems()).toBe(false)
+		const previous = column.itemUrls()
+		vi.advanceTimersByTime(1)
+		expect(urls(column, '.item:not([hidden])')).toEqual([young, A, C])
+		expect(column.hasUnseenItems()).toBe(true)
+		expect(column.hasNewUnseenItems(previous)).toBe(true)
+		setBlocklist('hn', { keywords: ['/a'], advanced: '', mode: 'hide' })
+		column.restyle()
+		expect(urls(column, '.item:not([hidden])')).toEqual([young, B, old, C])
+		expect(vi.getTimerCount()).toBe(0)
+	})
+
+	it('updates an empty age window and its unseen dot even before visiting the source', async () => {
+		vi.useFakeTimers()
+		const changed = vi.fn()
+		localStorage.setItem(
+			'thenews:blocklists:v1',
+			JSON.stringify({
+				hn: { keywords: [], advanced: '', age: { min: HOUR, max: 2 * HOUR } },
+			})
+		)
+		const column = await columnWith([{ ...item(A), time: Date.now() }], 'hn', changed)
+		expect(column.hasUnseenItems()).toBe(false)
+		expect(column.el.querySelector('.notice:not([hidden])')?.textContent).toContain('age')
+		changed.mockClear()
+		vi.advanceTimersByTime(HOUR)
+		expect(changed).toHaveBeenCalledOnce()
+		expect(column.hasUnseenItems()).toBe(true)
+		expect(column.el.querySelector('.notice:not([hidden])')).toBeNull()
+		vi.advanceTimersByTime(HOUR + 1)
+		expect(column.hasUnseenItems()).toBe(false)
+		expect(vi.getTimerCount()).toBe(0)
+	})
+
+	it('expires articles after a four-week maximum and cancels pending updates on removal', async () => {
+		vi.useFakeTimers()
+		const column = await columnWith([{ ...item(A), time: Date.now() }])
+		const { setBlocklist } = await import('../src/settings')
+		const max = 28 * DAY
+		setBlocklist('hn', { keywords: [], advanced: '', mode: 'dim', age: { min: 0, max } })
+		column.restyle()
+		vi.advanceTimersByTime(max)
+		expect(column.hasUnseenItems()).toBe(true)
+		vi.advanceTimersByTime(1)
+		expect(column.hasUnseenItems()).toBe(false)
+		setBlocklist('hn', { keywords: [], advanced: '', mode: 'dim', age: { min: 0, max: 2 * max } })
+		column.restyle()
+		expect(vi.getTimerCount()).toBe(1)
+		column.remove()
+		expect(vi.getTimerCount()).toBe(0)
 	})
 
 	it('dims and de-novelties items matching a source keyword blocklist', async () => {

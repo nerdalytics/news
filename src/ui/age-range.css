@@ -1,0 +1,132 @@
+.age-range {
+	min-width: 0;
+	padding-bottom: 1rem;
+	border-bottom: 1px solid var(--line);
+}
+
+.age-heading,
+.age-labels {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--gap-s);
+}
+
+.age-heading h3 {
+	margin: 0;
+}
+
+.age-count {
+	padding-top: var(--gap-xs);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.age-reset {
+	min-height: var(--tap);
+	color: var(--accent);
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.age-reset:disabled {
+	color: var(--muted);
+	cursor: default;
+}
+
+.age-labels {
+	align-items: end;
+	color: var(--muted);
+	font-size: 0.8125rem;
+}
+
+.age-labels label:last-child {
+	text-align: end;
+}
+
+.age-labels strong {
+	display: block;
+	color: var(--text);
+	font-size: 1rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.age-track {
+	position: relative;
+	container-type: inline-size;
+	height: var(--tap);
+	--step: calc((100cqw - 2 * var(--tap)) / var(--steps));
+	--start: calc(var(--youngest) * var(--step));
+	--end: calc((var(--oldest) - 1) * var(--step) + var(--tap));
+	--trim: calc((var(--end) - var(--start) - var(--tap)) / 2);
+}
+
+.age-track::before {
+	content: "";
+	position: absolute;
+	inset: 0 calc(var(--tap) / 2);
+	margin-block: auto;
+	height: 5px;
+	border-radius: 5px;
+	background: linear-gradient(
+		to right,
+		var(--line) var(--start),
+		var(--accent) var(--start) var(--end),
+		var(--line) var(--end)
+	);
+}
+
+.age-track input {
+	appearance: none;
+	position: absolute;
+	margin: 0;
+	height: var(--tap);
+	background: transparent;
+	cursor: pointer;
+	outline: none;
+	touch-action: pan-y;
+}
+
+.age-track input:first-child {
+	left: 0;
+	width: var(--end);
+	clip-path: inset(0 var(--trim) 0 0);
+}
+
+.age-track input:last-child {
+	right: 0;
+	width: calc(100% - var(--start) - var(--tap));
+	clip-path: inset(0 0 0 var(--trim));
+}
+
+.age-track input:focus-visible,
+.age-track input:active {
+	--halo: var(--accent);
+}
+
+.age-track input::-webkit-slider-thumb {
+	appearance: none;
+	width: var(--tap);
+	height: var(--tap);
+	border-radius: 50%;
+	background: radial-gradient(
+		circle,
+		var(--accent) 11px,
+		var(--bg) 12px 14px,
+		var(--halo, transparent) 15px 16px,
+		transparent 17px
+	);
+}
+
+.age-track input::-moz-range-thumb {
+	width: var(--tap);
+	height: var(--tap);
+	border: none;
+	background: radial-gradient(
+		circle,
+		var(--accent) 11px,
+		var(--bg) 12px 14px,
+		var(--halo, transparent) 15px 16px,
+		transparent 17px
+	);
+}

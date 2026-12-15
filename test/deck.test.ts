@@ -44,6 +44,9 @@ vi.mock('../src/ui/column', () => ({
 			this.el.dataset.visible = String(visible)
 		}
 		endVisit(): void {}
+		remove(): void {
+			this.el.remove()
+		}
 		observeRows(): void {
 			this.el.dataset.observed = String(Number(this.el.dataset.observed ?? '0') + 1)
 		}

@@ -236,7 +236,11 @@ The settings button in each source's header opens source management. You can:
 - Choose from seven cooling options when sorting by temperature.
 - Undo the latest order change while source management remains open. This restores
   the order and keeps any enable/disable choices made afterward.
-- Filter a source by keywords or a regular expression. In its blocklist dialog,
+- Open a source’s filters and drag the two **Article age** handles to show,
+  for example, articles between 2 hours and 4 weeks old. Both limits are
+  optional. Articles without a date stay visible. **Reset** clears only the
+  age limits. Choose **Save filters** to apply your changes.
+- Filter a source by keywords or a regular expression. In the same dialog,
   choose whether **Matching entries** are dimmed and crossed out or hidden.
   This choice is saved per source and is independent of **Blocked domains**.
 - Expand **Settings** to choose a focused or side-by-side reading layout.

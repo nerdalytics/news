@@ -3,6 +3,7 @@ import { peek } from '../cache'
 import { m, message } from '../i18n'
 import { getBlocklist, parseBlockedMode, setBlocklist } from '../settings'
 import { sourceById } from '../sources/index'
+import { ageRangeControl } from './age-range'
 import { blockedModeSelect } from './blocked-mode-select'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
 
@@ -28,7 +29,8 @@ function render(): void {
 	const blocklist = getBlocklist(sourceId)
 	const title = el('h2', undefined, message(m.blocklist.title, { name: source?.name ?? sourceId }))
 	title.id = 'blocklist-title'
-	const hint = el('p', undefined, m.blocklist.description)
+	const age = ageRangeControl(blocklist.age, peek(sourceId)?.items ?? [])
+	const hint = el('p', 'blocklist-field-hint', m.blocklist.description)
 	hint.id = 'blocklist-hint'
 	const keywordsLabel = el('label', 'blocklist-label', m.blocklist.keywords)
 	keywordsLabel.htmlFor = 'blocklist-keywords'
@@ -68,11 +70,9 @@ function render(): void {
 		advanced.setCustomValidity(validation)
 		advanced.setAttribute('aria-invalid', String(invalid))
 		error.textContent = validation
-		preview.textContent = pattern
-			? `/${pattern.source}/${pattern.flags}`
-			: invalid
-				? m.blocklist.invalid
-				: m.blocklist.empty
+		preview.hidden = !pattern && !invalid
+		count.hidden = preview.hidden
+		preview.textContent = pattern ? `/${pattern.source}/${pattern.flags}` : m.blocklist.invalid
 		const items = peek(sourceId)?.items ?? []
 		const matched = pattern
 			? items.filter((item) => pattern.test(item.title) || pattern.test(item.url)).length
@@ -92,20 +92,23 @@ function render(): void {
 			advanced.focus()
 			return
 		}
+		const range = age.value()
 		setBlocklist(sourceId, {
 			keywords: parseKeywords(keywords.value),
 			advanced: advanced.value.trim(),
 			mode: parseBlockedMode(mode.value),
+			...(range && { age: range }),
 		})
 		dialog?.close()
 	})
 	const cancel = dialogCloseButton(dialog, 'link-btn', m.common.cancel)
 
-	const body = el('div', 'action-body')
+	const body = el('div', 'action-body filter-body')
 	body.append(
 		title,
-		hint,
+		age.group,
 		keywordsLabel,
+		hint,
 		keywords,
 		advancedLabel,
 		advancedHint,
@@ -113,11 +116,11 @@ function render(): void {
 		error,
 		preview,
 		count,
-		modeRow,
-		save,
-		cancel
+		modeRow
 	)
-	dialog.replaceChildren(body)
+	const actions = el('div', 'filter-actions')
+	actions.append(cancel, save)
+	dialog.replaceChildren(body, actions)
 	updatePreview()
 }
 
