@@ -1,10 +1,11 @@
+import { projectRoot } from './project'
 import { DAY, SECOND } from './time'
 
 const MAX_AGE_MS = 400 * DAY
 const MAX_AGE_SECONDS = MAX_AGE_MS / SECOND
 
 function cookiePath(): string {
-	return new URL('.', document.baseURI).pathname
+	return projectRoot().pathname
 }
 
 export function parseCookies(header: string): Map<string, string> {
@@ -20,10 +21,18 @@ export function parseCookies(header: string): Map<string, string> {
 }
 
 export function readCookie(name: string): string | undefined {
-	return parseCookies(document.cookie).get(name)
+	try {
+		return parseCookies(document.cookie).get(name)
+	} catch {
+		return undefined
+	}
 }
 
-function writeLegacy(name: string, value: string): void {
+export function replaceCookie(name: string, value: string | null): void {
+	if (value === null) {
+		deleteLegacy(name)
+		return
+	}
 	const secure = location.protocol === 'https:' ? '; Secure' : ''
 	// biome-ignore lint/suspicious/noDocumentCookie: fallback for browsers without the Cookie Store API
 	document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${MAX_AGE_SECONDS}; Path=${cookiePath()}; SameSite=Lax${secure}`
@@ -31,7 +40,7 @@ function writeLegacy(name: string, value: string): void {
 
 export function writeCookie(name: string, value: string): void {
 	if (!('cookieStore' in window)) {
-		writeLegacy(name, value)
+		replaceCookie(name, value)
 		return
 	}
 	cookieStore
@@ -42,7 +51,7 @@ export function writeCookie(name: string, value: string): void {
 			sameSite: 'lax',
 			value: encodeURIComponent(value),
 		})
-		.catch(() => writeLegacy(name, value))
+		.catch(() => replaceCookie(name, value))
 }
 
 function deleteLegacy(name: string): void {

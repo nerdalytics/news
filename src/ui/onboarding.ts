@@ -27,6 +27,10 @@ export function showOnboarding(): void {
 	const body = el('div', 'onboarding-body')
 	const mark = el('div', 'onboarding-mark')
 	mark.innerHTML = MARK
+	const backup = el('button', 'link-btn', 'Back up & restore')
+	backup.type = 'button'
+	backup.onclick = async () => (await import('./backup-dialog')).openBackupDialog()
+	mark.append(backup)
 	const title = el('h1', undefined, 'Choose your sources')
 	title.id = 'onboarding-title'
 	const intro = el(
