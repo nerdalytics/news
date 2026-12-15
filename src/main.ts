@@ -1,5 +1,6 @@
 import { isAvailable, onAvailabilityChange } from './availability'
 import { checkHosted } from './hosted-check'
+import { launchIntent } from './launch'
 import {
 	DESC_MAX,
 	enabledIds,
@@ -53,6 +54,12 @@ async function openSite(site: string, sourceId?: string): Promise<void> {
 	openSiteDialog(site, sourceId)
 }
 
+const intent = launchIntent()
+if (intent.install && !matchMedia('(display-mode: standalone)').matches) {
+	const { showInstall } = await import('./ui/install')
+	await showInstall(intent.install)
+}
+
 const deckElement = required<HTMLElement>('#deck')
 const bar = autoHideBar(required<HTMLElement>('.bar'))
 
@@ -104,7 +111,7 @@ function apply(settings: Settings): void {
 
 async function onboard(): Promise<void> {
 	const { showOnboarding } = await import('./ui/onboarding')
-	showOnboarding()
+	showOnboarding(intent.picks)
 	hideSplash()
 }
 

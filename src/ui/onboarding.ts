@@ -19,7 +19,7 @@ function warmUp(sources: readonly SourceSetting[], started: Set<string>): void {
 	}
 }
 
-export function showOnboarding(): void {
+export function showOnboarding(picks: readonly string[] = []): void {
 	const screen = el('dialog', 'onboarding')
 	screen.setAttribute('aria-labelledby', 'onboarding-title')
 	screen.addEventListener('cancel', (event) => event.preventDefault())
@@ -46,8 +46,14 @@ export function showOnboarding(): void {
 
 	const bulk = el('button', 'link-btn bulk-toggle', 'Enable all')
 	bulk.type = 'button'
+	const pending = new Set(picks.filter((id) => sourceById(id)))
 	const syncBulk = (): void => {
 		const offeredNow = offered(list.read())
+		start.disabled = !offeredNow.some((source) => source.enabled)
+		hint.hidden = !start.disabled && !pending.size
+		hint.textContent = pending.size
+			? 'Some picks are still unavailable. You can start now and keep them enabled.'
+			: 'Switch on at least one source.'
 		bulk.textContent =
 			offeredNow.length > 0 && offeredNow.every((setting) => setting.enabled)
 				? 'Disable all'
@@ -63,9 +69,6 @@ export function showOnboarding(): void {
 	const list = createSourceList({
 		grouped: true,
 		onChange: (sources) => {
-			const chosen = sources.some((source) => source.enabled)
-			start.disabled = !chosen
-			hint.hidden = chosen
 			warmUp(sources, warmed)
 			syncBulk()
 		},
@@ -76,18 +79,28 @@ export function showOnboarding(): void {
 			const source = sourceById(setting.id)
 			return source !== undefined && isAvailable(source)
 		})
-	list.render(offered(getSettings().sources))
-	syncBulk()
+	const render = (sources: readonly SourceSetting[]): void => {
+		list.render(
+			offered(sources).map((source) =>
+				pending.delete(source.id) ? { ...source, enabled: true } : source
+			)
+		)
+		syncBulk()
+	}
+	render(getSettings().sources)
 	onAvailabilityChange(() => {
 		if (screen.isConnected) {
-			list.render(offered(withHiddenSources(list.read())))
-			syncBulk()
+			render(withHiddenSources(list.read()))
 		}
 	})
 	void checkHosted()
 
 	start.addEventListener('click', () => {
-		updateSettings({ sources: withHiddenSources(list.read()) })
+		updateSettings({
+			sources: withHiddenSources(list.read()).map((source) =>
+				pending.has(source.id) ? { ...source, enabled: true } : source
+			),
+		})
 		screen.close()
 		screen.remove()
 	})

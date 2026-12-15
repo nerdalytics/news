@@ -1,0 +1,17 @@
+:root {
+	--tap: 44px;
+	--bg: light-dark(#f6f4ee, #171917);
+	--surface: light-dark(#fffef9, #20231f);
+	--surface-strong: light-dark(#e8e5dc, #30352f);
+	--text: light-dark(#242921, #f2f2e9);
+	--text-visited: light-dark(#70766b, #a4ac9d);
+	--muted: light-dark(#62695d, #a4ac9d);
+	--line: light-dark(#dedfd5, #33382f);
+	--accent: light-dark(#ad4829, #ee9672);
+	--on-accent: light-dark(#fffef9, #241a13);
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--editorial: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+	--safe-top: env(safe-area-inset-top, 0px);
+	--safe-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-inline: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}

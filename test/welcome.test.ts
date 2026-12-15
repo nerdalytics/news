@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+const html = readFileSync('welcome/index.html', 'utf8')
+
+beforeEach(async () => {
+	vi.resetModules()
+	history.replaceState(null, '', '/news/welcome/')
+	document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML
+	class Observer {
+		observe() {}
+	}
+	vi.stubGlobal('matchMedia', () => ({ matches: true }))
+	vi.stubGlobal('IntersectionObserver', Observer)
+	vi.stubGlobal('ResizeObserver', Observer)
+	vi.stubGlobal('fetch', vi.fn())
+	localStorage.setItem('thenews:stats:v1', '{"hn":{}}')
+	await import('../src/welcome/main')
+})
+afterEach(() => {
+	expect(fetch).not.toHaveBeenCalled()
+	expect({ ...localStorage }).toEqual({ 'thenews:stats:v1': '{"hn":{}}' })
+	expect(document.cookie).toBe('')
+	vi.unstubAllGlobals()
+	document.body.replaceChildren()
+	localStorage.clear()
+})
+function tap(selector: string) {
+	document.querySelector<HTMLButtonElement>(selector)!.click()
+}
+it('previews samples through both source controls without a reader session', () => {
+	tap('.tile[aria-label="GitHub"]')
+	expect(document.querySelector('.sample-title strong')?.textContent).toBe('GitHub')
+	expect(document.querySelector('.dock [aria-pressed=true]')?.getAttribute('aria-label')).toBe(
+		'GitHub'
+	)
+	tap('.dock [aria-label="Mastodon"]')
+	expect(document.querySelector('.sample-title strong')?.textContent).toBe('Mastodon')
+	expect(document.querySelectorAll('.paths .selected')).toHaveLength(1)
+})
+it('previews sorting, filtering, new arrivals and activity in isolation', () => {
+	tap('#sort')
+	expect(document.querySelector('.sort-list li')?.getAttribute('data-id')).toBe('github')
+	tap('#sort')
+	expect(document.querySelector('.sort-list li')?.getAttribute('data-id')).toBe('hn')
+	tap('button[value=hide]')
+	expect(document.querySelector('#filtered')?.getAttribute('data-mode')).toBe('hide')
+	tap('#replay')
+	expect(document.querySelector('#fresh')?.textContent).toContain('camera')
+	tap('.activity button:last-child')
+	expect(document.querySelector('.chart strong')?.textContent).toBe('390')
+})
+it('keeps picks across searches and passes only source IDs to the reader', () => {
+	const search = document.querySelector('input')!
+	tap('.catalogue button')
+	search.value = 'WIRED'
+	search.dispatchEvent(new Event('input'))
+	expect(document.querySelectorAll('.catalogue button')).toHaveLength(1)
+	tap('.catalogue button')
+	expect(document.querySelector<HTMLAnchorElement>('#continue')?.href).toBe(
+		`${location.origin}/news/app/#pick=hn,wired`
+	)
+	search.value = 'nonexistent-source'
+	search.dispatchEvent(new Event('input'))
+	expect(document.querySelector('#results')?.textContent).toContain('No matches')
+})

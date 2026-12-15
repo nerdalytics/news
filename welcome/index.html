@@ -4,20 +4,128 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="color-scheme" content="light dark" />
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ee" />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171917" />
+		<meta name="description" content="Read the top stories from Hacker News, Mastodon, GitHub and more. Choose your sources, arrange them your way and see what’s new." />
 		<title>TheNews — A reader for your favorite sites</title>
 		<link rel="icon" href="/favicon.svg" />
-		<style>
-			body { margin: auto; padding: 10vh 6vw; max-width: 40rem; background: light-dark(#f6f4ee, #171917); color: light-dark(#242921,#f2f2e9); font: 1.15rem/1.5 system-ui; }
-			h1 { font: 500 clamp(2.5rem, 8vw, 4.5rem)/1 Georgia, serif; letter-spacing: -.05em; }
-			a { color: light-dark(#ad4829,#ee9672); font-weight: 650; }
-		</style>
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="stylesheet" href="/src/welcome/welcome.css" />
+		<script type="module" src="/src/welcome/main.ts"></script>
 	</head>
 	<body>
-		<main>
-			<strong>TheNews</strong>
-			<h1>What’s new on your favorite sites?</h1>
-			<p>Choose Hacker News, Mastodon, GitHub and more. Read up to 20 top stories from each, with new arrivals in bold.</p>
-			<a href="../app/">Open TheNews →</a>
+		<header class="wrap mast">
+			<a href="#top" class="brand">TheNews</a>
+			<nav aria-label="Main">
+				<a href="#sources">Sources</a>
+				<a href="../app/" class="pill">Open TheNews <span aria-hidden="true">↗</span></a>
+			</nav>
+		</header>
+		<main id="top">
+			<section class="wrap hero" aria-labelledby="headline">
+				<div class="intro">
+					<h1 id="headline">What’s new on your <em>favorite sites?</em></h1>
+					<p>Hacker News, Mastodon, GitHub and more. Pick your sources and catch up on the top 20 stories from each.</p>
+					<a class="primary" href="../app/">Open TheNews <span aria-hidden="true">→</span></a>
+					<div class="devices">
+						<a href="../app/#install-apple"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 5h4M11 19h2"/></svg>iPhone, iPad &amp; Mac</a>
+						<a href="../app/#install-android"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17a10 10 0 0 1 20 0zM5 4l3 4m11-4-3 4"/><circle cx="8" cy="13" r=".7"/><circle cx="16" cy="13" r=".7"/></svg>Android</a>
+					</div>
+					<small>Works in your browser. No account required.</small>
+				</div>
+				<figure class="reader" aria-label="Interactive sample reader">
+					<div class="stage">
+						<svg class="paths" aria-hidden="true"></svg>
+						<div class="orbit" role="group" aria-label="Preview a source"></div>
+						<div class="phone">
+							<div class="screen">
+								<div class="mini-mast"><b class="brand">TheNews</b><time></time></div>
+								<div class="sample" aria-live="polite" aria-atomic="true"></div>
+								<div class="dock" role="group" aria-label="Sample source dock"></div>
+							</div>
+						</div>
+					</div>
+					<figcaption>Tap a source to try the reader <span>·</span> Sample stories</figcaption>
+				</figure>
+			</section>
+			<section class="wrap section" aria-labelledby="features-title">
+				<h2 id="features-title">Make it <em>yours.</em></h2>
+				<div class="features">
+					<article>
+						<h3>Pick the order</h3>
+						<p>Drag sources into place, or move the ones you read most to the top.</p>
+						<ol class="sort-list" aria-label="Sample source order"></ol>
+						<button class="secondary" id="sort">Sort by temperature</button>
+						<span class="sr" id="order-status" role="status"></span>
+					</article>
+					<article>
+						<h3>Spot new stories</h3>
+						<p>New arrivals fly in and stay bold. Stories you’ve opened fade into the background.</p>
+						<ol class="stories" id="fresh"></ol>
+						<button class="secondary" id="replay">Show new stories</button>
+					</article>
+					<article>
+						<h3>Skip the promos</h3>
+						<p>Filter a source by keyword. Try dimming or hiding coupon offers from WIRED.</p>
+						<ol class="stories" id="filtered">
+							<li>The quiet return of the pocket camera</li>
+							<li data-match>Save 20% with this coupon</li>
+							<li>A closer look at the night sky</li>
+						</ol>
+						<div class="segments" role="group" aria-label="Sample blocklist">
+							<button aria-pressed="true" value="show">Show</button>
+							<button aria-pressed="false" value="dim">Dim</button>
+							<button aria-pressed="false" value="hide">Hide</button>
+						</div>
+					</article>
+				</div>
+			</section>
+			<section class="wrap section" id="sources" aria-labelledby="browse-title">
+				<h2 id="browse-title">What do you <em>read?</em></h2>
+				<p>Explore <span id="total"></span> sources. Picks carry over to first-time setup. Existing readers keep their choices.</p>
+				<div class="tools">
+					<input type="search" aria-label="Search sources" placeholder="Search sources" />
+					<select aria-label="Source category"><option value="">All categories</option></select>
+				</div>
+				<div class="catalogue"></div>
+				<div class="pick-actions">
+					<span id="results" role="status"></span>
+					<button id="more" class="text">Show all</button>
+					<a class="pill" href="../app/" id="continue">Open TheNews →</a>
+				</div>
+			</section>
+			<section class="wrap section privacy" aria-labelledby="privacy-title" id="privacy">
+				<div>
+					<h2 id="privacy-title">Your history <em>stays with you.</em></h2>
+					<p>Your settings and reading statistics live in this browser. TheNews fetches stories from external sources. No account or cloud sync.</p>
+					<p>Moving to a new device? Use <strong>Back up &amp; restore</strong> in Settings to take your reading history with you.</p>
+				</div>
+				<figure class="activity">
+					<figcaption>Source opens <small>Sample activity</small></figcaption>
+					<div class="chart"></div>
+					<div class="segments" role="group" aria-label="Sample reading statistics">
+						<button aria-pressed="true">Today</button><button aria-pressed="false">Week</button><button aria-pressed="false">Month</button><button aria-pressed="false">Total</button>
+					</div>
+				</figure>
+			</section>
+			<section class="wrap closing" aria-labelledby="close-title">
+				<h2 id="close-title">One tap <em>away.</em></h2>
+				<p>Keep TheNews on your Home Screen or in your Dock.</p>
+				<a class="primary" href="../app/">Open TheNews <span aria-hidden="true">→</span></a>
+				<div class="devices">
+					<a href="../app/#install-apple">Set up on Apple devices</a>
+					<a href="../app/#install-android">Set up on Android</a>
+				</div>
+			</section>
 		</main>
+		<footer class="wrap mast">
+			<a class="brand" href="#top">TheNews</a>
+			<nav aria-label="Footer">
+				<a href="https://github.com/nerdalytics/news">GitHub</a>
+				<a href="https://github.com/nerdalytics/news/issues">Report an issue</a>
+				<a href="#privacy">Your data</a>
+				<a href="../app/">Open TheNews ↗</a>
+			</nav>
+		</footer>
 	</body>
 </html>

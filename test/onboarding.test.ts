@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { replaceCookie } from '../src/cookies'
 import { getSettings } from '../src/settings'
 
 beforeEach(() => {
 	localStorage.clear()
+	replaceCookie('thenews_sources', null)
 	HTMLDialogElement.prototype.showModal = function () {
 		this.setAttribute('open', '')
 	}
@@ -43,4 +45,14 @@ describe('onboarding', () => {
 		expect(offered.length).toBeGreaterThan(0)
 		expect(offered.every((setting) => setting.enabled)).toBe(true)
 	})
+})
+
+it('stages catalogue choices until the reader confirms and ignores unknown sources', async () => {
+	const { showOnboarding } = await import('../src/ui/onboarding')
+	const before = document.cookie
+	showOnboarding(['hn', 'fake-id', 'github'])
+	const dialog = document.querySelector('.onboarding')!
+	expect(dialog.querySelectorAll('.check:checked')).toHaveLength(2)
+	expect(dialog.querySelector<HTMLButtonElement>('.primary-btn')?.disabled).toBe(false)
+	expect(document.cookie).toBe(before)
 })
