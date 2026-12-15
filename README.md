@@ -32,7 +32,7 @@ even when hidden.
 | Design & creative | Design Tagebuch | Journal du Design | Gràffica |
 | Security | Deutschland sicher im Netz | ZATAZ | MuySeguridad |
 | Science & engineering | ingenieur.de | Trust My Science | Muy Interesante |
-| Blogs & people | Borns IT- und Windows-Blog | BlogNT | Enrique Dans |
+| Blogs & people | Linux und Ich | BlogNT | Enrique Dans |
 
 ### Tech and startups
 

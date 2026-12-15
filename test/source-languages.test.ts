@@ -38,7 +38,7 @@ describe('source languages', () => {
 	})
 
 	it.each([
-		['fedditdach', 'feddit.org', 'dach'],
+		['fedditdach', 'lemmy.world', 'dach@feddit.org'],
 		['jlaifrance', 'jlai.lu', 'france'],
 		['lemmy', 'lemmy.world', 'technology'],
 	])('keeps %s discussions on the requested Lemmy instance', async (id, host, community) => {

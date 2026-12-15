@@ -1528,7 +1528,7 @@ export const SOURCES: readonly SourceMeta[] = [
 		group: 'aggregators',
 		language: 'de',
 		name: 'Feddit · DACH',
-		tagline: 'Hot discussions in German',
+		tagline: 'DACH discussions on Lemmy.world',
 		mark: 'DA',
 		badge: ['#934725', '#ffffff'],
 		accent: ['#934725', '#f2ac88'],
@@ -1566,7 +1566,7 @@ export function sourceById(id: string): SourceMeta | undefined {
 
 const ADAPTERS: Record<string, SourceAdapter> = {
 	...Object.fromEntries(PUBLICATIONS.map(({ id, home }) => [id, wordpress(home)])),
-	fedditdach: community('https://feddit.org', 'dach'),
+	fedditdach: community('https://lemmy.world', 'dach@feddit.org'),
 	jlaifrance: community('https://jlai.lu', 'france'),
 	devto,
 	ghadvisories,
