@@ -1756,7 +1756,7 @@ body[data-status="off"] .meta {
 	translate: 2px 0;
 }
 
-.settings-domains {
+.settings-link + .settings-link {
 	margin-top: 0.5rem;
 	background: var(--bg);
 }
@@ -1976,7 +1976,15 @@ body[data-status="off"] .meta {
 }
 
 .onboarding-mark {
-	display: grid;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.onboarding-mark button {
+	min-height: var(--tap);
+	font-size: 0.875rem;
 }
 
 .onboarding h1 {

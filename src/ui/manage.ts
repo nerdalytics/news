@@ -128,6 +128,9 @@ function renderStatsSection(): HTMLElement {
 		})
 		return button
 	}
+	const backup = el('button', 'settings-link', 'Back up & restore')
+	backup.type = 'button'
+	backup.onclick = async () => (await import('./backup-dialog')).openBackupDialog()
 	section.append(
 		el('h3', undefined, 'Your data'),
 		el(
@@ -137,7 +140,8 @@ function renderStatsSection(): HTMLElement {
 		),
 		stats,
 		domains('favorites'),
-		domains('blocked')
+		domains('blocked'),
+		backup
 	)
 	refreshDomains()
 	return section

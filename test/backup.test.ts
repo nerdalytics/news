@@ -1,0 +1,116 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describeBackup, exportBackup, parseBackup, restoreBackup } from '../src/backup'
+import { deleteCookie, readCookie, replaceCookie, writeCookie } from '../src/cookies'
+import { COOKIE_NAMES } from '../src/settings'
+import { recordClick } from '../src/stats'
+import { recordRead } from '../src/temperature'
+
+function clear(): void {
+	localStorage.clear()
+	for (const name of COOKIE_NAMES) replaceCookie(name, null)
+}
+
+beforeEach(clear)
+afterEach(() => {
+	vi.restoreAllMocks()
+	vi.unstubAllGlobals()
+	document.head.replaceChildren()
+	history.replaceState(null, '', '/')
+	clear()
+})
+
+it('shares the original cookie path for both APIs across nested reader URLs', async () => {
+	history.replaceState(null, '', '/news/')
+	document.head.innerHTML = '<link rel="manifest" href="/news/manifest.webmanifest">'
+	replaceCookie('thenews_theme', 'dark')
+	history.replaceState(null, '', '/news/app/')
+	expect(readCookie('thenews_theme')).toBe('dark')
+	replaceCookie('thenews_theme', 'light')
+	expect(document.cookie.match(/thenews_theme=/g)).toHaveLength(1)
+	history.replaceState(null, '', '/news/')
+	expect(readCookie('thenews_theme')).toBe('light')
+	history.replaceState(null, '', '/news/app/')
+	replaceCookie('thenews_theme', null)
+	expect(readCookie('thenews_theme')).toBeUndefined()
+	const api = { set: vi.fn(async () => {}), delete: vi.fn(async () => {}) }
+	vi.stubGlobal('cookieStore', api)
+	writeCookie('thenews_theme', 'light')
+	await deleteCookie('thenews_theme')
+	expect(api.set).toHaveBeenCalledWith(expect.objectContaining({ path: '/news/' }))
+	expect(api.delete).toHaveBeenCalledWith({ name: 'thenews_theme', path: '/news/' })
+})
+
+describe('personal backups', () => {
+	beforeEach(() => {
+		replaceCookie('thenews_sources', 'github.hn.-wired')
+		replaceCookie('thenews_swipe', 'left_hide.rightlong_next')
+		recordClick('hn')
+		recordRead('hn')
+		localStorage.setItem('thenews:seen:v1:hn', '["https://example.net"]')
+		localStorage.setItem(
+			'thenews:blocklists:v1',
+			JSON.stringify({ wired: { keywords: ['coupon'], advanced: '', mode: 'hide' } })
+		)
+	})
+	it('restores personal data, replacing obsolete state without touching caches or other apps', () => {
+		const data = { ...localStorage }
+		localStorage.setItem('thenews:feed:v1:hn', 'cached')
+		localStorage.setItem('thenews:hosted:v1', 'generated')
+		localStorage.setItem('other', 'secret')
+		const text = exportBackup()
+		expect(text).not.toMatch(/cached|generated|secret/)
+		expect(describeBackup(parseBackup(text))).toContain('2 enabled sources')
+		clear()
+		localStorage.setItem('thenews:seen:v1:github', '[]')
+		localStorage.setItem('other', 'retained')
+		localStorage.setItem('thenews:feed:v1:hn', 'retained')
+		replaceCookie('thenews_theme', 'dark')
+		restoreBackup(text)
+		expect({ ...localStorage }).toEqual({
+			...data,
+			other: 'retained',
+			'thenews:feed:v1:hn': 'retained',
+		})
+		expect(readCookie('thenews_theme')).toBeUndefined()
+		expect(readCookie('thenews_sources')).toBe('github.hn.-wired')
+		expect(readCookie('thenews_swipe')).toBe('left_hide.rightlong_next')
+	})
+
+	it('rejects invalid and unrecognized data before writing anything', () => {
+		const backup = parseBackup(exportBackup())
+		const saved = { ...localStorage }
+		for (const patch of [
+			{ version: 0 },
+			{ data: {} },
+			{ preferences: {} },
+			{ preferences: { ...backup.preferences, unrelated: '1' } },
+			...Object.entries({
+				other: '[]',
+				'thenews:stats:v1': '{"hn":{"all":{}}}',
+				'thenews:seen:v1:__proto__': '[]',
+				'thenews:read:v1': '["javascript:x"]',
+				'thenews:heat:v1': '[]',
+				'thenews:blocklists:v1': '{"hn":{"keywords":[],"advanced":"("}}',
+			}).map(([k, v]) => ({ data: { ...backup.data, [k]: v } })),
+		])
+			expect(() => restoreBackup(JSON.stringify({ ...backup, ...patch }))).toThrow()
+		expect({ ...localStorage }).toEqual(saved)
+	})
+
+	it('rolls back a partial import on quota failure', () => {
+		const text = exportBackup()
+		clear()
+		replaceCookie('thenews_sources', '-github.hn')
+		recordClick('github')
+		localStorage.setItem('thenews:seen:v1:github', '[]')
+		const original = { ...localStorage }
+		const write = Storage.prototype.setItem
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+			if (key === 'thenews:heat:v1') throw new Error('full')
+			write.call(this, key, value)
+		})
+		expect(() => restoreBackup(text)).toThrow('previous data was kept')
+		expect({ ...localStorage }).toEqual(original)
+		expect(readCookie('thenews_sources')).toBe('-github.hn')
+	})
+})
