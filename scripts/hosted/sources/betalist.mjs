@@ -1,5 +1,7 @@
 import { decodeXml, getText } from '../lib.mjs'
 
+const ALTERNATE_LINK_PATTERN = /<link[^>]*rel="alternate"[^>]*href="([^"]+)"/
+
 const ENDPOINT = 'https://betalist.com/startups/feed_original'
 
 function tag(entry, name) {
@@ -16,7 +18,7 @@ function withoutTracking(link) {
 }
 
 function toItem(entry) {
-	const link = /<link[^>]*rel="alternate"[^>]*href="([^"]+)"/.exec(entry)
+	const link = ALTERNATE_LINK_PATTERN.exec(entry)
 	const [name, ...rest] = tag(entry, 'title').split(' – ')
 	return {
 		description: rest.join(' – ') || undefined,

@@ -1,16 +1,17 @@
+import { m } from './i18n'
 import { SOURCES } from './sources/index'
 
 export const WINDOWS = ['hour', 'day', 'week', 'month', 'quarter', 'year', 'all'] as const
 export type Window = (typeof WINDOWS)[number]
 
 export const WINDOW_LABELS: Record<Window, string> = {
-	hour: '1 hour',
-	day: '1 day',
-	week: '1 week',
-	month: '1 month',
-	quarter: '3 months',
-	year: '1 year',
-	all: 'No cooling',
+	hour: m.time.hour,
+	day: m.time.day,
+	week: m.time.week,
+	month: m.time.month,
+	quarter: m.time.quarter,
+	year: m.time.year,
+	all: m.time.forever,
 }
 
 const HOUR = 3_600_000

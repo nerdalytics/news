@@ -1,4 +1,5 @@
 import { deleteCookie } from './cookies'
+import { languageCookie } from './i18n'
 import { COOKIE_NAMES } from './settings'
 
 const STORAGE_PREFIX = 'thenews:'
@@ -11,7 +12,7 @@ function clearStorage(): void {
 }
 
 export async function startFresh(): Promise<void> {
-	await Promise.all(COOKIE_NAMES.map(deleteCookie))
+	await Promise.all([...COOKIE_NAMES, languageCookie].map(deleteCookie))
 	clearStorage()
 	location.replace(location.pathname)
 }

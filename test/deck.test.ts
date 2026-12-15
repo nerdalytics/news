@@ -11,7 +11,6 @@ import {
 } from '../src/settings'
 import { recordRead, temperature } from '../src/temperature'
 import { Deck } from '../src/ui/deck'
-import { SWIPE_LABELS } from '../src/ui/gestures'
 import { openInBrowser } from '../src/ui/open'
 
 vi.mock('../src/ui/column', () => ({
@@ -29,9 +28,9 @@ vi.mock('../src/ui/column', () => ({
 		}
 		activate(): Promise<void> {
 			if (this.el.dataset.loading === 'true') {
-				return new Promise((resolve) =>
+				return new Promise((resolve) => {
 					this.el.addEventListener('feed-settled', () => resolve(), { once: true })
-				)
+				})
 			}
 			return Promise.resolve()
 		}
@@ -196,11 +195,11 @@ describe('swipeLabel', () => {
 		expect(deck.swipeLabel(node, 'favorite')).toBe('Unfavorite')
 	})
 
-	it('uses the shared label for the remaining actions', () => {
+	it('shows the actions available to the reader', () => {
 		const { deck } = makeDeck()
 		const node = row({ url: 'https://label.example/' })
-		expect(deck.swipeLabel(node, 'read')).toBe(SWIPE_LABELS.read)
-		expect(deck.swipeLabel(node, 'next')).toBe(SWIPE_LABELS.next)
+		expect(deck.swipeLabel(node, 'read')).toBe('Read')
+		expect(deck.swipeLabel(node, 'next')).toBe('Next')
 	})
 })
 
@@ -641,7 +640,9 @@ describe('sync, tabs and hash', () => {
 		location.hash = '#github'
 		await vi.waitFor(() => expect(currentTabId(tabsEl)).toBe('github'))
 		location.hash = '#zzz'
-		await new Promise((resolve) => setTimeout(resolve, 0))
+		await new Promise((resolve) => {
+			setTimeout(resolve, 0)
+		})
 		expect(currentTabId(tabsEl)).toBe('github')
 	})
 

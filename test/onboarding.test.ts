@@ -77,7 +77,9 @@ it('only enables matches and keeps a hidden welcome pick when starting to read',
 		.sources.filter((s) => s.enabled)
 		.map((s) => s.id)
 	const { SOURCES } = await import('../src/sources/index')
-	expect(enabled.sort()).toEqual(
-		['hn', ...SOURCES.filter((s) => s.language === 'fr' && !s.hosted).map((s) => s.id)].sort()
+	expect(enabled.sort((a, b) => a.localeCompare(b))).toEqual(
+		['hn', ...SOURCES.filter((s) => s.language === 'fr' && !s.hosted).map((s) => s.id)].sort(
+			(a, b) => a.localeCompare(b)
+		)
 	)
 })

@@ -1,9 +1,12 @@
 import { compileBlocklist } from '../blocklist'
 import { peek } from '../cache'
+import { m, message } from '../i18n'
 import { getBlocklist, parseBlockedMode, setBlocklist } from '../settings'
 import { sourceById } from '../sources/index'
 import { blockedModeSelect } from './blocked-mode-select'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
+
+const SEPARATORS_PATTERN = /[\n,]/
 
 let dialog: HTMLDialogElement | undefined
 let sourceId = ''
@@ -12,7 +15,7 @@ export function parseKeywords(raw: string): string[] {
 	return [
 		...new Set(
 			raw
-				.split(/[\n,]/)
+				.split(SEPARATORS_PATTERN)
 				.map((keyword) => keyword.trim())
 				.filter(Boolean)
 		),
@@ -23,35 +26,27 @@ function render(): void {
 	if (!dialog) return
 	const source = sourceById(sourceId)
 	const blocklist = getBlocklist(sourceId)
-	const title = el('h2', undefined, `${source?.name ?? sourceId} blocklist`)
+	const title = el('h2', undefined, message(m.blocklist.title, { name: source?.name ?? sourceId }))
 	title.id = 'blocklist-title'
-	const hint = el(
-		'p',
-		undefined,
-		'Enter one keyword or phrase per line. Matching ignores case and checks the title and the link.'
-	)
+	const hint = el('p', undefined, m.blocklist.description)
 	hint.id = 'blocklist-hint'
-	const keywordsLabel = el('label', 'blocklist-label', 'Blocklist keywords')
+	const keywordsLabel = el('label', 'blocklist-label', m.blocklist.keywords)
 	keywordsLabel.htmlFor = 'blocklist-keywords'
 	const keywords = el('textarea', 'blocklist-keywords')
 	keywords.id = 'blocklist-keywords'
 	keywords.rows = 4
 	keywords.value = blocklist.keywords.join('\n')
-	keywords.placeholder = 'One keyword or phrase per line'
+	keywords.placeholder = m.blocklist.placeholder
 	keywords.setAttribute('aria-describedby', hint.id)
-	const advancedLabel = el('label', 'blocklist-label', 'Advanced regular expression')
+	const advancedLabel = el('label', 'blocklist-label', m.blocklist.advanced)
 	advancedLabel.htmlFor = 'blocklist-advanced'
-	const advancedHint = el(
-		'p',
-		'blocklist-field-hint',
-		'Optional. Overrides the keywords while set. Clear it to use your keywords again.'
-	)
+	const advancedHint = el('p', 'blocklist-field-hint', m.blocklist.descriptionAdvanced)
 	advancedHint.id = 'blocklist-advanced-hint'
 	const advanced = el('input', 'blocklist-advanced')
 	advanced.id = 'blocklist-advanced'
 	advanced.type = 'text'
 	advanced.value = blocklist.advanced
-	advanced.placeholder = 'Optional regular expression (overrides keywords)'
+	advanced.placeholder = m.blocklist.optional
 	advanced.setAttribute('aria-describedby', 'blocklist-advanced-hint blocklist-error')
 	advanced.setAttribute('autocapitalize', 'none')
 	advanced.setAttribute('autocorrect', 'off')
@@ -64,35 +59,33 @@ function render(): void {
 	count.setAttribute('role', 'status')
 	const modeRow = el('label', 'select-row')
 	const mode = blockedModeSelect(blocklist.mode)
-	modeRow.append(el('span', undefined, 'Matching entries'), mode)
+	modeRow.append(el('span', undefined, m.blocklist.matching), mode)
 
 	const updatePreview = (): boolean => {
 		const pattern = compileBlocklist(parseKeywords(keywords.value), advanced.value)
 		const invalid = advanced.value.trim() !== '' && !pattern
-		const message = invalid
-			? 'Enter a valid regular expression, or clear this field to use your keywords.'
-			: ''
-		advanced.setCustomValidity(message)
+		const validation = invalid ? m.blocklist.validation : ''
+		advanced.setCustomValidity(validation)
 		advanced.setAttribute('aria-invalid', String(invalid))
-		error.textContent = message
+		error.textContent = validation
 		preview.textContent = pattern
 			? `/${pattern.source}/${pattern.flags}`
 			: invalid
-				? 'Invalid regular expression'
-				: 'No keywords yet'
+				? m.blocklist.invalid
+				: m.blocklist.empty
 		const items = peek(sourceId)?.items ?? []
 		const matched = pattern
 			? items.filter((item) => pattern.test(item.title) || pattern.test(item.url)).length
 			: 0
 		count.textContent = invalid
-			? 'Preview unavailable until the regular expression is valid.'
-			: `${matched} of ${items.length} current entries match`
+			? m.blocklist.preview
+			: message(m.blocklist.count, { matched, total: items.length })
 		return !invalid
 	}
 	keywords.addEventListener('input', updatePreview)
 	advanced.addEventListener('input', updatePreview)
 
-	const save = el('button', 'primary-btn', 'Save blocklist')
+	const save = el('button', 'primary-btn', m.blocklist.save)
 	save.type = 'button'
 	save.addEventListener('click', () => {
 		if (!updatePreview()) {
@@ -106,7 +99,7 @@ function render(): void {
 		})
 		dialog?.close()
 	})
-	const cancel = dialogCloseButton(dialog, 'link-btn', 'Cancel')
+	const cancel = dialogCloseButton(dialog, 'link-btn', m.common.cancel)
 
 	const body = el('div', 'action-body')
 	body.append(

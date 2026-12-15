@@ -94,6 +94,12 @@ describe('Column status row', () => {
 		expect(mixed.el.querySelector('.title')?.hasAttribute('lang')).toBe(false)
 	})
 
+	it('labels a cached breach in the UI language and keeps the original title', async () => {
+		const column = await columnFor('hibp')
+		expect(column.el.querySelector('.title')?.textContent).toBe('A title breach')
+		expect(column.el.querySelector('.title')?.hasAttribute('lang')).toBe(false)
+	})
+
 	it('shows the live fetch time for a browser source despite a stale hosted record', async () => {
 		const column = await columnFor('hn', Date.now() - 8 * 3600 * 1000)
 		expect(column.el.querySelector('.col-foot')?.textContent).toContain('Updated just now')
@@ -186,11 +192,10 @@ describe('Column reading controls', () => {
 			await pending
 			expect(column.el.getAttribute('aria-busy')).toBe('false')
 			expect(column.el.querySelector('[role="status"]')?.textContent).toContain('Try again')
-			if (hasCache)
-				expect(column.el.querySelector<HTMLAnchorElement>('.title')?.href).toBe(
-					cached.items[0]?.url
-				)
-			else expect(column.el.querySelector('.skeleton')).toBeNull()
+			expect(column.el.querySelector<HTMLAnchorElement>('.title')?.href).toBe(
+				hasCache ? cached.items[0]?.url : undefined
+			)
+			expect(column.el.querySelector('.skeleton')).toBeNull()
 			refresh.mockResolvedValueOnce(updated)
 			column.el.querySelector<HTMLButtonElement>('[role="status"] button')?.click()
 			await column.refresh()

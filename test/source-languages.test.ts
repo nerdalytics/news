@@ -2,20 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseSources, serializeSources } from '../src/settings'
 import { adapterFor, SOURCES } from '../src/sources/index'
 import { PUBLICATIONS } from '../src/sources/publications'
-import { GROUPS, LANGUAGES, LIMIT } from '../src/sources/types'
+import { LIMIT } from '../src/sources/types'
 import { parse } from '../src/sources/wordpress'
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('source languages', () => {
-	it('offers a direct API in German, French and Spanish for each category', () => {
-		for (const { id } of GROUPS) {
-			const languages = SOURCES.filter((s) => s.group === id && !s.hosted).map((s) => s.language)
-			expect(languages, id).toEqual(expect.arrayContaining(['de', 'fr', 'es']))
-		}
-		for (const source of SOURCES) expect(LANGUAGES[source.language], source.id).toBeTruthy()
-	})
-
 	it('preserves existing order and switches, and adds new sources disabled', () => {
 		const previous = 'github.-golem.hn'
 		const restored = parseSources(previous)

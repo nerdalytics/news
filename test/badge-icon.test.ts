@@ -48,7 +48,10 @@ const badge = (): HTMLElement => {
 	return node
 }
 
-const settled = (): Promise<void> => new Promise((resolve) => queueMicrotask(resolve))
+const settled = (): Promise<void> =>
+	new Promise((resolve) => {
+		queueMicrotask(resolve)
+	})
 
 describe('mountBadgeIcon', () => {
 	it('swaps the mark for the loaded image', async () => {

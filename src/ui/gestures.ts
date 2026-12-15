@@ -1,3 +1,4 @@
+import { m } from '../i18n'
 export const SWIPE_ACTIONS = [
 	'read',
 	'unread',
@@ -12,27 +13,27 @@ export const SWIPE_ACTIONS = [
 export type SwipeAction = (typeof SWIPE_ACTIONS)[number]
 
 export const SWIPE_LABELS: Record<SwipeAction, string> = {
-	block: 'Block',
-	browser: 'Browser',
-	comments: 'Comments',
-	favorite: 'Favorite',
-	hide: 'Hide',
-	next: 'Next',
-	previous: 'Previous',
-	read: 'Read',
-	unread: 'Unread',
+	block: m.actions.block,
+	browser: m.actions.browser,
+	comments: m.actions.comments,
+	favorite: m.actions.favorite,
+	hide: m.actions.hide,
+	next: m.actions.next,
+	previous: m.actions.previous,
+	read: m.actions.read,
+	unread: m.actions.unread,
 }
 
 export const SWIPE_DESCRIPTIONS: Record<SwipeAction, string> = {
-	block: 'Block site',
-	browser: 'Open in browser',
-	comments: 'Comments',
-	favorite: 'Favorite',
-	hide: 'Hide entry',
-	next: 'Next source',
-	previous: 'Previous source',
-	read: 'Mark read',
-	unread: 'Mark unread',
+	block: m.actions.blockSite,
+	browser: m.actions.open,
+	comments: m.actions.comments,
+	favorite: m.actions.favorite,
+	hide: m.actions.hideEntry,
+	next: m.actions.nextSource,
+	previous: m.actions.previousSource,
+	read: m.actions.markRead,
+	unread: m.actions.markUnread,
 }
 
 export function movesSource(action: SwipeAction | undefined): boolean {

@@ -1,3 +1,4 @@
+import { locale, m, message } from './i18n'
 import type { FetchContext } from './sources/types'
 import { SECOND } from './time'
 
@@ -45,24 +46,24 @@ export async function getText(url: string, ctx: FetchContext, accept: string): P
 }
 
 function rateLimitMessage(retryAt: number | undefined): string {
-	if (!retryAt) return 'This source is rate limiting requests. Try again in a few minutes.'
-	const time = new Date(retryAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-	return `This source is rate limiting requests. Try again after ${time}.`
+	if (!retryAt) return m.feed.limited
+	const time = new Date(retryAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+	return message(m.feed.retryAt, { time })
 }
 
 function httpMessage(error: HttpError): string {
 	if (error.status === STATUS.forbidden || error.status === STATUS.tooManyRequests) {
 		return rateLimitMessage(error.retryAt)
 	}
-	return `The source answered with an error (HTTP ${error.status}).`
+	return message(m.feed.http, { status: error.status })
 }
 
 export function describeError(error: unknown, online = navigator.onLine): string {
 	if (error instanceof HttpError) return httpMessage(error)
-	if (!online) return 'You are offline.'
+	if (!online) return m.feed.offline
 	if (error instanceof DOMException && error.name === 'TimeoutError') {
-		return 'The source took too long to answer.'
+		return m.feed.timeout
 	}
-	if (error instanceof TypeError) return 'TheNews could not reach the source.'
-	return 'TheNews could not read the response from the source.'
+	if (error instanceof TypeError) return m.feed.unreachable
+	return m.feed.unreadable
 }

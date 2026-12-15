@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const html = readFileSync('welcome/index.html', 'utf8')
+import { localizeHtml } from '../scripts/localize-html'
+
+const html = localizeHtml(readFileSync('welcome/index.html', 'utf8'))
 
 beforeEach(async () => {
 	vi.resetModules()
@@ -82,4 +84,27 @@ it('narrows a category by language and preserves picks across filters', () => {
 	expect(document.querySelector<HTMLAnchorElement>('#continue')?.href).toBe(
 		`${location.origin}/news/app/#pick=graffica,journaldesign`
 	)
+})
+
+it('shows localized samples and passes the temporary UI language and draft picks to the reader', async () => {
+	vi.resetModules()
+	history.replaceState({ languageDraft: 'hn,unknown' }, '', '/news/welcome/?lang=es')
+	document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML
+	await import('../src/welcome/main')
+	expect(document.documentElement.lang).toBe('es')
+	expect(document.querySelector('.intro h1 em')?.textContent).toBe('tus sitios favoritos?')
+	expect(document.querySelector('input')?.placeholder).toBe('Buscar fuentes')
+	expect(document.querySelector('.sample')?.textContent).toContain(
+		'Un buscador para un millón de libros'
+	)
+	expect(document.querySelector('#continue')?.getAttribute('href')).toBe(
+		`${location.origin}/news/app/?lang=es#pick=hn`
+	)
+	expect(document.querySelector('.catalogue [aria-pressed=true]')?.textContent).toContain(
+		'Hacker News'
+	)
+	expect(document.querySelector('.devices a')?.getAttribute('href')).toBe(
+		`${location.origin}/news/app/?lang=es#install-apple`
+	)
+	expect(document.body.textContent).not.toMatch(/\{\w+\}/)
 })

@@ -7,7 +7,7 @@ export function hostedUrl(id: string): string {
 	return `https://raw.githubusercontent.com/${__REPOSITORY__}/data-${id}/feed.json`
 }
 
-function count(value: unknown, label: unknown): FeedItem['score'] {
+function toScore(value: unknown, label: unknown): FeedItem['score'] {
 	const count = value as { value?: unknown } | undefined
 	if (typeof count?.value !== 'number' || typeof label !== 'string') return undefined
 	return { label, value: count.value }
@@ -35,7 +35,7 @@ function toItem(raw: unknown): FeedItem | undefined {
 	const item: FeedItem = { id: String(entry.id ?? url), title: entry.title, url }
 	copyOptionalFields(item, entry)
 	const score = entry.score as { label?: unknown } | undefined
-	const parsedScore = count(score, score?.label)
+	const parsedScore = toScore(score, score?.label)
 	if (parsedScore) item.score = parsedScore
 	const comments = toComments(entry.comments)
 	if (comments) item.comments = comments

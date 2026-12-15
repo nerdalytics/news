@@ -1,12 +1,13 @@
+import { m } from './i18n'
 export const PERIODS = ['day', 'week', 'month', 'year', 'all'] as const
 export type Period = (typeof PERIODS)[number]
 
 export const PERIOD_LABELS: Record<Period, string> = {
-	day: 'Today',
-	week: 'This week',
-	month: 'This month',
-	year: 'This year',
-	all: 'Total',
+	day: m.stats.today,
+	week: m.stats.thisWeek,
+	month: m.stats.thisMonth,
+	year: m.stats.thisYear,
+	all: m.stats.total,
 }
 
 export const KINDS = ['opens', 'clicks', 'refreshes', 'scroll'] as const

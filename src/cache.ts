@@ -76,7 +76,7 @@ async function timedFetch(source: SourceMeta, priority: RequestPriority): Promis
 
 export function refresh(source: SourceMeta, priority: RequestPriority): Promise<Feed> {
 	const pending = inflight.get(source.id)
-	if (pending) return pending
+	if (pending !== undefined) return pending
 	recordRefresh(source.id)
 	const request = timedFetch(source, priority).finally(() => inflight.delete(source.id))
 	inflight.set(source.id, request)

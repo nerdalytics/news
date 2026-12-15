@@ -6,8 +6,8 @@
 		<meta name="color-scheme" content="light dark" />
 		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ee" />
 		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171917" />
-		<meta name="description" content="Read the top stories from Hacker News, Mastodon, GitHub and more. Choose your sources, arrange them your way and see what’s new." />
-		<title>TheNews — A reader for your favorite sites</title>
+		<meta name="description" content="{{description}}" />
+		<title>TheNews</title>
 		<link rel="icon" href="/favicon.svg" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="stylesheet" href="/src/welcome/welcome.css" />
@@ -16,115 +16,115 @@
 	<body>
 		<header class="wrap mast">
 			<a href="#top" class="brand">TheNews</a>
-			<nav aria-label="Main">
-				<a href="#sources">Sources</a>
-				<a href="../app/" class="pill" aria-label="Open TheNews">Open <span aria-hidden="true">↗</span></a>
+			<nav aria-label="{{welcome.main}}">
+				<a href="#sources">{{common.sources}}</a>
+				<a href="../app/" class="pill" aria-label="{{welcome.openApp}}"><span>{{welcome.open}}</span> <span aria-hidden="true">↗</span></a>
 			</nav>
 		</header>
 		<main id="top">
 			<section class="wrap hero" aria-labelledby="headline">
 				<div class="intro">
-					<h1 id="headline">What’s new on your <em>favorite sites?</em></h1>
-					<p>Hacker News, Mastodon, GitHub and more. Pick your sources and catch up on the top 20 stories from each.</p>
-					<a class="primary" href="../app/">Open TheNews <span aria-hidden="true">→</span></a>
+					<h1 id="headline">{{welcome.headline}}</h1>
+					<p>{{welcome.intro}}</p>
+					<a class="primary" href="../app/"><span>{{welcome.openApp}}</span> <span aria-hidden="true">→</span></a>
 					<div class="devices">
 						<a href="../app/#install-apple"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 5h4M11 19h2"/></svg>iPhone, iPad &amp; Mac</a>
 						<a href="../app/#install-android"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17a10 10 0 0 1 20 0zM5 4l3 4m11-4-3 4"/><circle cx="8" cy="13" r=".7"/><circle cx="16" cy="13" r=".7"/></svg>Android</a>
 					</div>
-					<small>Works in your browser. No account required.</small>
+					<small>{{welcome.browser}}</small>
 				</div>
-				<figure class="reader" aria-label="Interactive sample reader">
+				<figure class="reader" aria-label="{{welcome.reader}}">
 					<div class="stage">
 						<svg class="paths" aria-hidden="true"></svg>
-						<div class="orbit" role="group" aria-label="Preview a source"></div>
+						<fieldset class="orbit" aria-label="{{welcome.preview}}"></fieldset>
 						<div class="phone">
 							<div class="screen">
 								<div class="mini-mast"><b class="brand">TheNews</b><time></time></div>
 								<div class="sample" aria-live="polite" aria-atomic="true"></div>
-								<div class="dock" role="group" aria-label="Sample source dock"></div>
+								<fieldset class="dock" aria-label="{{welcome.dock}}"></fieldset>
 							</div>
 						</div>
 					</div>
-					<figcaption>Tap a source to try the reader <span>·</span> Sample stories</figcaption>
+					<figcaption><span>{{welcome.tap}}</span> <span>·</span> <span>{{welcome.samples}}</span></figcaption>
 				</figure>
 			</section>
 			<section class="wrap section" aria-labelledby="features-title">
-				<h2 id="features-title">Make it <em>yours.</em></h2>
+				<h2 id="features-title">{{welcome.features}}</h2>
 				<div class="features">
 					<article>
-						<h3>Pick the order</h3>
-						<p>Drag sources into place, or move the ones you read most to the top.</p>
-						<ol class="sort-list" aria-label="Sample source order"></ol>
-						<button class="secondary" id="sort">Sort by temperature</button>
+						<h3>{{welcome.order}}</h3>
+						<p>{{welcome.orderHelp}}</p>
+						<ol class="sort-list" aria-label="{{welcome.sampleOrder}}"></ol>
+						<button type="button" class="secondary" id="sort">{{common.sort}}</button>
 						<span class="sr" id="order-status" role="status"></span>
 					</article>
 					<article>
-						<h3>Spot new stories</h3>
-						<p>New arrivals fly in and stay bold. Stories you’ve opened fade into the background.</p>
+						<h3>{{welcome.newStories}}</h3>
+						<p>{{welcome.newHelp}}</p>
 						<ol class="stories" id="fresh"></ol>
-						<button class="secondary" id="replay">Show new stories</button>
+						<button type="button" class="secondary" id="replay">{{welcome.replay}}</button>
 					</article>
 					<article>
-						<h3>Skip the promos</h3>
-						<p>Filter a source by keyword. Try dimming or hiding coupon offers from WIRED.</p>
+						<h3>{{welcome.promos}}</h3>
+						<p>{{welcome.promosHelp}}</p>
 						<ol class="stories" id="filtered">
-							<li>The quiet return of the pocket camera</li>
-							<li data-match>Save 20% with this coupon</li>
-							<li>A closer look at the night sky</li>
+							<li>{{welcome.camera}}</li>
+							<li data-match>{{welcome.coupon}}</li>
+							<li>{{welcome.sky}}</li>
 						</ol>
-						<div class="segments" role="group" aria-label="Sample blocklist">
-							<button aria-pressed="true" value="show">Show</button>
-							<button aria-pressed="false" value="dim">Dim</button>
-							<button aria-pressed="false" value="hide">Hide</button>
-						</div>
+						<fieldset class="segments" aria-label="{{welcome.sampleBlocklist}}">
+							<button type="button" aria-pressed="true" value="show">{{welcome.show}}</button>
+							<button type="button" aria-pressed="false" value="dim">{{welcome.dim}}</button>
+							<button type="button" aria-pressed="false" value="hide">{{actions.hide}}</button>
+						</fieldset>
 					</article>
 				</div>
 			</section>
 			<section class="wrap section" id="sources" aria-labelledby="browse-title">
-				<h2 id="browse-title">What do you <em>read?</em></h2>
-				<p>Explore <span id="total"></span> sources. Picks carry over to first-time setup. Existing readers keep their choices.</p>
+				<h2 id="browse-title">{{welcome.browse}}</h2>
+				<p>{{welcome.picks}}</p>
 				<div class="tools">
-					<input type="search" aria-label="Search sources" placeholder="Search sources" />
-					<select aria-label="Source category"><option value="">All categories</option></select>
+					<input type="search" aria-label="{{common.search}}" />
+					<select aria-label="{{welcome.category}}"><option value="">{{welcome.allCategories}}</option></select>
 				</div>
 				<div class="pick-actions">
 					<span id="results" role="status"></span>
-					<button id="more" class="text">Show all</button>
-					<a class="pill" href="../app/" id="continue">Open TheNews →</a>
+					<button type="button" id="more" class="text">{{welcome.more}}</button>
+					<a class="pill" href="../app/" id="continue"><span>{{welcome.openApp}}</span> →</a>
 				</div>
 				<div class="catalogue"></div>
 			</section>
 			<section class="wrap section privacy" aria-labelledby="privacy-title" id="privacy">
 				<div>
-					<h2 id="privacy-title">Your history <em>stays with you.</em></h2>
-					<p>Your settings and reading statistics live in this browser. TheNews fetches stories from external sources. No account or cloud sync.</p>
-					<p>Moving to a new device? Use <strong>Back up &amp; restore</strong> in Settings to take your reading history with you.</p>
+					<h2 id="privacy-title">{{welcome.privacy}}</h2>
+					<p>{{welcome.storage}}</p>
+					<p>{{welcome.transfer}}</p>
 				</div>
 				<figure class="activity">
-					<figcaption>Source opens <small>Sample activity</small></figcaption>
+					<figcaption><span>{{stats.opens}}</span> <small>{{welcome.sampleActivity}}</small></figcaption>
 					<div class="chart"></div>
-					<div class="segments" role="group" aria-label="Sample reading statistics">
-						<button aria-pressed="true">Today</button><button aria-pressed="false">Week</button><button aria-pressed="false">Month</button><button aria-pressed="false">Total</button>
-					</div>
+					<fieldset class="segments" aria-label="{{welcome.sampleStats}}">
+						<button type="button" aria-pressed="true">{{stats.today}}</button><button type="button" aria-pressed="false">{{stats.week}}</button><button type="button" aria-pressed="false">{{stats.month}}</button><button type="button" aria-pressed="false">{{stats.total}}</button>
+					</fieldset>
 				</figure>
 			</section>
 			<section class="wrap closing" aria-labelledby="close-title">
-				<h2 id="close-title">One tap <em>away.</em></h2>
-				<p>Keep TheNews on your Home Screen or in your Dock.</p>
-				<a class="primary" href="../app/">Open TheNews <span aria-hidden="true">→</span></a>
+				<h2 id="close-title">{{welcome.closing}}</h2>
+				<p>{{welcome.pin}}</p>
+				<a class="primary" href="../app/"><span>{{welcome.openApp}}</span> <span aria-hidden="true">→</span></a>
 				<div class="devices">
-					<a href="../app/#install-apple">Set up on Apple devices</a>
-					<a href="../app/#install-android">Set up on Android</a>
+					<a href="../app/#install-apple">{{welcome.apple}}</a>
+					<a href="../app/#install-android">{{welcome.android}}</a>
 				</div>
 			</section>
 		</main>
 		<footer class="wrap mast">
 			<a class="brand" href="#top">TheNews</a>
-			<nav aria-label="Footer">
+			<nav aria-label="{{welcome.footer}}">
 				<a href="https://github.com/nerdalytics/news">GitHub</a>
-				<a href="https://github.com/nerdalytics/news/issues">Report an issue</a>
-				<a href="#privacy">Your data</a>
-				<a href="../app/">Open TheNews ↗</a>
+				<a href="https://github.com/nerdalytics/news/issues">{{welcome.report}}</a>
+				<a href="#privacy">{{common.data}}</a>
+				<a href="../app/"><span>{{welcome.openApp}}</span> ↗</a>
 			</nav>
 		</footer>
 	</body>

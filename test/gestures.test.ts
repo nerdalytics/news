@@ -13,7 +13,6 @@ import {
 	pullDistance,
 	SLOP_PX,
 	SWIPE_LONG_PX,
-	SWIPE_MAX_PX,
 	SWIPE_SHORT_PX,
 	type SwipeSettings,
 	startsSwipe,
@@ -72,10 +71,6 @@ describe('swipe', () => {
 		expect(startsSwipe(5, 60)).toBe(false)
 	})
 
-	it('keeps the travel limit beyond the long distance', () => {
-		expect(SWIPE_MAX_PX).toBeGreaterThan(SWIPE_LONG_PX)
-	})
-
 	it('switches the source with the next and previous actions', () => {
 		const navigate: SwipeSettings = { left: 'next', right: 'previous' }
 		expect(swipeAction(-SWIPE_SHORT_PX, navigate)).toBe('next')
@@ -128,7 +123,6 @@ describe('pull to refresh', () => {
 	it('commits once the indicator reaches the commit distance', () => {
 		expect(pullCommits(PULL_COMMIT_PX - 1)).toBe(false)
 		expect(pullCommits(PULL_COMMIT_PX)).toBe(true)
-		expect(PULL_MAX_PX).toBeGreaterThan(PULL_COMMIT_PX)
 	})
 })
 

@@ -1,0 +1,36 @@
+import { readCookie, replaceCookie } from '../cookies'
+import { languageCookie, languageNames, m, selected } from '../i18n'
+import { el } from './dom'
+
+export function interfaceLanguage(draft?: () => string): HTMLLabelElement {
+	const label = el('label', 'interface-language')
+	const select = el('select', 'select')
+	select.append(new Option(m.common.automatic, ''))
+	for (const [code, name] of Object.entries(languageNames)) {
+		const option = new Option(name, code)
+		option.lang = code
+		select.append(option)
+	}
+	select.value = selected
+	select.onchange = () => {
+		const url = new URL(location.href)
+		const choice = select.value
+		try {
+			replaceCookie(languageCookie, choice || null, new URL('../', document.baseURI).pathname)
+		} catch {}
+		if ((readCookie(languageCookie) ?? '') === choice) url.searchParams.delete('lang')
+		else url.searchParams.set('lang', choice || 'auto')
+		history.replaceState({ ...history.state, languageDraft: draft?.() }, '', url)
+		location.reload()
+	}
+	label.append(el('span', undefined, m.common.interface), select)
+	return label
+}
+
+export function takeLanguageDraft(): string | undefined {
+	const draft: unknown = history.state?.languageDraft
+	if (typeof draft !== 'string') return undefined
+	const { languageDraft: _draft, ...state } = history.state
+	history.replaceState(state, '')
+	return draft
+}

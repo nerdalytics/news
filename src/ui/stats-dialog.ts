@@ -1,3 +1,4 @@
+import { decimal, language, locale, m, message } from '../i18n'
 import './stats.css'
 import { hiddenCount, showAllHidden } from '../hidden'
 import { readCount } from '../read'
@@ -19,13 +20,13 @@ import { cadenceFactor, temperature } from '../temperature'
 import { dialogCloseButton, el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { type DomainListKind, openDomainListDialog } from './domain-list-dialog'
 
-const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 })
+const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
 const PERIOD_SHORT_LABELS: Record<Period, string> = {
-	day: 'Today',
-	week: 'Week',
-	month: 'Month',
-	year: 'Year',
-	all: 'Total',
+	day: m.stats.today,
+	week: m.stats.week,
+	month: m.stats.month,
+	year: m.stats.year,
+	all: m.stats.total,
 }
 
 interface SourceActivity {
@@ -45,19 +46,21 @@ function counters(bucket: Bucket, averages = false, now = Date.now()): HTMLDList
 	const list = el('dl', 'stats-metrics')
 	const days = elapsedDays(bucket, now)
 	for (const [kind, label] of [
-		['opens', 'Source opens'],
-		['clicks', 'Link clicks'],
-		['refreshes', 'Refreshes'],
+		['opens', m.stats.opens],
+		['clicks', m.stats.clicks],
+		['refreshes', m.stats.refreshes],
 	] as const) {
 		list.append(
 			metric(
 				label,
 				number.format(bucket[kind]),
-				averages ? `${(bucket[kind] / days).toFixed(1)} / day` : undefined
+				averages
+					? message(m.stats.daily, { value: decimal.format(bucket[kind] / days) })
+					: undefined
 			)
 		)
 	}
-	list.append(metric('Scroll distance', number.format(Math.round(bucket.scroll)), 'pixels'))
+	list.append(metric(m.stats.scroll, number.format(Math.round(bucket.scroll)), m.stats.pixels))
 	return list
 }
 
@@ -79,10 +82,10 @@ function disclosure(title: string, className: string): HTMLDetailsElement {
 }
 
 function activity(store: StatsStore, now: number): HTMLElement {
-	const node = section('Your activity', 'stats-activity', 'stats-activity-title')
+	const node = section(m.stats.activity, 'stats-activity', 'stats-activity-title')
 	const periods = el('div', 'stats-periods')
 	periods.setAttribute('role', 'group')
-	periods.setAttribute('aria-label', 'Activity period')
+	periods.setAttribute('aria-label', m.stats.period)
 	const content = el('div', 'stats-period-content')
 	content.id = 'stats-period-content'
 	content.setAttribute('aria-live', 'polite')
@@ -90,17 +93,14 @@ function activity(store: StatsStore, now: number): HTMLElement {
 	const buttons = new Map<Period, HTMLButtonElement>()
 	const selectPeriod = (period: Period): void => {
 		for (const [id, button] of buttons) button.setAttribute('aria-pressed', String(id === period))
-		content.setAttribute('aria-label', `${PERIOD_LABELS[period]} activity`)
+		content.setAttribute(
+			'aria-label',
+			message(m.stats.periodLabel, { period: PERIOD_LABELS[period] })
+		)
 		const totals = totalsFor(store, period, now)
 		content.replaceChildren(counters(totals, true, now))
 		if (totals.opens + totals.clicks + totals.refreshes + totals.scroll === 0)
-			content.append(
-				el(
-					'p',
-					'stats-empty',
-					'No activity recorded for this period yet. Counts appear as you read.'
-				)
-			)
+			content.append(el('p', 'stats-empty', m.stats.empty))
 	}
 	for (const period of PERIODS) {
 		const label = PERIOD_LABELS[period]
@@ -118,18 +118,18 @@ function activity(store: StatsStore, now: number): HTMLElement {
 }
 
 function libraries(): HTMLElement {
-	const node = disclosure('Saved in this browser', 'stats-library')
+	const node = disclosure(m.stats.saved, 'stats-library')
 	const list = el('dl', 'stats-library-grid')
 	const hidden = el('div', 'stats-metric stats-hidden')
 	const renderHidden = (): void => {
 		const count = hiddenCount()
 		hidden.replaceChildren(
-			el('dt', 'stats-label', 'Hidden entries'),
+			el('dt', 'stats-label', m.stats.hidden),
 			el('dd', 'stats-value', number.format(count))
 		)
 		if (count === 0) return
 		const action = el('dd', 'stats-note')
-		const restore = el('button', 'link-btn stats-restore', 'Show them again')
+		const restore = el('button', 'link-btn stats-restore', m.stats.restore)
 		restore.type = 'button'
 		restore.addEventListener('click', () => {
 			showAllHidden()
@@ -146,10 +146,15 @@ function libraries(): HTMLElement {
 	const domainMetric = (kind: DomainListKind, label: string): HTMLElement => {
 		const card = metric(label, number.format(getSettings()[kind].length))
 		const action = el('dd', 'stats-note')
-		const button = el('button', 'link-btn stats-manage-domains', 'Manage')
+		const button = el('button', 'link-btn stats-manage-domains', m.stats.manage)
 		button.type = 'button'
 		button.dataset.kind = kind
-		button.setAttribute('aria-label', `Manage ${label.toLowerCase()}`)
+		button.setAttribute(
+			'aria-label',
+			message(m.stats.manageLabel, {
+				label: language === 'de' ? label : label.toLocaleLowerCase(locale),
+			})
+		)
 		button.addEventListener('click', () => {
 			openDomainListDialog(kind).addEventListener(
 				'close',
@@ -166,9 +171,9 @@ function libraries(): HTMLElement {
 	}
 	list.append(
 		hidden,
-		domainMetric('favorites', 'Favorite domains'),
-		domainMetric('blocked', 'Blocked domains'),
-		metric('Distinct links opened', number.format(readCount()), 'Up to 500 remembered links')
+		domainMetric('favorites', m.common.favorites),
+		domainMetric('blocked', m.common.blocked),
+		metric(m.stats.links, number.format(readCount()), m.stats.limit)
 	)
 	node.append(list)
 	return node
@@ -184,17 +189,18 @@ function heatMeter(heat: number, peak: number): HTMLElement {
 
 function heatValue(heat: number): HTMLElement {
 	const value = el('span', 'stats-heat-value')
-	value.append(el('strong', undefined, heat.toFixed(1)), el('span', undefined, 'heat'))
+	value.append(el('strong', undefined, decimal.format(heat)), el('span', undefined, m.stats.heat))
 	return value
 }
 
 function groups(entries: readonly SourceActivity[]): HTMLElement {
-	const node = disclosure('Activity by group', 'stats-groups')
+	const node = disclosure(m.stats.byGroup, 'stats-groups')
 	const list = el('div', 'stats-group-list')
 	const totals = GROUPS.map((group) => {
 		const bucket: Bucket = { at: 0, opens: 0, clicks: 0, refreshes: 0, scroll: 0 }
 		let heat = 0
-		for (const entry of entries.filter((entry) => entry.source.group === group.id)) {
+		for (const entry of entries) {
+			if (entry.source.group !== group.id) continue
 			bucket.opens += entry.bucket.opens
 			bucket.clicks += entry.bucket.clicks
 			bucket.refreshes += entry.bucket.refreshes
@@ -211,11 +217,11 @@ function groups(entries: readonly SourceActivity[]): HTMLElement {
 		name.style.setProperty('--group-color', group.color)
 		summary.append(name, heatValue(heat), heatMeter(heat, peak))
 		const body = el('div', 'stats-detail-body')
-		body.append(el('p', 'stats-note', 'All-time activity'), counters(bucket))
+		body.append(el('p', 'stats-note', m.stats.allTime), counters(bucket))
 		details.append(summary, body)
 		list.append(details)
 	}
-	node.append(el('p', 'stats-note', '7-day heat · expand a group for all-time activity.'), list)
+	node.append(el('p', 'stats-note', m.stats.groupsHelp), list)
 	return node
 }
 
@@ -237,9 +243,13 @@ function sourceDetails(entry: SourceActivity, rank: number, peak: number): HTMLE
 	summary.append(name, heatValue(heat), heatMeter(heat, peak))
 	const body = el('div', 'stats-detail-body')
 	body.append(
-		el('p', 'stats-note', 'All-time activity'),
+		el('p', 'stats-note', m.stats.allTime),
 		counters(bucket),
-		el('p', 'stats-cadence', `Cadence adjustment ×${cadenceFactor(source.id).toFixed(1)}`)
+		el(
+			'p',
+			'stats-cadence',
+			message(m.stats.factor, { value: decimal.format(cadenceFactor(source.id)) })
+		)
 	)
 	details.append(summary, body)
 	row.append(details)
@@ -247,28 +257,18 @@ function sourceDetails(entry: SourceActivity, rank: number, peak: number): HTMLE
 }
 
 function sources(entries: readonly SourceActivity[]): HTMLElement {
-	const node = section('Sources', 'stats-sources', 'stats-sources-title')
-	node.append(
-		el(
-			'p',
-			'stats-note',
-			'Hottest first · 7-day half-life. Expand a source for its all-time activity.'
-		)
-	)
+	const node = section(m.common.sources, 'stats-sources', 'stats-sources-title')
+	node.append(el('p', 'stats-note', m.stats.bySource))
 	const explainer = el('details', 'stats-explainer')
 	explainer.append(
-		el('summary', undefined, 'How temperature works'),
-		el(
-			'p',
-			undefined,
-			'Heat reflects engagement and gradually cools, with a half-life of seven days. It is not a count for the calendar week. Hosted sources are adjusted for their refresh cadence, so slower feeds are not penalized.'
-		)
+		el('summary', undefined, m.stats.explanation),
+		el('p', undefined, m.stats.detail)
 	)
 	node.append(explainer)
 	const search = el('input', 'stats-search')
 	search.type = 'search'
-	search.placeholder = 'Find a source'
-	search.setAttribute('aria-label', 'Search reading statistics')
+	search.placeholder = m.stats.find
+	search.setAttribute('aria-label', m.stats.search)
 	const count = el('p', 'stats-result-count')
 	count.setAttribute('role', 'status')
 	const list = el('ol', 'stats-source-list')
@@ -277,17 +277,19 @@ function sources(entries: readonly SourceActivity[]): HTMLElement {
 	const rows = sorted.map((entry, index) => {
 		const row = sourceDetails(entry, index + 1, peak)
 		list.append(row)
-		return { row, text: `${entry.source.name} ${entry.source.tagline}`.toLocaleLowerCase() }
+		return { row, text: `${entry.source.name} ${entry.source.tagline}`.toLocaleLowerCase(locale) }
 	})
 	const renderSearch = (): void => {
-		const query = search.value.trim().toLocaleLowerCase()
+		const query = search.value.trim().toLocaleLowerCase(locale)
 		let matches = 0
 		for (const { row, text } of rows) {
 			row.hidden = !text.includes(query)
 			if (!row.hidden) matches++
 		}
 		count.textContent =
-			matches === 0 ? 'No matching sources.' : `${matches} of ${entries.length} sources`
+			matches === 0
+				? m.stats.noMatches
+				: message(m.stats.results, { matches, total: entries.length })
 	}
 	search.addEventListener('input', renderSearch)
 	renderSearch()
@@ -305,9 +307,9 @@ export function openStatsDialog(): HTMLDialogElement {
 	dialog.setAttribute('aria-labelledby', 'stats-title')
 	dialog.setAttribute('closedby', 'any')
 	const head = el('header', 'sheet-head')
-	const title = el('h2', undefined, 'Reading statistics')
+	const title = el('h2', undefined, m.common.stats)
 	title.id = 'stats-title'
-	const done = dialogCloseButton(dialog, 'link-btn done', 'Done')
+	const done = dialogCloseButton(dialog, 'link-btn done', m.common.done)
 	head.append(title, done)
 	const body = el('div', 'sheet-body stats-body')
 	const store = readStats()

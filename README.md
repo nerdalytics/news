@@ -15,6 +15,14 @@ or go straight to the [reader](https://nerdalytics.github.io/news/app/).
 The reader starts with your picks. Switch on any other sources you want,
 drag them into order and tap **Start reading**.
 
+The interface follows your browser's preferred languages. It uses English
+if none of them match. Choose **English**, **Deutsch**, **Français** or
+**Español** on the welcome page, during setup or in **Settings**. Changing
+the language reloads the page and keeps your source choices. Select
+**Browser language** to follow your device again. This preference stays in
+this browser and is separate from your reading backup.
+
+Headlines and article descriptions stay in the language of the publisher.
 Open **Languages** to choose one or more languages. Search by name to narrow
 the list further. The filter uses the main language of each source. Some
 feeds carry stories in several languages and are listed under **Multilingual**.
@@ -290,6 +298,47 @@ Pages.
 The UI targets current mobile Safari and desktop Chrome/Firefox. Layout uses
 intrinsic grid, subgrid, and flexbox without viewport or container-size breakpoints.
 Motion follows the system's reduced-motion preference.
+
+### Editing interface copy
+
+Edit [English](src/i18n/en.json), [German](src/i18n/de.json),
+[French](src/i18n/fr.json) or [Spanish](src/i18n/es.json). Each file groups
+the text by purpose. Start with the English wording, then review each
+translation in context. Keep placeholders such as `{name}` and `{total}`
+in every language. Move them as needed. On the welcome page, a pair of
+asterisks marks the words to emphasize. Source descriptions use the
+source ID as the key in `taglines`.
+
+Use `?lang=de`, `?lang=fr`, `?lang=es` or `?lang=en` on either page
+to preview a language without changing your preference.
+
+### Lint and test coverage
+
+Run `npm run check` for Biome and `npm run ci` for the whole suite.
+Write copy as `m.common.search` or `message(m.feed.settings, { name })`.
+Use `{{common.search}}` for text or an accessible label in the welcome
+template. The build supplies an English fallback before the browser
+loads the selected language.
+
+- [Interface copy](scripts/biome/no-inline-copy.js) checks literal text in
+  DOM assignments, accessibility attributes and UI helpers. Add new helpers
+  to `copyArguments` with the positions of their text arguments. Feed data,
+  source IDs and CSS classes can pass through unchanged.
+- [Reader rules](scripts/biome/reader.js) check source declarations,
+  gesture limits, heat settings and SVG styling.
+- [Project rules](scripts/biome/project.js) compare translation keys and
+  placeholders, source IDs, badges, language coverage and workflow schedules.
+  [The lint script](scripts/biome/lint-project.mjs) gives Biome the HTML text,
+  JSON messages and registry data together in a temporary module. The script
+  removes it when the check finishes.
+- [Rule fixtures](scripts/biome/verify.mjs) run the installed Biome CLI
+  against valid code and deliberate violations. Vitest exercises the reader,
+  feed adapters, welcome page and the behavior of our development tools.
+
+[Biome](biome.json) checks HTML and JavaScript for accessibility issues
+and treats lint warnings as failures in CI. The browser build uses Vite's
+extensionless imports. Node scripts can use Node APIs. Background feeds load
+one at a time so they don't compete with the feed you're reading.
 
 ## License
 

@@ -1,5 +1,6 @@
 import { parseCookies, replaceCookie } from './cookies'
 import { safeUrl } from './format'
+import { locale, m, message, plural } from './i18n'
 import {
 	COOKIE_NAMES,
 	DESC_MAX,
@@ -11,6 +12,10 @@ import {
 import { KINDS, PERIODS, type StatsStore, totalsFor } from './stats'
 import { WINDOWS } from './temperature'
 
+const SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/
+const DISABLED_PREFIX_PATTERN = /^-/
+const DIGITS_PATTERN = /^\d+$/
+
 const STATS = 'thenews:stats:v1'
 const HEAT = 'thenews:heat:v1'
 const READ = 'thenews:read:v1'
@@ -20,7 +25,7 @@ const FAVORITES = 'thenews:favorites:v1'
 const BLOCKLISTS = 'thenews:blocklists:v1'
 const SEEN = 'thenews:seen:v1:'
 const fixedKeys = [STATS, HEAT, BLOCKLISTS, READ, HIDDEN, BLOCKED, FAVORITES]
-const isId = (id: string) => /^[a-z0-9][a-z0-9-]*$/.test(id) && !Object.hasOwn(Object.prototype, id)
+const isId = (id: string) => SOURCE_ID_PATTERN.test(id) && !Object.hasOwn(Object.prototype, id)
 const isSeen = (key: string) => key.startsWith(SEEN) && isId(key.slice(SEEN.length))
 
 interface Snapshot {
@@ -109,7 +114,7 @@ function validPreference(name: string, value: unknown): boolean {
 		return false
 	switch (name) {
 		case 'thenews_sources': {
-			const ids = value.split('.').map((token) => token.replace(/^-/, ''))
+			const ids = value.split('.').map((token) => token.replace(DISABLED_PREFIX_PATTERN, ''))
 			return ids.every(isId) && new Set(ids).size === ids.length
 		}
 		case 'thenews_swipe':
@@ -121,7 +126,7 @@ function validPreference(name: string, value: unknown): boolean {
 		case 'thenews_blockedmode':
 			return ['hide', 'dim'].includes(value)
 		case 'thenews_desclines':
-			return /^\d+$/.test(value) && Number(value) <= DESC_MAX
+			return DIGITS_PATTERN.test(value) && Number(value) <= DESC_MAX
 		default:
 			return value === '1' || value === '0'
 	}
@@ -164,19 +169,25 @@ export function exportBackup(): string {
 }
 
 export function describeBackup(backup: Backup): string {
-	const date = new Date(backup.created).toLocaleString()
+	const date = new Date(backup.created).toLocaleString(locale)
 	const sources = parseSources(backup.preferences.thenews_sources ?? undefined).filter(
 		(s) => s.enabled
 	)
 	const stats: StatsStore = JSON.parse(backup.data[STATS] ?? '{}')
 	const totals = totalsFor(stats, 'all')
 	const read = JSON.parse(backup.data[READ] ?? '[]')
-	return `Saved ${date} · ${sources.length} enabled sources · ${read.length} remembered links · ${totals.opens} source opens · ${totals.clicks} clicks`
+	return message(m.backup.summary, {
+		date,
+		sources: `${sources.length} ${plural.select(sources.length) === 'one' ? m.backup.enabledSource : m.backup.enabledSources}`,
+		links: read.length.toLocaleString(locale),
+		opens: totals.opens.toLocaleString(locale),
+		clicks: totals.clicks.toLocaleString(locale),
+	})
 }
 
 function apply(target: Snapshot, previous: Snapshot): void {
 	for (const key of Object.keys(previous.data)) {
-		if (target.data[key] == null) localStorage.removeItem(key)
+		if (target.data[key] === null || target.data[key] === undefined) localStorage.removeItem(key)
 	}
 	for (const [key, value] of Object.entries(target.data)) {
 		if (value !== null) localStorage.setItem(key, value)
@@ -199,10 +210,8 @@ export function restoreBackup(text: string): void {
 		try {
 			apply(original, snapshot())
 		} catch {
-			throw new Error('Restore was interrupted. Check your browser storage and keep your backup.')
+			throw new Error(m.backup.interrupted)
 		}
-		throw new Error(
-			'Restore failed. Your previous data was kept. Check available storage and cookie settings.'
-		)
+		throw new Error(m.backup.failed)
 	}
 }

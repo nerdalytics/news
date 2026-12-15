@@ -1,4 +1,5 @@
 import { compileBlocklist } from '../blocklist'
+import { decimal, locale, m, message } from '../i18n'
 import { getBlocklist, type SourceSetting } from '../settings'
 import { sourceById } from '../sources/index'
 import { GROUPS, type GroupId, groupColor, LANGUAGES, type SourceMeta } from '../sources/types'
@@ -37,8 +38,11 @@ function updateFilter(button: HTMLButtonElement, source: SourceMeta): void {
 	const blocklist = getBlocklist(source.id)
 	const active = compileBlocklist(blocklist.keywords, blocklist.advanced) !== null
 	button.classList.toggle('has-filter', active)
-	button.setAttribute('aria-label', `Blocklist for ${source.name}${active ? ', active' : ''}`)
-	button.title = active ? 'Edit active blocklist' : 'Set a blocklist'
+	button.setAttribute(
+		'aria-label',
+		message(active ? m.blocklist.active : m.blocklist.forSource, { name: source.name })
+	)
+	button.title = active ? m.blocklist.edit : m.blocklist.set
 }
 
 function fuzzyMatch(query: string, text: string): boolean {
@@ -51,7 +55,8 @@ function fuzzyMatch(query: string, text: string): boolean {
 }
 
 function describe(source: SourceMeta): string {
-	const marks = source.comments ? ['comments', source.fetch] : [source.fetch]
+	const method = source.fetch === 'browser' ? m.filters.browser : source.fetch
+	const marks = source.comments ? [m.filters.comments, method] : [method]
 	return `${LANGUAGES[source.language]} · ${source.tagline} · ${marks.join(' · ')}`
 }
 
@@ -103,7 +108,7 @@ function renderRow(
 
 	const handle = el('button', 'handle')
 	handle.type = 'button'
-	handle.setAttribute('aria-label', `Reorder ${source.name}. Drag, or use the arrow keys.`)
+	handle.setAttribute('aria-label', message(m.filters.move, { name: source.name }))
 	handle.append(icon('grip'))
 
 	row.append(main, filter, handle)
@@ -128,12 +133,12 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		)
 
 	const searchWrap = el('search', 'src-search-wrap')
-	const searchLabel = el('label', 'visually-hidden', 'Search sources')
+	const searchLabel = el('label', 'visually-hidden', m.common.search)
 	searchLabel.htmlFor = `${prefix}-search`
 	const search = el('input', 'src-search')
 	search.id = searchLabel.htmlFor
 	search.type = 'search'
-	search.placeholder = 'Search sources'
+	search.placeholder = m.common.search
 	search.setAttribute('autocomplete', 'off')
 	search.setAttribute('autocorrect', 'off')
 	search.setAttribute('autocapitalize', 'none')
@@ -146,7 +151,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	search.setAttribute('aria-describedby', searchNote.id)
 	const languages = createLanguageFilter(() => applyFilter())
 	searchWrap.append(searchLabel, search, languages.element, searchNote)
-	const bulk = el('button', 'link-btn bulk-toggle', 'Enable all')
+	const bulk = el('button', 'link-btn bulk-toggle', m.filters.enableAll)
 	bulk.type = 'button'
 	let query = ''
 
@@ -161,13 +166,19 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	const syncBulk = () => {
 		const shown = visible()
 		bulk.disabled = shown.length === 0
-		const action = shown.length && shown.every((s) => s.enabled) ? 'Disable' : 'Enable'
-		bulk.textContent = action + (list.classList.contains('is-filtered') ? ' shown' : ' all')
+		const disable = shown.length && shown.every((s) => s.enabled)
+		bulk.textContent = list.classList.contains('is-filtered')
+			? disable
+				? m.filters.disableShown
+				: m.filters.enableShown
+			: disable
+				? m.filters.disableAll
+				: m.filters.enableAll
 	}
 
 	const applyFilter = (): void => {
 		const filtered = query !== '' || languages.active
-		const clear = languages.active ? 'Clear filters' : 'Clear search'
+		const clear = languages.active ? m.filters.clearFilters : m.filters.clearSearch
 		list.classList.toggle('is-filtered', filtered)
 		const groups = new Set<GroupId>()
 		let matches = 0
@@ -184,17 +195,15 @@ export function createSourceList(options: SourceListOptions): SourceList {
 			const handle = row.querySelector<HTMLButtonElement>('.handle')
 			if (handle) {
 				handle.disabled = filtered
-				handle.title = filtered ? `${clear} to reorder sources` : 'Drag to reorder'
+				handle.title = filtered ? clear : m.filters.drag
 			}
 		}
 		for (const [id, header] of headers) header.hidden = !groups.has(id)
 		empty.hidden = matches > 0
-		empty.textContent = filtered
-			? 'No sources found. Try another name or language.'
-			: 'No sources are available yet.'
+		empty.textContent = filtered ? m.filters.noMatches : m.filters.notYet
 		searchNote.hidden = !filtered || matches === 0
 		searchNote.textContent = filtered
-			? `${matches} ${matches === 1 ? 'source' : 'sources'} found. ${clear} to reorder.`
+			? `${matches === 1 ? m.filters.one : message(m.filters.many, { n: matches })} ${clear}.`
 			: ''
 		syncBulk()
 		options.onFilter?.(filtered, matches)
@@ -223,7 +232,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		const rows = rowsOf()
 		const position = rows.indexOf(row) + 1
 		const name = row.querySelector('.src-name')?.textContent ?? ''
-		live.textContent = `${name}, position ${position} of ${rows.length}`
+		live.textContent = message(m.filters.position, { name, position, total: rows.length })
 	}
 
 	const toggle = (check: HTMLInputElement): void => {
@@ -334,10 +343,16 @@ export function createSourceList(options: SourceListOptions): SourceList {
 					existing.delete(setting.id)
 				} else row = renderRow(source, setting.enabled, fraction, options.grouped, prefix)
 				const heat = temps.get(setting.id) ?? 0
-				const cooling = window === 'all' ? 'no cooling' : `${WINDOW_LABELS[window]} half-life`
+				const cooling =
+					window === 'all'
+						? m.time.forever.toLocaleLowerCase(locale)
+						: message(m.time.halfLife, { duration: WINDOW_LABELS[window] })
 				row
 					.querySelector('.src-thermo')
-					?.setAttribute('aria-label', `Temperature ${heat.toFixed(1)}, ${cooling}`)
+					?.setAttribute(
+						'aria-label',
+						message(m.time.temperature, { value: decimal.format(heat), cooling })
+					)
 				const filter = row.querySelector<HTMLButtonElement>('.src-filter')
 				if (filter) updateFilter(filter, source)
 				sequence.push(row)

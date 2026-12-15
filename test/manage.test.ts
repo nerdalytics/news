@@ -539,7 +539,7 @@ describe('bulk actions', () => {
 		sheet().querySelector<HTMLButtonElement>('.bulk-shuffle')?.click()
 		random.mockRestore()
 		const ids = getSettings().sources.map((source) => source.id)
-		expect([...ids].sort()).toEqual(['devto', 'github', 'hn'])
+		expect([...ids].sort((a, b) => a.localeCompare(b))).toEqual(['devto', 'github', 'hn'])
 		expect(ids).not.toEqual(['hn', 'github', 'devto'])
 	})
 })

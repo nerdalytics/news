@@ -13,7 +13,7 @@ const ARTICLE = {
 }
 
 function respondWith(body: unknown): ReturnType<typeof vi.fn> {
-	const fetchMock = vi.fn(async () => new Response(JSON.stringify(body)))
+	const fetchMock = vi.fn(async () => Response.json(body))
 	vi.stubGlobal('fetch', fetchMock)
 	return fetchMock
 }

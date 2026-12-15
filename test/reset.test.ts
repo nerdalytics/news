@@ -10,6 +10,7 @@ describe('startFresh', () => {
 	it('deletes the settings cookies and everything the app stored', async () => {
 		writeCookie('thenews_sources', 'hn.github')
 		writeCookie('thenews_theme', 'dark')
+		writeCookie('thenews_language', 'fr')
 		writeCookie('thenews_layout', 'columns')
 		localStorage.setItem('thenews:feed:v1:hn', '{}')
 		localStorage.setItem('thenews:read:v1', '[]')
@@ -20,6 +21,7 @@ describe('startFresh', () => {
 
 		expect(readCookie('thenews_sources')).toBeUndefined()
 		expect(readCookie('thenews_theme')).toBeUndefined()
+		expect(readCookie('thenews_language')).toBeUndefined()
 		expect(readCookie('thenews_layout')).toBeUndefined()
 		expect(Object.keys(localStorage)).toEqual(['another-app'])
 		expect(location.replace).toHaveBeenCalledWith('/news/')

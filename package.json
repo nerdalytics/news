@@ -12,14 +12,14 @@
 		"dev": "vite",
 		"build": "vite build",
 		"preview": "vite preview",
-		"check": "biome check",
+		"check": "biome check --error-on-warnings && node scripts/biome/lint-project.mjs",
 		"format": "biome check --write",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
 		"lint:comments": "node scripts/lint-comments.mjs",
 		"adr": "sh scripts/adr.sh",
 		"adr:check": "sh scripts/adr.sh --check",
-		"ci": "biome check && tsc --noEmit && vitest run && vite build && npm run lint:comments && npm run adr:check"
+		"ci": "npm run check && node scripts/biome/verify.mjs && tsc --noEmit && vitest run && vite build && npm run lint:comments && npm run adr:check"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.10",

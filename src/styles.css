@@ -209,6 +209,14 @@ button {
 	font-weight: 600;
 }
 
+.onboarding h1,
+.sheet h2,
+.sheet h3,
+.primary-btn,
+.link-btn {
+	overflow-wrap: anywhere;
+}
+
 .primary-btn {
 	min-height: 48px;
 	padding: 12px 20px;
@@ -1976,6 +1984,7 @@ body[data-status="off"] .meta {
 
 .onboarding-mark {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: 1rem;
@@ -2383,4 +2392,8 @@ body[data-status="off"] .meta {
 .install li::marker {
 	color: var(--accent);
 	font-weight: 650;
+}
+
+.onboarding .interface-language {
+	margin-top: 0.6rem;
 }

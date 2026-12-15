@@ -1,0 +1,180 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+
+const badCopy = [
+	`node.innerHTML = '<svg><title>Menu</title></svg>'`,
+	"el('button', 'primary', 'read')",
+	"node.textContent = m.common.close ?? 'Close'",
+	"node.innerText = busy ? m.feed.now : 'Idle'",
+	"const hint = 'Find sources'; input.placeholder = hint",
+	`node.setAttribute('aria-label', \`Show \${name}\`)`,
+	"node.ariaDescription = 'Available choices'",
+	"node.title = 'Open ' + item.title",
+	"new Option('German', 'de')",
+	"node.append('Today')",
+	"node.alt = 'Preview'",
+	"node.innerHTML = '<strong>Headline</strong>'",
+	'node.innerHTML = \'<img alt="Preview">\'',
+	"message('Welcome {name}', {name})",
+	"const SWIPE_LABELS = {hide:'Hide'}",
+	"function updatedLabel(){return 'Today'}",
+	"const meta = {tagline: 'The latest news'}",
+]
+const goodCopy = [
+	`node.innerHTML = '<svg aria-hidden="true"><path d="M1 1"/></svg>'`,
+	"el('a', 'external link', item.title)",
+	'input.placeholder = m.common.search',
+	"node.setAttribute('aria-label', message(m.feed.settings, {name: source.name}))",
+	"node.dataset.title = 'internal'",
+	"node.setAttribute('data-id', 'hn')",
+	"node.className = 'primary'",
+	"node.append('→', source.name)",
+	"new Option(m.common.automatic, 'auto')",
+	"fetch('https://example.org/stories')",
+]
+const dir = mkdtempSync(join(tmpdir(), 'thenews-lint-'))
+function file(path, data) {
+	const target = join(dir, path)
+	mkdirSync(dirname(target), { recursive: true })
+	writeFileSync(target, data)
+}
+function lint(...args) {
+	const run = spawnSync(
+		process.execPath,
+		[
+			resolve('node_modules/@biomejs/biome/bin/biome'),
+			'lint',
+			'--max-diagnostics=none',
+			'--reporter=json',
+			...args,
+		],
+		{ cwd: dir, encoding: 'utf8' }
+	)
+	assert.equal(run.status, 1, run.stderr)
+	const { diagnostics } = JSON.parse(run.stdout)
+	return diagnostics
+}
+try {
+	const config = JSON.parse(readFileSync('biome.json', 'utf8'))
+	config.vcs.enabled = false
+	file('biome.json', JSON.stringify(config))
+	cpSync('scripts/biome', join(dir, 'scripts/biome'), { recursive: true })
+	file('src/ui/copy.ts', [...badCopy, ...goodCopy].join('\n'))
+	file(
+		'src/ui/view.tsx',
+		`const view = <button aria-label="Close" title={'Help'}>Save {'Story'}</button>
+const translated = <span className="badge" title={m.common.search}>{source.name}</span>`
+	)
+	file('test/allowed.test.ts', badCopy.join('\n'))
+	file(
+		'src/ui/thermo.ts',
+		"part('rect', {class:'thermo-fill',height:2,y:1,fill:'red'})\npart('circle',{class:'thermo-bulb',fill:'red'})"
+	)
+	file('src/temperature.ts', "const WINDOWS = ['day']; const HEAT = {block:-2,hide:-1}")
+	file(
+		'src/ui/gestures.ts',
+		'const SWIPE_MAX_PX=5, SWIPE_LONG_PX=5, PULL_MAX_PX=4, PULL_COMMIT_PX=8'
+	)
+	file(
+		'src/sources/index.ts',
+		"const sources=[{id:'bad.id',mark:'X'},{id:'hn',tagline:m.taglines.github,fetch:'rss'}]"
+	)
+	const data = {
+		registry: {
+			sources: [
+				{ id: 'hn', mark: 'H', group: 'news', language: 'en', hosted: true, cron: '0 */12 * * *' },
+				{ id: 'hn', mark: 'H', group: 'news', language: 'en', fetch: 'browser' },
+			],
+			groups: ['news'],
+			languages: ['en'],
+			taglines: ['old'],
+		},
+		messages: {
+			en: { status: 'Read {n}', save: 'Save' },
+			fr: { status: 'Lus {count}', other: '', more: 'Oops {' },
+		},
+		templates: { 'welcome/index.html': ['TheNews', '{{common.search}}', 'Search sources'] },
+	}
+	file(
+		'scripts/biome-data-test/project.js',
+		Object.entries(data)
+			.map(([k, v]) => `const ${k} = ${JSON.stringify(v)}`)
+			.join('\n')
+	)
+	const errors = lint('--only=plugin', 'src', 'test', 'scripts/biome-data-test')
+	for (const d of errors) {
+		assert.equal(d.category, 'plugin', d.message)
+		assert.equal(d.severity, 'error', d.message)
+		assert.doesNotMatch(d.message, /errored/)
+	}
+	const lines = errors
+		.filter((d) => d.location.path.endsWith('copy.ts'))
+		.map((d) => d.location.start.line)
+	assert.deepEqual(
+		lines.sort((a, b) => a - b),
+		badCopy.map((_, i) => i + 1)
+	)
+	assert.ok(!errors.some((d) => d.location.path.endsWith('allowed.test.ts')))
+	assert.equal(errors.filter((d) => d.location.path.endsWith('view.tsx')).length, 4)
+	const messages = errors.map((d) => d.message)
+	for (const expected of [
+		'thermo-fill height',
+		'thermo-fill y',
+		'thermo-fill fill',
+		'thermo-bulb fill',
+		'seven heat windows',
+		'cool its source',
+		'SWIPE_MAX_PX',
+		'PULL_MAX_PX',
+		'alphanumeric source ID',
+		'm.taglines.hn',
+		'fetch label',
+		'Duplicate badge',
+		'Duplicate source ID',
+		'Missing required source',
+		'Missing direct de',
+		'refreshHours',
+		'Missing taglines.hn',
+		'No source for taglines.old',
+		'Match status',
+		'Match save',
+		'Invalid text for other',
+		'Invalid text for more',
+		'inline copy',
+	])
+		assert.ok(
+			messages.some((text) => text.includes(expected)),
+			`Missing ${expected}\n${messages.join('\n')}`
+		)
+	file('index.html', '<html><body><button></button><img src="logo.png"></body></html>')
+	const html = lint('--only=a11y', 'index.html').map((d) => d.category)
+	for (const name of ['useAltText', 'useHtmlLang', 'useButtonType'])
+		assert.ok(html.includes(`lint/a11y/${name}`), name)
+	file(
+		'src/checks.ts',
+		`const fixed = 1
+fixed = 2
+eval(input)
+async function load(urls) { for(const url of urls) await fetch(url) }`
+	)
+	const rules = lint(
+		'--only=security',
+		'--only=performance',
+		'--only=correctness',
+		'src/checks.ts'
+	).map((d) => d.category)
+	for (const rule of [
+		'security/noGlobalEval',
+		'performance/noAwaitInLoops',
+		'correctness/noConstAssign',
+	])
+		assert.ok(rules.includes(`lint/${rule}`), rule)
+	process.stdout.write(
+		`Verified ${badCopy.length} inline copy examples, JSX, project rules, accessibility, security, correctness and performance.\n`
+	)
+} finally {
+	rmSync(dir, { recursive: true, force: true })
+}

@@ -1,4 +1,5 @@
 import { hide } from '../hidden'
+import { m, message } from '../i18n'
 import { markRead, markUnread } from '../read'
 import {
 	getSettings,
@@ -106,7 +107,7 @@ export class Deck {
 		}
 		this.size = this.measure()
 		this.applyLayout()
-		if (this.settled) this.prefetchOthers()
+		if (this.settled) void this.prefetchOthers()
 	}
 
 	setNewTab(newTab: boolean): void {
@@ -146,8 +147,9 @@ export class Deck {
 
 	swipeLabel(row: HTMLElement, action: SwipeAction): string {
 		const site = row.dataset.site
-		if (action === 'block' && site) return isBlocked(site) ? 'Unblock' : 'Block'
-		if (action === 'favorite' && site) return isFavorite(site) ? 'Unfavorite' : 'Favorite'
+		if (action === 'block' && site) return isBlocked(site) ? m.actions.unblock : m.actions.block
+		if (action === 'favorite' && site)
+			return isFavorite(site) ? m.actions.unfavorite : m.actions.favorite
 		return SWIPE_LABELS[action]
 	}
 
@@ -287,7 +289,7 @@ export class Deck {
 		const column = new Column(
 			source,
 			() => this.onSettled(),
-			(id) => this.options.onManage(id),
+			(sourceId) => this.options.onManage(sourceId),
 			() => this.updateTabUnseen(id)
 		)
 		this.columns.set(id, column)
@@ -309,12 +311,12 @@ export class Deck {
 		deck.querySelector('.empty')?.remove()
 		if (this.order.length > 0) return
 		const empty = el('div', 'empty')
-		const button = el('button', 'primary-btn', 'Manage sources')
+		const button = el('button', 'primary-btn', m.common.manageSources)
 		button.type = 'button'
 		button.addEventListener('click', () => this.options.onManage())
 		empty.append(
-			el('h2', undefined, 'No sources enabled'),
-			el('p', undefined, 'Switch on at least one source to start reading.'),
+			el('h2', undefined, m.common.noneEnabled),
+			el('p', undefined, m.common.enableFirst),
 			button
 		)
 		deck.append(empty)
@@ -356,7 +358,10 @@ export class Deck {
 		if (!tab || !source) return
 		const unseen = this.columns.get(id)?.hasUnseenItems() ?? false
 		tab.classList.toggle('has-unseen', unseen)
-		tab.setAttribute('aria-label', unseen ? `${source.name}, unseen entries` : source.name)
+		tab.setAttribute(
+			'aria-label',
+			unseen ? message(m.feed.unseen, { name: source.name }) : source.name
+		)
 	}
 
 	private measure(): number {
@@ -533,7 +538,7 @@ export class Deck {
 		if (this.settled) return
 		this.settled = true
 		this.options.onFirstSettled()
-		whenIdle(() => this.prefetchOthers())
+		whenIdle(() => void this.prefetchOthers())
 	}
 
 	private othersByDistance(): string[] {
@@ -553,6 +558,7 @@ export class Deck {
 			return
 		}
 		this.prefetching = true
+		// biome-ignore lint/performance/noAwaitInLoops: Preload one feed at a time in reading order to keep bandwidth free for the active column.
 		for (const id of this.othersByDistance()) await this.columns.get(id)?.prefetch()
 		this.prefetching = false
 		if (!this.prefetchAgain) return

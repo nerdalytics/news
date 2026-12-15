@@ -51,7 +51,7 @@ describe('blocklist editing', () => {
 		expect(advanced.getAttribute('aria-invalid')).toBe('true')
 		expect(advanced.validity.customError).toBe(true)
 		expect(dialog.querySelector('.blocklist-count')?.textContent).toBe(
-			'Preview unavailable until the regular expression is valid.'
+			'Fix the regular expression to see the preview.'
 		)
 		save.click()
 		expect(dialog.open).toBe(true)

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-async function load(): Promise<typeof import('../src/hidden')> {
+function load(): Promise<typeof import('../src/hidden')> {
 	vi.resetModules()
 	return import('../src/hidden')
 }

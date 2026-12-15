@@ -1,8 +1,11 @@
+import { languageOverride, m, message } from '../i18n'
 import { SOURCES } from '../sources/index'
 import { GROUPS, LANGUAGES } from '../sources/types'
 import { el, icon, prefersReducedMotion } from '../ui/dom'
+import { interfaceLanguage, takeLanguageDraft } from '../ui/interface-language'
 import { createLanguageFilter, searchText } from '../ui/language-filter'
 import { enableReorder } from '../ui/reorder'
+import { pageCopy } from './copy'
 import { badge, preview } from './preview'
 
 function node<T extends HTMLElement = HTMLElement>(selector: string): T {
@@ -21,17 +24,18 @@ function sortDemo(): void {
 	const rows = example.map((source, i) => {
 		const row = el('li')
 		const handle = el('button', 'handle')
-		handle.setAttribute('aria-label', `Move ${source.name} by dragging or using arrow keys`)
+		handle.setAttribute('aria-label', message(m.filters.move, { name: source.name }))
 		handle.append(icon('grip'))
 		row.dataset.id = source.id
 		const heat = el('span', 'heat')
 		const level = levels[i] ?? 0
 		heat.style.setProperty('--level', String(level))
-		heat.setAttribute('aria-label', `Temperature ${level}`)
+		heat.setAttribute('aria-label', message(m.welcome.temperature, { level }))
 		row.append(badge(source), el('span', undefined, source.name), heat, handle)
 		list.append(row)
 		return { row, level }
 	})
+	let sortedByHeat = false
 	const announce = () => {
 		status.textContent = Array.from(list.children, (r) => r.textContent).join(', ')
 	}
@@ -39,13 +43,15 @@ function sortDemo(): void {
 		scroller: list,
 		onMove: () => {},
 		onChange: () => {
-			sort.textContent = 'Sort by temperature'
+			sortedByHeat = false
+			sort.textContent = m.common.sort
 			announce()
 		},
 	})
 	const sorted = rows.toSorted((a, b) => b.level - a.level)
 	sort.onclick = () => {
-		const reset = sort.textContent === 'Reset order'
+		const reset = sortedByHeat
+		sortedByHeat = !reset
 		const before = rows.map(({ row }) => row.getBoundingClientRect().top)
 		list.append(...(reset ? rows : sorted).map(({ row }) => row))
 		if (!prefersReducedMotion())
@@ -56,7 +62,7 @@ function sortDemo(): void {
 					easing: 'ease-out',
 				})
 			})
-		sort.textContent = reset ? 'Sort by temperature' : 'Reset order'
+		sort.textContent = reset ? m.common.sort : m.welcome.resetOrder
 		announce()
 	}
 }
@@ -66,8 +72,8 @@ function arrivals(): void {
 	let next = false
 	const populate = () => {
 		const titles = next
-			? ['A camera built from scratch', 'What makes a map legible?', 'The color of early screens']
-			: ['The color of early screens', 'A garden on a rooftop', 'Inside a tiny observatory']
+			? [m.examples.camera, m.examples.maps, m.examples.screens]
+			: [m.examples.screens, m.examples.garden, m.examples.observatory]
 		feed.replaceChildren(...titles.map((title, i) => el('li', i === 2 ? 'read' : 'new', title)))
 		next = !next
 	}
@@ -120,24 +126,29 @@ function catalogue(): void {
 	const more = node<HTMLButtonElement>('#more')
 	const link = node<HTMLAnchorElement>('#continue')
 	const results = node('#results')
-	node('#total').textContent = String(SOURCES.length)
+
 	for (const group of GROUPS) category.add(new Option(group.label, group.id))
-	const picks = new Set<string>()
+	const picks = new Set(
+		takeLanguageDraft()
+			?.split(',')
+			.filter((id) => SOURCES.some((source) => source.id === id))
+	)
+	node('header nav').prepend(interfaceLanguage(() => [...picks].join(',')))
 	const batch = 9
 	let expanded = false
 	let matches = SOURCES
 	const update = () => {
-		link.href = picks.size ? `../app/#pick=${[...picks].join(',')}` : '../app/'
-		link.textContent = picks.size ? `Continue (${picks.size}) →` : 'Open →'
+		link.href = readerLink(picks.size ? `#pick=${[...picks].join(',')}` : '')
+		link.textContent = `${picks.size ? message(m.welcome.continue, { n: picks.size }) : m.welcome.open} →`
 		link.setAttribute(
 			'aria-label',
-			picks.size ? `Continue to TheNews with ${picks.size} selected` : 'Open TheNews'
+			picks.size ? message(m.welcome.continueLabel, { n: picks.size }) : m.welcome.openApp
 		)
 		results.textContent = matches.length
-			? `${grid.childElementCount} of ${matches.length}`
-			: 'No matches. Try another name, category or language.'
+			? message(m.welcome.results, { shown: grid.childElementCount, total: matches.length })
+			: m.welcome.noMatches
 		more.hidden = matches.length <= batch
-		more.textContent = expanded ? 'Show fewer' : 'Show all'
+		more.textContent = expanded ? m.welcome.fewer : m.welcome.more
 	}
 	const render = () => {
 		const term = searchText(search.value)
@@ -178,6 +189,30 @@ function catalogue(): void {
 	render()
 }
 
+function readerLink(hash: string): string {
+	const url = new URL('../app/', location.href)
+	if (languageOverride) url.searchParams.set('lang', languageOverride)
+	url.hash = hash
+	return url.href
+}
+
+document.title = m.welcome.title
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="../app/"]'))
+	link.href = readerLink(link.hash)
+for (const element of document.querySelectorAll<HTMLElement>('[data-copy]')) {
+	const text = message(pageCopy(m, element.dataset.copy), { n: SOURCES.length })
+	const parts = text.split('*')
+	element.replaceChildren(
+		...parts.map((part, index) =>
+			index % 2 ? el(element.tagName === 'P' ? 'strong' : 'em', undefined, part) : part
+		)
+	)
+}
+for (const element of document.querySelectorAll<HTMLElement>('[data-label]')) {
+	const text = pageCopy(m, element.dataset.label)
+	element.setAttribute('aria-label', text)
+	if (element instanceof HTMLInputElement) element.placeholder = text
+}
 preview(node('.stage'))
 sortDemo()
 arrivals()

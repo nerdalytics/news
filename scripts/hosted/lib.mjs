@@ -1,6 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
+const XML_CHARSET_PATTERN = /<\?xml[^>]*encoding=["']([\w-]+)["']/i
+const HTTP_CHARSET_PATTERN = /charset=([\w-]+)/i
+const ALTERNATE_LINK_PATTERN = /<link[^>]*rel="alternate"[^>]*href="([^"]+)"/
+const REVERSED_LINK_PATTERN = /<link[^>]*href="([^"]+)"[^>]*rel="alternate"/
+const LINK_HREF_PATTERN = /<link[^>]*href="([^"]+)"/
+const ENTRY_BOUNDARY_PATTERN = /<item[\s>]|<entry[\s>]/
+
 const TIMEOUT_MS = 20_000
 const MIN_ITEMS = 5
 export const LIMIT = 20
@@ -26,14 +33,14 @@ export async function getJson(url, init) {
 
 function xmlEncoding(buffer) {
 	const head = new TextDecoder('windows-1252').decode(buffer.slice(0, 256))
-	return /<\?xml[^>]*encoding=["']([\w-]+)["']/i.exec(head)?.[1]
+	return XML_CHARSET_PATTERN.exec(head)?.[1]
 }
 
 export async function getText(url, init) {
 	const response = await request(url, init)
 	const buffer = await response.arrayBuffer()
 	const charset =
-		/charset=([\w-]+)/i.exec(response.headers.get('content-type') ?? '')?.[1] ??
+		HTTP_CHARSET_PATTERN.exec(response.headers.get('content-type') ?? '')?.[1] ??
 		xmlEncoding(buffer)
 	return new TextDecoder(charset ?? 'utf-8').decode(buffer)
 }
@@ -90,9 +97,9 @@ function xmlTag(block, name) {
 
 function atomLink(block) {
 	const alternate =
-		/<link[^>]*rel="alternate"[^>]*href="([^"]+)"/.exec(block) ??
-		/<link[^>]*href="([^"]+)"[^>]*rel="alternate"/.exec(block)
-	const any = /<link[^>]*href="([^"]+)"/.exec(block)
+		ALTERNATE_LINK_PATTERN.exec(block) ??
+		REVERSED_LINK_PATTERN.exec(block)
+	const any = LINK_HREF_PATTERN.exec(block)
 	return decodeXml((alternate ?? any)?.[1] ?? '')
 }
 
@@ -102,7 +109,7 @@ function stripHtml(text) {
 
 export function parseFeed(xml) {
 	const items = []
-	for (const block of xml.split(/<item[\s>]|<entry[\s>]/).slice(1)) {
+	for (const block of xml.split(ENTRY_BOUNDARY_PATTERN).slice(1)) {
 		const title = stripHtml(xmlTag(block, 'title'))
 		const url = xmlTag(block, 'link') || atomLink(block)
 		if (!title || !url) continue
