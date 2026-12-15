@@ -125,9 +125,13 @@ function catalogue(): void {
 	let matches = SOURCES
 	const update = () => {
 		link.href = picks.size ? `../app/#pick=${[...picks].join(',')}` : '../app/'
-		link.textContent = picks.size ? `Continue with ${picks.size} →` : 'Open TheNews →'
+		link.textContent = picks.size ? `Continue (${picks.size}) →` : 'Open →'
+		link.setAttribute(
+			'aria-label',
+			picks.size ? `Continue to TheNews with ${picks.size} selected` : 'Open TheNews'
+		)
 		results.textContent = matches.length
-			? `${grid.childElementCount} of ${matches.length} sources`
+			? `${grid.childElementCount} of ${matches.length}`
 			: 'No matches. Try another name or category.'
 		more.hidden = matches.length <= batch
 		more.textContent = expanded ? 'Show fewer' : 'Show all'
