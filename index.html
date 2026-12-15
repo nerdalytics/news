@@ -2,123 +2,19 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
 		<title>TheNews</title>
-		<meta
-			name="description"
-			content="TheNews shows the top 20 entries of Hacker News, GitHub and other developer sources on one page."
-		/>
-		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ee" />
-		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171917" />
-		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<meta name="apple-mobile-web-app-title" content="TheNews" />
 		<link rel="manifest" href="/manifest.webmanifest" />
-		<script>
-			;(() => {
-				window.__splashT0 = performance.now()
-				const stored = /(?:^|; )thenews_theme=(light|dark)/.exec(document.cookie)
-				if (stored) document.documentElement.dataset.theme = stored[1]
-			})()
-		</script>
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="icon" href="/favicon.svg" />
 		<style>
-			:root {
-				color-scheme: light dark;
-			}
-			:root[data-theme='light'] {
-				color-scheme: light;
-			}
-			:root[data-theme='dark'] {
-				color-scheme: dark;
-			}
-			body {
-				margin: 0;
-				background: light-dark(#f6f4ee, #171917);
-			}
-			#splash {
-				position: fixed;
-				inset: 0;
-				height: 100vh;
-				height: 100svh;
-				z-index: 100;
-				display: grid;
-				place-items: center;
-				background: light-dark(#f6f4ee, #171917);
-			}
-			.splash-logo {
-				color: light-dark(#f0652f, #f1f1f3);
-				font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-				font-size: 2.5rem;
-				font-weight: 800;
-				letter-spacing: -0.025em;
-			}
-			#splash.is-leaving {
-				animation: none;
-				opacity: 0;
-				visibility: hidden;
-			}
-			@media (prefers-reduced-motion: no-preference) {
-				#splash {
-					opacity: 0;
-					animation: splash-in 11ms ease forwards;
-				}
-				.splash-logo {
-					opacity: 0;
-					animation: splash-in 11ms ease 11ms forwards;
-				}
-				#splash.is-leaving {
-					animation: splash-out 11ms ease 11ms both;
-				}
-				#splash.is-leaving .splash-logo {
-					animation: logo-out 11ms ease both;
-				}
-			}
-			@keyframes splash-in {
-				to {
-					opacity: 1;
-				}
-			}
-			@keyframes logo-out {
-				from {
-					opacity: 1;
-				}
-				to {
-					opacity: 0;
-				}
-			}
-			@keyframes splash-out {
-				from {
-					opacity: 1;
-					visibility: visible;
-				}
-				to {
-					opacity: 0;
-					visibility: hidden;
-				}
-			}
+			body { margin: 0; background: light-dark(#f6f4ee, #171917); font: 1rem system-ui; }
+			a { color: inherit; }
 		</style>
-		<link rel="stylesheet" href="/src/styles.css" />
+		<script type="module" src="/src/entry.ts"></script>
 	</head>
 	<body>
-		<div id="splash" aria-hidden="true">
-			<span class="splash-logo">TheNews</span>
-		</div>
-		<header class="masthead">
-			<div class="wordmark">
-				<span class="wordmark-dot" aria-hidden="true"></span>
-				<h1>TheNews</h1>
-			</div>
-			<time id="edition-date" class="edition-date"></time>
-		</header>
-		<main id="deck" class="deck"></main>
-		<footer class="bar">
-			<nav id="tabs" class="tabs" aria-label="Sources"></nav>
-		</footer>
-		<noscript>
-			<p style="padding: 24px; font-family: system-ui, sans-serif">
-				TheNews fetches its feeds in your browser, so it needs JavaScript.
-			</p>
-		</noscript>
-		<script type="module" src="/src/main.ts"></script>
+		<noscript><a href="./welcome/">About TheNews</a></noscript>
 	</body>
 </html>
