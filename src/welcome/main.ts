@@ -164,7 +164,7 @@ function catalogue(): void {
 				button.setAttribute('aria-pressed', String(picks.has(source.id)))
 				const title = el('span', undefined, source.name)
 				title.append(el('small', undefined, `${LANGUAGES[source.language]} · ${source.tagline}`))
-				button.append(badge(source), title)
+				button.append(badge(source, true), title)
 				button.onclick = () => {
 					if (picks.has(source.id)) picks.delete(source.id)
 					else picks.add(source.id)

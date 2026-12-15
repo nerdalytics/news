@@ -50,6 +50,78 @@ describe('source languages', () => {
 	})
 })
 
+describe('heise online', () => {
+	const feed = (entries: string) => `<feed xmlns="http://www.w3.org/2005/Atom">${entries}</feed>`
+	const request = (xml: string) => {
+		const fetch = vi.fn(async () => new Response(xml))
+		vi.stubGlobal('fetch', fetch)
+		return fetch
+	}
+
+	it('fetches the main feed directly and reads German Atom headlines and summaries', async () => {
+		const fetch = request(
+			feed(`<entry>
+				<id>http://heise.de/-42</id>
+				<title type="html"><![CDATA[<b>Chips</b> &amp; Geräte]]></title>
+				<link rel="enclosure" href="https://www.heise.de/bild.jpg"/>
+				<link href="https://www.heise.de/news/42"/>
+				<published>2026-12-15T15:00:00+01:00</published>
+				<updated>2026-12-15T16:00:00+01:00</updated>
+				<summary type="html"><![CDATA[Ein <em>Überblick</em> für 2027.]]></summary>
+			</entry>`)
+		)
+		const items = await adapterFor('heiseonline').fetch({ priority: 'high' })
+		expect(fetch).toHaveBeenCalledWith(
+			'https://www.heise.de/rss/heise-atom.xml',
+			expect.objectContaining({ credentials: 'omit', priority: 'high' })
+		)
+		expect(items).toEqual([
+			{
+				id: 'http://heise.de/-42',
+				title: 'Chips & Geräte',
+				url: 'https://www.heise.de/news/42',
+				time: Date.UTC(2026, 11, 15, 14),
+				description: 'Ein Überblick für 2027.',
+			},
+		])
+	})
+
+	it('keeps adjacent paragraphs separate and falls back to the update time', async () => {
+		request(
+			feed(`<entry>
+				<title>Neues aus der IT</title>
+				<link href="https://www.heise.de/news/43"/>
+				<updated>2026-12-15T16:00:00+01:00</updated>
+				<summary type="html"><![CDATA[<p>Teil eins.</p><p>Teil zwei.</p>]]></summary>
+			</entry>`)
+		)
+		const [item] = await adapterFor('heiseonline').fetch({ priority: 'low' })
+		expect(item?.description).toBe('Teil eins. Teil zwei.')
+		expect(item?.time).toBe(Date.UTC(2026, 11, 15, 15))
+	})
+
+	it('skips unsafe, incomplete and repeated entries before applying the limit', async () => {
+		const entry = (id: number) =>
+			`<entry><title>News ${id}</title><link rel="alternate" href="https://www.heise.de/${id}"/></entry>`
+		request(
+			feed(
+				`<entry><title>Invalid</title><link href="javascript:void(0)"/></entry>
+				<entry><link href="https://www.heise.de/empty"/></entry>${entry(0)}` +
+					Array.from({ length: LIMIT + 1 }, (_, i) => entry(i)).join('')
+			)
+		)
+		const items = await adapterFor('heiseonline').fetch({ priority: 'low' })
+		expect(items.map((item) => item.id)).toEqual(
+			Array.from({ length: LIMIT }, (_, i) => `https://www.heise.de/${i}`)
+		)
+	})
+
+	it('rejects a broken feed', async () => {
+		request('<feed><entry></feed>')
+		await expect(adapterFor('heiseonline').fetch({ priority: 'low' })).rejects.toThrow()
+	})
+})
+
 describe('WordPress posts', () => {
 	const post = {
 		id: 42,

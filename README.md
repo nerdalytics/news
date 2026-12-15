@@ -36,7 +36,7 @@ even when hidden.
 | Category | Deutsch | Français | Español |
 | --- | --- | --- | --- |
 | Aggregators & community | Feddit · DACH | Jlai.lu · France | WordPress España |
-| Tech news | netzpolitik.org | IT-Connect | MuyComputerPRO |
+| Tech news | heise online, netzpolitik.org | IT-Connect | MuyComputerPRO |
 | Design & creative | Design Tagebuch | Journal du Design | Gràffica |
 | Security | Deutschland sicher im Netz | ZATAZ | MuySeguridad |
 | Science & engineering | ingenieur.de | Trust My Science | Muy Interesante |
