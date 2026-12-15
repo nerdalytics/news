@@ -1,3 +1,4 @@
+import { projectRoot } from './project'
 import { MINUTE } from './time'
 
 const CHECK_INTERVAL_MS = 10 * MINUTE
@@ -7,7 +8,7 @@ let lastCheck = 0
 
 async function latestBuild(): Promise<string | undefined> {
 	try {
-		const response = await fetch('version.json', { cache: 'no-store' })
+		const response = await fetch(new URL('version.json', projectRoot()), { cache: 'no-store' })
 		if (!response.ok) return undefined
 		const { build } = (await response.json()) as { build?: unknown }
 		return typeof build === 'string' ? build : undefined

@@ -7,6 +7,7 @@ export default defineConfig({
 	base: './',
 	build: {
 		target: 'es2023',
+		rolldownOptions: { input: ['index.html', 'app/index.html', 'welcome/index.html'] },
 	},
 	define: {
 		__BUILD_ID__: JSON.stringify(buildId),
