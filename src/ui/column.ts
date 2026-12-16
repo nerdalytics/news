@@ -7,6 +7,7 @@ import { isHidden } from '../hidden'
 import { m, message } from '../i18n'
 import { describeError } from '../net'
 import { isRead } from '../read'
+import { reading } from '../reading'
 import { isSeen, markSeen } from '../seen'
 import { getSettings, isBlocked, isFavorite } from '../settings'
 import type { FeedItem, SourceMeta } from '../sources/types'
@@ -166,12 +167,14 @@ export class Column {
 	private readonly fresh = new Set<string>()
 	private readonly entered = new Set<string>()
 	private observer: IntersectionObserver | undefined
+	private readonly onScreen = new Set<Element>()
 
 	constructor(
 		readonly source: SourceMeta,
 		private readonly onSettled: () => void,
 		private readonly onSettings: (id: string) => void,
-		private readonly onUnseenChange?: () => void
+		private readonly onUnseenChange?: () => void,
+		private readonly onReadable?: (visible: boolean) => void
 	) {
 		this.el = el('section', 'column')
 		this.el.id = `source-${source.id}`
@@ -207,7 +210,11 @@ export class Column {
 		if (this.visible === visible) return
 		this.visible = visible
 		this.endVisit()
-		if (!visible) this.observer?.disconnect()
+		if (!visible) {
+			this.observer?.disconnect()
+			this.onScreen.clear()
+			this.onReadable?.(false)
+		}
 	}
 
 	endVisit(): void {
@@ -226,17 +233,22 @@ export class Column {
 		const range = getSettings().blocklists[this.source.id]?.age
 		const now = Date.now()
 		let next = Infinity
+		let latest = 0
 		this.inRange.length = 0
 		for (const [row, item] of this.rows) {
 			const status = ageStatus(item.time, range, now)
 			if (status.visible) this.inRange.push(item)
 			next = Math.min(next, status.next)
 			applyState(row, status.visible)
+			if (row.hidden || row.classList.contains('is-blocked')) this.onScreen.delete(row)
+			else if (item.time && item.time <= now) latest = Math.max(latest, item.time)
 			if (range && status.visible && item.time) {
 				const time = row.querySelector('time')
 				if (time) time.textContent = timeAgo(item.time, now)
 			}
 		}
+		if (latest) reading.publication(this.source.id, latest)
+		if (this.visible) this.onReadable?.(this.onScreen.size > 0)
 		this.ageNotice.hidden = this.inRange.length > 0
 		if (Number.isFinite(next)) {
 			this.ageTimer = window.setTimeout(() => this.restyle(), Math.min(next - now, MAX_TIMEOUT_MS))
@@ -331,6 +343,7 @@ export class Column {
 		if (!this.visible || typeof IntersectionObserver === 'undefined') return
 		this.observer ??= new IntersectionObserver((entries) => this.onIntersect(entries))
 		this.observer.disconnect()
+		this.onScreen.clear()
 		for (const row of this.el.querySelectorAll<HTMLElement>('.item[data-url]')) {
 			this.observer.observe(row)
 		}
@@ -341,6 +354,12 @@ export class Column {
 		for (const dialog of document.querySelectorAll('dialog')) {
 			if (dialog.open || getComputedStyle(dialog).display !== 'none') return
 		}
+		for (const { target, isIntersecting } of entries) {
+			if (isIntersecting && !target.matches('[hidden],.is-blocked') && this.el.contains(target))
+				this.onScreen.add(target)
+			else this.onScreen.delete(target)
+		}
+		this.onReadable?.(this.onScreen.size > 0)
 		const intersecting = new Set(
 			entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target)
 		)
@@ -385,6 +404,7 @@ export class Column {
 	private render(feed: Feed): void {
 		if (this.removed) return
 		this.shown = feed
+		this.onScreen.clear()
 		this.rows.clear()
 		if (feed.items.length === 0) {
 			this.body.replaceChildren(el('p', 'notice', m.feed.empty))

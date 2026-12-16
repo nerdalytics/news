@@ -132,3 +132,23 @@ describe('personal backups', () => {
 		expect(readCookie('thenews_sources')).toBe('-github.hn')
 	})
 })
+
+it('includes pending reading days, validates bitsets and accepts backups from before tracking', async () => {
+	const { reading, READING_KEY } = await import('../src/reading')
+	replaceCookie('thenews_sources', 'hn')
+	const old = parseBackup(exportBackup())
+	delete old.data[READING_KEY]
+	reading.sync(['hn'])
+	reading.read('hn')
+	const saved = exportBackup()
+	const invalid = parseBackup(saved)
+	const data = JSON.parse(invalid.data[READING_KEY]!)
+	data.sources.hn.days = 'f'.repeat(23)
+	invalid.data[READING_KEY] = JSON.stringify(data)
+	expect(() => restoreBackup(JSON.stringify(invalid))).toThrow()
+	restoreBackup(JSON.stringify(old))
+	expect(localStorage.getItem(READING_KEY)).toBeNull()
+	restoreBackup(saved)
+	expect(reading.report(['hn']).entries[0]?.days).toBe(1)
+	reading.reset()
+})

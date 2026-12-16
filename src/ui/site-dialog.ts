@@ -1,4 +1,5 @@
 import { m, message } from '../i18n'
+import { reading } from '../reading'
 import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../settings'
 import { HEAT, recordHeat } from '../temperature'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
@@ -31,6 +32,7 @@ function render(): void {
 	favToggle.type = 'button'
 	favToggle.addEventListener('click', () => {
 		setFavorite(site, !favorite)
+		if (sourceId && isFavorite(site)) reading.read(sourceId)
 		if (sourceId) recordHeat(sourceId, isFavorite(site) ? HEAT.favorite : -HEAT.favorite)
 		dialog?.close()
 	})

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hiddenCount, isHidden } from '../src/hidden'
 import { isRead } from '../src/read'
+import { reading } from '../src/reading'
 import {
 	DESC_MAX,
 	isBlocked,
@@ -921,4 +922,39 @@ describe('tab badge pop', () => {
 		tab?.querySelector('.badge')?.dispatchEvent(new Event('animationend', { bubbles: true }))
 		expect(tab?.classList.contains('is-tapped')).toBe(false)
 	})
+})
+
+it('credits explicit reading gestures and title and discussion links to their actual sources', () => {
+	reading.reset()
+	const ids = ['hn', 'github', 'devto', 'mastodon', 'lemmy', 'wikipedia', 'showhn']
+	reading.sync(ids)
+	const { deck, deckEl } = makeDeck()
+	deck.sync(ids)
+	const sample = (id: string) => {
+		const item = row(
+			{ url: `https://example.org/${id}`, site: 'site.example.net' },
+			'https://example.org/comments'
+		)
+		deckEl.querySelector(`#source-${id}`)!.append(item)
+		return item
+	}
+	for (const [id, action] of [
+		['hn', 'read'],
+		['github', 'browser'],
+		['devto', 'comments'],
+		['mastodon', 'favorite'],
+		['showhn', 'hide'],
+	] as const)
+		deck.swipe(sample(id), action)
+	for (const [id, kind] of [
+		['lemmy', 'title'],
+		['wikipedia', 'comments'],
+	] as const) {
+		const link = sample(id).querySelector('a')!
+		link.className = kind
+		link.onclick = (e) => e.preventDefault()
+		link.click()
+	}
+	expect(reading.report(ids).entries.map((e) => e.days)).toEqual([1, 1, 1, 1, 1, 1, 0])
+	reading.reset()
 })
