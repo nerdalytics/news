@@ -4,6 +4,7 @@ import { encodeCookie, parseCookies, replaceCookie } from './cookies'
 import { hasControls } from './feed-input.mjs'
 import { safeUrl } from './format'
 import { locale, m, message, plural } from './i18n'
+import { READING_KEY, reading, validHistory } from './reading'
 import {
 	COOKIE_NAMES,
 	DESC_MAX,
@@ -45,7 +46,7 @@ interface Backup extends Snapshot {
 
 function snapshot(): Snapshot {
 	const cookies = parseCookies(document.cookie)
-	const keys = [...fixedKeys, ...Object.keys(localStorage).filter(isSeen)]
+	const keys = [...fixedKeys, READING_KEY, ...Object.keys(localStorage).filter(isSeen)]
 	return {
 		preferences: Object.fromEntries(COOKIE_NAMES.map((name) => [name, cookies.get(name) ?? null])),
 		data: Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)])),
@@ -60,6 +61,8 @@ function bySource(value: unknown, valid: (entry: Record<string, unknown>) => boo
 }
 
 function validData(key: string, raw: unknown): boolean {
+	if (key === READING_KEY)
+		return raw === null || (typeof raw === 'string' && validHistory(parseJson(raw)))
 	if (!fixedKeys.includes(key) && !isSeen(key)) return false
 	if (raw === null) return fixedKeys.includes(key)
 	if (typeof raw !== 'string') return false
@@ -149,6 +152,7 @@ export function parseBackup(text: string): Backup {
 }
 
 export function exportBackup(): string {
+	reading.flush()
 	const text = JSON.stringify({
 		format: 'TheNews',
 		version: 1,
@@ -194,9 +198,11 @@ function apply(target: Snapshot, previous: Snapshot): void {
 
 export function restoreBackup(text: string): void {
 	const backup = parseBackup(text)
+	reading.flush()
 	const original = snapshot()
 	try {
 		apply(backup, original)
+		reading.reset()
 	} catch {
 		try {
 			apply(original, snapshot())

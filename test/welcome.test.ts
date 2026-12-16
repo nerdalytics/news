@@ -49,8 +49,20 @@ it('previews sorting, filtering, new arrivals and activity in isolation', () => 
 	expect(document.querySelector('#filtered')?.getAttribute('data-mode')).toBe('hide')
 	tap('#replay')
 	expect(document.querySelector('#fresh')?.textContent).toContain('camera')
+	expect(document.querySelector('#privacy')?.textContent).toContain('After 30 days')
+	expect(document.querySelector('.activity figcaption')?.textContent).toContain('Reading days')
+	expect(document.querySelector('.chart strong')?.textContent).toBe('23')
+	const mastodon = [...document.querySelectorAll('.chart > div')].find(
+		(row) => row.querySelector('span')?.textContent === 'Mastodon'
+	)
+	expect(mastodon?.querySelector('strong')?.textContent).toBe('0')
 	tap('.activity button:last-child')
-	expect(document.querySelector('.chart strong')?.textContent).toBe('390')
+	expect(document.querySelector('.activity figcaption')?.textContent).toContain('Source opens')
+	expect(document.querySelector('.chart strong')?.textContent).toBe('108')
+	expect(mastodon?.querySelector('strong')?.textContent).toBe('9')
+	expect(document.querySelector('[data-copy="welcome.readingHelp"]')?.textContent).toContain(
+		'Mastodon has 9 opens and no reading days'
+	)
 })
 it('keeps picks across searches and passes only source IDs to the reader', () => {
 	const search = document.querySelector('input')!

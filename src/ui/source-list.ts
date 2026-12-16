@@ -1,5 +1,5 @@
 import { compileBlocklist } from '../blocklist'
-import { decimal, locale, m, message } from '../i18n'
+import { decimal, m, message } from '../i18n'
 import { getBlocklist, type SourceSetting } from '../settings'
 import { sourceSearch } from '../source-search'
 import { sourceById } from '../sources/index'
@@ -59,7 +59,7 @@ function updateFilter(button: HTMLButtonElement, source: SourceMeta): void {
 }
 
 function describe(source: SourceMeta): string {
-	const method = source.fetch === 'browser' ? m.filters.browser : source.fetch
+	const method = source.fetch === 'browser' ? m.filters.browser : source.fetch.toUpperCase()
 	const marks = source.comments ? [m.filters.comments, method] : [method]
 	return `${LANGUAGES[source.language]} · ${source.tagline} · ${marks.join(' · ')}`
 }
@@ -332,7 +332,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 			const sequence: HTMLElement[] = []
 			const cooling =
 				window === 'all'
-					? m.time.forever.toLocaleLowerCase(locale)
+					? m.time.forever
 					: message(m.time.halfLife, { duration: WINDOW_LABELS[window] })
 			const pushRow = (setting: SourceSetting): void => {
 				const source = sourceById(setting.id)

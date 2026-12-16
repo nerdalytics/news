@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hiddenCount, hide, showAllHidden } from '../src/hidden'
 import { markRead, markUnread } from '../src/read'
-import { updateSettings } from '../src/settings'
+import { reading } from '../src/reading'
+import { enabledIds, getSettings, updateSettings } from '../src/settings'
 import { SOURCES } from '../src/sources/index'
 import { GROUPS } from '../src/sources/types'
 import { record, recordClick, recordOpen, recordRefresh, recordScroll } from '../src/stats'
@@ -74,7 +75,7 @@ describe('reading statistics', () => {
 		expect(period('This week').getAttribute('aria-pressed')).toBe('true')
 		expect(value(activity, 'Source opens')).toBe('3')
 		expect(metric(activity, 'Source opens').querySelector('.stats-note')?.textContent).toBe(
-			'0.6 / day'
+			'0.6 per day'
 		)
 		expect(value(activity, 'Link clicks')).toBe('1')
 		expect(value(activity, 'Refreshes')).toBe('1')
@@ -82,7 +83,7 @@ describe('reading statistics', () => {
 		period('Today').click()
 		expect(value(activity, 'Source opens')).toBe('2')
 		expect(metric(activity, 'Source opens').querySelector('.stats-note')?.textContent).toBe(
-			'2.0 / day'
+			'2.0 per day'
 		)
 		expect(period('This week').getAttribute('aria-pressed')).toBe('false')
 		period('This month').click()
@@ -100,14 +101,14 @@ describe('reading statistics', () => {
 		openStatsDialog()
 		const library = dialog().querySelector('.stats-library')!
 		library.querySelector('summary')!.click()
-		expect(value(library, 'Hidden entries')).toBe('1')
+		expect(value(library, 'Hidden articles')).toBe('1')
 		expect(value(library, 'Blocked domains')).toBe('1')
 		expect(value(library, 'Favorite domains')).toBe('2')
-		expect(value(library, 'Distinct links opened')).toBe('1')
-		expect(library.textContent).toContain('Up to 500 remembered links')
+		expect(value(library, 'Links marked as read')).toBe('1')
+		expect(library.textContent).toContain('TheNews saves up to 500 links.')
 		library.querySelector<HTMLButtonElement>('.stats-restore')!.click()
 		expect(hiddenCount()).toBe(0)
-		expect(value(library, 'Hidden entries')).toBe('0')
+		expect(value(library, 'Hidden articles')).toBe('0')
 		expect(library.querySelector('.stats-restore')).toBeNull()
 		expect(document.activeElement).toBe(library.querySelector('.stats-hidden'))
 	})
@@ -133,7 +134,9 @@ describe('reading statistics', () => {
 
 	it('explains empty activity and keeps every breakdown available in disclosures', () => {
 		openStatsDialog()
-		expect(dialog().querySelector('.stats-empty')?.textContent).toContain('No activity recorded')
+		expect(dialog().querySelector('.stats-empty')?.textContent).toContain(
+			'No activity in this period.'
+		)
 		expect(dialog().querySelector<HTMLDetailsElement>('.stats-groups')?.open).toBe(false)
 		expect(dialog().querySelectorAll('.stats-group')).toHaveLength(GROUPS.length)
 		expect(dialog().querySelectorAll('.stats-source')).toHaveLength(SOURCES.length)
@@ -160,11 +163,11 @@ describe('reading statistics', () => {
 		expect(value(details, 'Link clicks')).toBe('1')
 		expect(value(details, 'Refreshes')).toBe('1')
 		expect(value(details, 'Scroll distance')).toBe('98,765')
-		expect(details.textContent).toContain('Cadence adjustment ×1.0')
+		expect(details.textContent).toContain('Update interval multiplier ×1.0')
 		expect(dialog().querySelector('[data-source="cisakev"]')?.textContent).toContain(
-			'Cadence adjustment ×12.0'
+			'Update interval multiplier ×12.0'
 		)
-		expect(dialog().textContent).toContain('half-life of seven days')
+		expect(dialog().textContent).toContain('an action counts half as much after 7 days')
 	})
 
 	it('preserves every group and its aggregate counters and heat', () => {
@@ -179,7 +182,7 @@ describe('reading statistics', () => {
 		const groups = [...dialog().querySelectorAll<HTMLDetailsElement>('.stats-group')]
 		expect(groups).toHaveLength(GROUPS.length)
 		const community = groups.find((group) =>
-			group.textContent?.includes('Aggregators & community')
+			group.textContent?.includes('News aggregators and communities')
 		)!
 		expect(community.querySelector('.stats-heat-value strong')?.textContent).toBe('5.0')
 		community.querySelector('summary')!.click()
@@ -202,7 +205,9 @@ describe('reading statistics', () => {
 		expect(dialog().querySelectorAll('.stats-source')).toHaveLength(SOURCES.length)
 		search.value = 'no-source-has-this-name'
 		search.dispatchEvent(new Event('input'))
-		expect(dialog().querySelector('.stats-result-count')?.textContent).toBe('No matching sources.')
+		expect(dialog().querySelector('.stats-result-count')?.textContent).toBe(
+			'No sources match your search.'
+		)
 		search.value = ''
 		search.dispatchEvent(new Event('input'))
 		expect(dialog().querySelectorAll('.stats-source:not([hidden])')).toHaveLength(SOURCES.length)
@@ -218,5 +223,87 @@ describe('reading statistics', () => {
 		expect(document.querySelector('.stats-sheet')).toBeNull()
 		openStatsDialog()
 		expect(document.querySelectorAll('#stats-title')).toHaveLength(1)
+	})
+})
+
+describe('reading days and source review', () => {
+	beforeEach(() => {
+		reading.reset()
+		updateSettings({
+			sources: ['hn', 'github', 'devto', 'mastodon', 'wired', 'upwind'].map((id) => ({
+				id,
+				enabled: id !== 'upwind',
+			})),
+		})
+		reading.sync(enabledIds())
+	})
+	afterEach(() => reading.reset())
+	const summary = () => dialog().querySelector<HTMLElement>('.frequency')!
+	const openReview = () => {
+		summary().querySelector<HTMLButtonElement>('.secondary-btn')!.click()
+		return document.querySelector<HTMLDialogElement>('.frequency-sheet')!
+	}
+	const activeWindow = () => {
+		vi.setSystemTime(NOW + DAY * 30)
+		for (const id of ['hn', 'github', 'devto', 'wired']) reading.publication(id, Date.now())
+		reading.read('hn')
+		openStatsDialog()
+	}
+	it('does not convert lifetime clicks or scroll distance into days or offer early cleanup', () => {
+		recordClick('hn', NOW - DAY * 60)
+		recordScroll('github', 99999, NOW - DAY * 60)
+		for (let i = 0; i < 10; i++) {
+			vi.setSystemTime(NOW + DAY * i)
+			reading.read('devto')
+			if (i < 3) reading.read('hn')
+		}
+		reading.read('github')
+		reading.read('github')
+		openStatsDialog()
+		expect(summary().textContent).toContain('You read 3 of 5')
+		expect(summary().textContent).toContain('Jan 10, 2027')
+		expect([...summary().querySelectorAll('dd')].map((e) => e.textContent)).toEqual([
+			'1',
+			'1',
+			'1',
+			'2',
+		])
+		expect(summary().querySelector('button')).toBeNull()
+		const list = summary().querySelector<HTMLDetailsElement>('.frequency-list')!
+		expect(list.querySelector('li')).toBeNull()
+		list.open = true
+		list.dispatchEvent(new Event('toggle'))
+		expect(list.querySelector('strong')?.textContent).toBe('DEV')
+		expect(list.querySelectorAll('li')).toHaveLength(5)
+	})
+	it('keeps quiet, unavailable and read sources out of review, preserves order and filters on undo', () => {
+		const initial = getSettings().sources
+		const filters = getSettings().blocklists
+		activeWindow()
+		const sheet = openReview()
+		const checks = [...sheet.querySelectorAll<HTMLInputElement>('input:checked')]
+		expect(checks.map((check) => check.value)).toEqual(['github', 'devto'])
+		const submit = sheet.querySelector<HTMLButtonElement>('.primary-btn')!
+		for (const check of checks) check.click()
+		expect(submit.disabled).toBe(true)
+		checks[0]!.click()
+		expect(submit.textContent?.replaceAll('\u00a0', ' ')).toContain('Disable selected · 1')
+		submit.click()
+		expect(enabledIds()).toEqual(['hn', 'devto', 'mastodon', 'wired'])
+		expect(getSettings().blocklists).toBe(filters)
+		expect(summary().textContent).toContain('You read 1 of 4')
+		summary().querySelector<HTMLButtonElement>('.frequency-feedback button')!.click()
+		expect(getSettings().sources).toEqual(initial)
+		expect(summary().textContent?.replaceAll('\u00a0', ' ')).toContain('Unused sources · 2')
+	})
+	it('allows cancellation and checks the selection again before disabling', () => {
+		activeWindow()
+		const before = enabledIds()
+		invokeClose(openReview().querySelector<HTMLButtonElement>('.done')!)
+		expect(enabledIds()).toEqual(before)
+		const review = openReview()
+		reading.read('devto')
+		review.querySelector<HTMLButtonElement>('.primary-btn')!.click()
+		expect(enabledIds()).toEqual(['hn', 'devto', 'mastodon', 'wired'])
 	})
 })

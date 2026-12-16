@@ -65,9 +65,9 @@ it('only enables matches and keeps a hidden welcome pick when starting to read',
 	dialog.querySelector<HTMLButtonElement>('.language-options [value=fr]')!.click()
 	const bulk = dialog.querySelector<HTMLButtonElement>('.bulk-toggle')!
 	const start = dialog.querySelector<HTMLButtonElement>('.primary-btn')!
-	expect(bulk.textContent).toBe('Enable shown')
+	expect(bulk.textContent).toBe('Enable matches')
 	bulk.click()
-	expect(bulk.textContent).toBe('Disable shown')
+	expect(bulk.textContent).toBe('Disable matches')
 	bulk.click()
 	expect(start.disabled).toBe(false)
 	bulk.click()

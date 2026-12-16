@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { hiddenCount, isHidden } from '../src/hidden'
 import { isRead } from '../src/read'
+import { reading } from '../src/reading'
 import {
 	DESC_MAX,
 	isBlocked,
@@ -190,18 +191,18 @@ describe('swipeLabel', () => {
 		expect(deck.swipeLabel(node, 'block')).toBe('Unblock')
 	})
 
-	it('flips between Favorite and Unfavorite with the stored state', () => {
+	it('flips between Favorite and Remove favorite with the stored state', () => {
 		const { deck } = makeDeck()
 		const node = row({ site: 'label-fav.example' })
 		expect(deck.swipeLabel(node, 'favorite')).toBe('Favorite')
 		setFavorite('label-fav.example', true)
-		expect(deck.swipeLabel(node, 'favorite')).toBe('Unfavorite')
+		expect(deck.swipeLabel(node, 'favorite')).toBe('Remove favorite')
 	})
 
 	it('shows the actions available to the reader', () => {
 		const { deck } = makeDeck()
 		const node = row({ url: 'https://label.example/' })
-		expect(deck.swipeLabel(node, 'read')).toBe('Read')
+		expect(deck.swipeLabel(node, 'read')).toBe('Mark as read')
 		expect(deck.swipeLabel(node, 'next')).toBe('Next')
 	})
 })
@@ -623,7 +624,7 @@ describe('sync, tabs and hash', () => {
 	it('shows the empty state and routes its button to onManage', () => {
 		const { deck, deckEl, onManage } = makeDeck()
 		deck.sync([])
-		expect(deckEl.querySelector('.empty h2')?.textContent).toBe('No sources enabled')
+		expect(deckEl.querySelector('.empty h2')?.textContent).toBe('All sources are off')
 		deckEl.querySelector<HTMLButtonElement>('.empty button')?.click()
 		expect(onManage).toHaveBeenCalledWith()
 	})
@@ -893,7 +894,7 @@ describe('source unseen indicator', () => {
 		column.dataset.urls = JSON.stringify(['a', 'b'])
 		column.dispatchEvent(new Event('unseen-change'))
 		expect(tab.classList.contains('has-unseen')).toBe(true)
-		expect(tab.getAttribute('aria-label')).toContain('unseen entries')
+		expect(tab.getAttribute('aria-label')).toContain('has new articles')
 		deck.select('github')
 		expect(tab.getAttribute('aria-current')).toBe('true')
 		expect(tab.classList.contains('has-unseen')).toBe(true)
@@ -903,7 +904,7 @@ describe('source unseen indicator', () => {
 		column.dataset.seen = JSON.stringify(['a', 'b'])
 		column.dispatchEvent(new Event('unseen-change'))
 		expect(tab.classList.contains('has-unseen')).toBe(false)
-		expect(tab.getAttribute('aria-label')).not.toContain('unseen entries')
+		expect(tab.getAttribute('aria-label')).not.toContain('has new articles')
 		expect(tabsEl.querySelector('.tab[data-id="github"]')).toBe(tab)
 		column.dataset.urls = JSON.stringify(['a', 'b', 'c'])
 		column.dispatchEvent(new Event('unseen-change'))
@@ -921,4 +922,39 @@ describe('tab badge pop', () => {
 		tab?.querySelector('.badge')?.dispatchEvent(new Event('animationend', { bubbles: true }))
 		expect(tab?.classList.contains('is-tapped')).toBe(false)
 	})
+})
+
+it('credits explicit reading gestures and title and discussion links to their actual sources', () => {
+	reading.reset()
+	const ids = ['hn', 'github', 'devto', 'mastodon', 'lemmy', 'wikipedia', 'showhn']
+	reading.sync(ids)
+	const { deck, deckEl } = makeDeck()
+	deck.sync(ids)
+	const sample = (id: string) => {
+		const item = row(
+			{ url: `https://example.org/${id}`, site: 'site.example.net' },
+			'https://example.org/comments'
+		)
+		deckEl.querySelector(`#source-${id}`)!.append(item)
+		return item
+	}
+	for (const [id, action] of [
+		['hn', 'read'],
+		['github', 'browser'],
+		['devto', 'comments'],
+		['mastodon', 'favorite'],
+		['showhn', 'hide'],
+	] as const)
+		deck.swipe(sample(id), action)
+	for (const [id, kind] of [
+		['lemmy', 'title'],
+		['wikipedia', 'comments'],
+	] as const) {
+		const link = sample(id).querySelector('a')!
+		link.className = kind
+		link.onclick = (e) => e.preventDefault()
+		link.click()
+	}
+	expect(reading.report(ids).entries.map((e) => e.days)).toEqual([1, 1, 1, 1, 1, 1, 0])
+	reading.reset()
 })

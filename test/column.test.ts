@@ -108,7 +108,7 @@ describe('Column status row', () => {
 
 	it('keeps showing the publish time for a hosted source', async () => {
 		const column = await columnFor('lobsters', Date.now() - 2 * 3600 * 1000)
-		expect(column.el.querySelector('.col-foot')?.textContent).toContain('Updated 2h ago')
+		expect(column.el.querySelector('.col-foot')?.textContent).toContain('Updated 2 hours ago')
 	})
 })
 

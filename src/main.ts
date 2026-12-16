@@ -2,6 +2,7 @@ import { isAvailable, onAvailabilityChange } from './availability'
 import { checkHosted } from './hosted-check'
 import { locale, m } from './i18n'
 import { launchIntent } from './launch'
+import { READING_KEY, reading } from './reading'
 import { navigationQuery } from './route'
 import {
 	DESC_MAX,
@@ -104,6 +105,7 @@ function apply(settings: Settings): void {
 	document.body.dataset.desc = settings.descLines >= DESC_MAX ? 'max' : String(settings.descLines)
 	document.body.dataset.status = settings.showStatus ? 'on' : 'off'
 	deckElement.classList.toggle('has-swipe', Object.values(settings.swipe).some(Boolean))
+	reading.sync(enabledIds(settings))
 	const ids = shownIds(settings)
 	deck.setLayout(settings.layout)
 	deck.sync(ids)
@@ -117,6 +119,13 @@ async function onboard(): Promise<void> {
 	hideSplash()
 }
 
+addEventListener('storage', (event) => {
+	if (event.key === READING_KEY || event.key === null) reading.refresh()
+})
+addEventListener('pagehide', () => reading.flush())
+document.addEventListener('visibilitychange', () => {
+	if (document.visibilityState === 'hidden') reading.flush()
+})
 apply(getSettings())
 deck.showFromHash()
 subscribe(apply)

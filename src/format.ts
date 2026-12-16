@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify'
 import { webUrl } from './feed-input.mjs'
-import { locale, m, message, plural } from './i18n'
+import { locale, m, plural } from './i18n'
 import { DAY, HOUR, MINUTE, WEEK } from './time'
 import { plainText } from './validation'
 
@@ -9,6 +9,7 @@ const WWW_PATTERN = /^www\./
 const MONTH = 30 * DAY
 const YEAR = 365 * DAY
 
+const RELATIVE_TIME = new Intl.RelativeTimeFormat(locale)
 const AGE_UNITS: ReadonlyArray<
 	readonly [size: number, unit: 'year' | 'month' | 'week' | 'day' | 'hour' | 'minute']
 > = [
@@ -25,12 +26,7 @@ export function timeAgo(time: number, now = Date.now()): string {
 	if (!Number.isFinite(age)) return m.feed.now
 	for (const [size, unit] of AGE_UNITS) {
 		if (age < size) continue
-		const n = Math.floor(age / size)
-		const key =
-			(unit === 'year' || unit === 'month') && plural.select(n) !== 'one'
-				? (`${unit}s` as const)
-				: unit
-		return message(m.feed[key], { n })
+		return RELATIVE_TIME.format(-Math.floor(age / size), unit)
 	}
 	return m.feed.now
 }

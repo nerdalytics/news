@@ -18,12 +18,12 @@ describe('timeAgo', () => {
 
 	it.each([
 		[30_000, 'now'],
-		[5 * MINUTE, '5m'],
-		[2 * HOUR + 59 * MINUTE, '2h'],
-		[3 * DAY, '3d'],
-		[15 * DAY, '2w'],
-		[70 * DAY, '2mo'],
-		[800 * DAY, '2y'],
+		[5 * MINUTE, '5 minutes ago'],
+		[2 * HOUR + 59 * MINUTE, '2 hours ago'],
+		[3 * DAY, '3 days ago'],
+		[15 * DAY, '2 weeks ago'],
+		[70 * DAY, '2 months ago'],
+		[800 * DAY, '2 years ago'],
 	])('formats an age of %d ms as %s', (age, expected) => {
 		expect(timeAgo(now - age, now)).toBe(expected)
 	})

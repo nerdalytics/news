@@ -20,6 +20,7 @@ import {
 import { cadenceFactor, temperatures } from '../temperature'
 import { dialogCloseButton, el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { type DomainListKind, openDomainListDialog } from './domain-list-dialog'
+import { frequencySection } from './frequency'
 
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
 const PERIOD_SHORT_LABELS: Record<Period, string> = {
@@ -322,7 +323,13 @@ export function openStatsDialog(): HTMLDialogElement {
 		bucket: bucketFor(store, source.id, 'all', now),
 		heat: heat.get(source.id) ?? 0,
 	}))
-	body.append(activity(store, now), libraries(), groups(entries), sources(entries))
+	body.append(
+		frequencySection(),
+		activity(store, now),
+		libraries(),
+		groups(entries),
+		sources(entries)
+	)
 	dialog.append(head, body)
 	dialog.addEventListener('close', () => dialog.remove(), { once: true })
 	enableOutsideDismiss(dialog)

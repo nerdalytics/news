@@ -43,7 +43,7 @@ describe('saved domain management', () => {
 		expect(getSettings().sources).toEqual([{ id: 'hn', enabled: true }])
 		expect(getSettings().blockedMode).toBe('hide')
 		expect(dialog.open).toBe(true)
-		expect(dialog.querySelector('[role="status"]')?.textContent).toBe('one.example unblocked.')
+		expect(dialog.querySelector('[role="status"]')?.textContent).toBe('You unblocked one.example.')
 		expect(document.activeElement).toBe(remove(dialog, 'Unblock two.example'))
 	})
 
@@ -61,14 +61,14 @@ describe('saved domain management', () => {
 	it('removes favorites independently and moves focus to Done when the list becomes empty', () => {
 		updateSettings({ favorites: ['one.example'], blocked: ['one.example'] })
 		const dialog = openDomainListDialog('favorites')
-		remove(dialog, 'Unfavorite one.example').click()
+		remove(dialog, 'Remove one.example from favorites').click()
 		expect(getSettings().favorites).toEqual([])
 		expect(getSettings().blocked).toEqual(['one.example'])
 		expect(dialog.querySelector<HTMLElement>('.domain-list-empty')?.hidden).toBe(false)
 		expect(dialog.querySelector('.domain-list-empty')?.textContent).toBe('No favorite domains.')
 		expect(dialog.querySelector<HTMLElement>('.domain-list')?.hidden).toBe(true)
 		expect(dialog.querySelector('[role="status"]')?.textContent).toBe(
-			'one.example removed from favorites.'
+			'You removed one.example from favorites.'
 		)
 		expect(document.activeElement).toBe(dialog.querySelector('.done'))
 	})
@@ -94,6 +94,6 @@ describe('saved domain management', () => {
 		updateSettings({ favorites: ['new.example'] })
 		const next = openDomainListDialog('favorites')
 		expect(next).not.toBe(first)
-		expect(remove(next, 'Unfavorite new.example')).toBeDefined()
+		expect(remove(next, 'Remove new.example from favorites')).toBeDefined()
 	})
 })

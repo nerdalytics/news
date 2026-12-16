@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"private": true,
 	"packageManager": "npm@12.2.3",
-	"description": "Shows the top 20 entries of Hacker News, GitHub and other developer sources on one page.",
+	"description": "Browse up to 20 headlines from each of your sources on one page.",
 	"license": "MIT",
 	"type": "module",
 	"engines": {

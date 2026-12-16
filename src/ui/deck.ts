@@ -2,6 +2,7 @@ import { safeUrl } from '../format'
 import { hide } from '../hidden'
 import { m, message } from '../i18n'
 import { markRead, markUnread } from '../read'
+import { reading } from '../reading'
 import {
 	getSettings,
 	isBlocked,
@@ -18,6 +19,7 @@ import { el, mountBadgeIcon, popBadge, prefersReducedMotion, slideView, whenIdle
 import { navDirection, SWIPE_LABELS, type SwipeAction } from './gestures'
 import { capacity, windowStart, windowStep } from './layout'
 import { openInBrowser } from './open'
+import { ReadingVisit } from './reading-visit'
 
 interface DeckOptions {
 	deck: HTMLElement
@@ -41,6 +43,7 @@ function scrollBehavior(): ScrollBehavior {
 }
 
 export class Deck {
+	private readonly visit = new ReadingVisit((id) => reading.read(id))
 	private readonly columns = new Map<string, Column>()
 	private readonly tabs = new Map<string, HTMLAnchorElement>()
 	private visible = new Set<string>()
@@ -180,6 +183,7 @@ export class Deck {
 		const actions: Partial<Record<SwipeAction, () => void>> = {
 			read: () => {
 				markRead(url)
+				if (sourceId) reading.read(sourceId)
 				heat(HEAT.read)
 			},
 			unread: () => markUnread(url),
@@ -196,16 +200,19 @@ export class Deck {
 			favorite: () => {
 				if (site) {
 					setFavorite(site, !isFavorite(site))
+					if (sourceId && isFavorite(site)) reading.read(sourceId)
 					heat(isFavorite(site) ? HEAT.favorite : -HEAT.favorite)
 				}
 			},
 			comments: () => {
 				if (comments) {
+					if (sourceId) reading.read(sourceId)
 					this.navigate(comments)
 					heat(HEAT.read)
 				}
 			},
 			browser: () => {
+				if (sourceId) reading.read(sourceId)
 				openInBrowser(url)
 				heat(HEAT.read)
 			},
@@ -232,6 +239,7 @@ export class Deck {
 		this.lastScrollY = y
 		if (delta === 0) return
 		this.scrollRevision++
+		this.visit.scroll()
 		recordScroll(id, delta)
 		const height = column.el.scrollHeight
 		if (height <= 0) return
@@ -263,6 +271,7 @@ export class Deck {
 		if (sourceId) {
 			recordRead(sourceId)
 			recordClick(sourceId)
+			reading.read(sourceId)
 		}
 		if (link.classList.contains('title')) {
 			markRead(link.href)
@@ -278,6 +287,7 @@ export class Deck {
 	private removeStale(): void {
 		for (const [id, column] of this.columns) {
 			if (this.order.includes(id)) continue
+			this.visit.visible(id, false)
 			column.remove()
 			this.columns.delete(id)
 			this.visible.delete(id)
@@ -293,7 +303,8 @@ export class Deck {
 			source,
 			() => this.onSettled(),
 			(sourceId) => this.options.onManage(sourceId),
-			() => this.updateTabUnseen(id)
+			() => this.updateTabUnseen(id),
+			(shown) => this.visit.visible(id, shown)
 		)
 		this.columns.set(id, column)
 		return column
@@ -393,6 +404,7 @@ export class Deck {
 	}
 
 	private applyLayout(onActivated?: (id: string) => void): void {
+		this.visit.select(this.current)
 		this.visible = new Set(this.window())
 		this.options.tabs.classList.toggle('is-multi', this.visible.size > 1)
 		for (const [id, column] of this.columns) {

@@ -13,8 +13,8 @@ import { invokeClose } from './dialog-command'
 vi.mock('../src/hosted-check', () => ({ checkHosted: vi.fn(async () => {}) }))
 vi.mock('../src/reset', () => ({ startFresh: vi.fn(async () => {}) }))
 
-const RESET_LABEL = 'Start fresh'
-const CONFIRM_LABEL = 'Tap again to delete everything'
+const RESET_LABEL = 'Delete TheNews data'
+const CONFIRM_LABEL = 'Confirm deletion'
 const CONFIRM_WINDOW_MS = 5000
 
 function sheet(): HTMLDialogElement {
@@ -108,7 +108,7 @@ describe('openManageDialog', () => {
 		expect(sheet().querySelector('h2')?.textContent).toBe('Manage sources')
 		expect(sheet().querySelector('legend')?.textContent).toBe('Appearance')
 		const headings = Array.from(sheet().querySelectorAll('h3')).map((node) => node.textContent)
-		expect(headings).toEqual(expect.arrayContaining(['Swipe gestures', 'Reading', 'Start fresh']))
+		expect(headings).toEqual(expect.arrayContaining(['Swipe gestures', 'Reading', RESET_LABEL]))
 		expect(
 			Array.from(sheet().querySelectorAll<HTMLElement>('.src')).map((node) => node.dataset.id)
 		).toEqual(['hn', 'github'])
@@ -161,14 +161,14 @@ describe('appearance and entry prefs', () => {
 		expect(getSettings().newTab).toBe(true)
 	})
 
-	it('maps the description slider to Off, line counts and Max', () => {
+	it('maps the description slider to Off, line counts and All lines', () => {
 		openManageDialog()
 		const slider = sheet().querySelector<HTMLInputElement>('input[type="range"]')
 		const label = sheet().querySelector('.slider-value')
 		if (!slider || !label) throw new Error('slider not rendered')
 		expect(slider.max).toBe(String(DESC_MAX))
 		expect(slider.value).toBe(String(DESC_MAX))
-		expect(label.textContent).toBe('Max')
+		expect(label.textContent).toBe('All lines')
 		for (const [value, text] of [
 			['0', 'Off'],
 			['1', '1 line'],
@@ -184,7 +184,7 @@ describe('appearance and entry prefs', () => {
 
 	it('reflects and updates the status-row switch', () => {
 		openManageDialog()
-		const toggle = switchInput('Show status row')
+		const toggle = switchInput('Show article details')
 		expect(toggle.checked).toBe(true)
 		setChecked(toggle, false)
 		expect(getSettings().showStatus).toBe(false)
@@ -203,7 +203,7 @@ describe('appearance and entry prefs', () => {
 })
 
 describe('swipe selects', () => {
-	it('offers Nothing plus every known action and reflects the stored assignment', () => {
+	it('offers No action plus every known action and reflects the stored assignment', () => {
 		updateSettings({ swipe: { left: 'read' } })
 		openManageDialog()
 		const select = swipeSelect('Short swipe left')
@@ -211,7 +211,7 @@ describe('swipe selects', () => {
 		expect(select.value).toBe('read')
 	})
 
-	it('writes a chosen action and deletes the slot on Nothing', () => {
+	it('writes a chosen action and deletes the slot on No action', () => {
 		openManageDialog()
 		const select = swipeSelect('Short swipe left')
 		select.value = 'hide'
@@ -246,9 +246,9 @@ describe('reading statistics', () => {
 	it('shows the hidden count and restores on demand', () => {
 		hide('https://a.example/')
 		const stats = openStats()
-		expect(stats.textContent).toContain('Hidden entries')
+		expect(stats.textContent).toContain('Hidden articles')
 		const unhide = [...stats.querySelectorAll<HTMLButtonElement>('button')].find(
-			(node) => node.textContent === 'Show them again'
+			(node) => node.textContent === 'Show all hidden articles'
 		)
 		unhide?.click()
 		expect(hiddenCount()).toBe(0)
@@ -402,10 +402,10 @@ describe('source list and preview', () => {
 			'English · Top stories · comments · browser'
 		)
 		expect(row('lobsters').querySelector('.src-tag')?.textContent).toBe(
-			'English · Hottest stories · comments · api'
+			'English · Hottest stories · comments · API'
 		)
 		expect(row('techcrunch').querySelector('.src-tag')?.textContent).toBe(
-			'English · Latest startup and tech news · rss'
+			'English · Startups and technology · RSS'
 		)
 	})
 })
@@ -491,17 +491,17 @@ describe('temperature', () => {
 		const hint = sheet().querySelector<HTMLElement>('.temp-hint')!
 		expect(sheet().querySelector('.temp-label')?.textContent).toBe('Cooling time')
 		expect(select.getAttribute('aria-describedby')).toBe(hint.id)
-		expect(hint.textContent).toContain('No activity yet.')
+		expect(hint.textContent).toContain("Open a link or scroll to raise a source's temperature.")
 		setChecked(row('github').querySelector<HTMLInputElement>('.check')!, true)
-		expect(hint.textContent).toContain('Temperature reflects your activity.')
+		expect(hint.textContent).toContain("Opening links and scrolling raise a source's temperature.")
 		select.value = 'week'
 		select.dispatchEvent(new Event('change', { bubbles: true }))
-		expect(hint.textContent).toContain('Its weight halves after this time.')
+		expect(hint.textContent).toContain('Each action counts half as much after this interval.')
 		select.value = 'all'
 		select.dispatchEvent(new Event('change', { bubbles: true }))
 		expect(select.selectedOptions[0]?.textContent).toBe('No cooling')
-		expect(hint.textContent).toContain('No cooling keeps all recorded activity.')
-		expect(hint.textContent).not.toContain('halves')
+		expect(hint.textContent).toContain('Older actions count as much as recent ones.')
+		expect(hint.textContent).not.toContain('half as much')
 	})
 })
 
@@ -619,7 +619,7 @@ describe('source order undo', () => {
 		expect(onEnable.mock.calls).toEqual([['github']])
 		expect(getSettings().theme).toBe('dark')
 		expect(getSettings().newTab).toBe(true)
-		expect(status().textContent).toBe('Previous reading order restored.')
+		expect(status().textContent).toBe('The sources are back in their previous order.')
 		expect(undo().hidden).toBe(true)
 		expect(document.activeElement).toBe(status())
 		expect(status().closest('[aria-hidden="true"]')).toBeNull()
@@ -638,7 +638,7 @@ describe('source order undo', () => {
 		expect(ids()).toEqual(['github', 'hn', 'devto'])
 		move('hn', 'ArrowDown')
 		expect(ids()).toEqual(['github', 'devto', 'hn'])
-		expect(status().textContent).toBe('Reading order updated.')
+		expect(status().textContent).toBe('TheNews saved the new order.')
 		undo().click()
 		expect(ids()).toEqual(['github', 'hn', 'devto'])
 		expect(status().getAttribute('role')).toBe('status')
@@ -660,7 +660,7 @@ describe('source order undo', () => {
 		sheet().querySelector<HTMLButtonElement>('.bulk-shuffle')!.click()
 		random.mockRestore()
 		expect(ids()).toEqual(['github', 'hn', 'devto'])
-		expect(status().textContent).toBe('Enabled sources shuffled.')
+		expect(status().textContent).toBe('TheNews shuffled the enabled sources.')
 		sheet().querySelector<HTMLButtonElement>('.bulk-toggle')!.click()
 		undo().click()
 		expect(ids()).toEqual(['hn', 'github', 'devto'])
@@ -759,7 +759,7 @@ describe('source order undo', () => {
 		sheet().close()
 		openManageDialog()
 		expect(undo().hidden).toBe(true)
-		expect(status().textContent).toBe('Changes save as you go.')
+		expect(status().textContent).toBe('TheNews saves each change.')
 	})
 })
 

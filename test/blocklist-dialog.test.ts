@@ -78,7 +78,7 @@ describe('blocklist editing', () => {
 		move(right!, -1, '2 hours')
 		expect(Number(left!.max)).toBe(right!.valueAsNumber - 1)
 		expect(Number(right!.min)).toBe(left!.valueAsNumber + 1)
-		expect(dialog.querySelector('.age-count')?.textContent).toBe('1 of 2 articles hidden by age')
+		expect(dialog.querySelector('.age-count')?.textContent).toBe('Hidden by age · 1 of 2')
 		expect(getSettings().blocklists.hn).toBeUndefined()
 		fields(dialog).save.click()
 		expect(getBlocklist('hn').age).toEqual({ min: 2 * HOUR, max: 28 * DAY })
@@ -89,7 +89,7 @@ describe('blocklist editing', () => {
 			'2 hours',
 		])
 		dialog.querySelector<HTMLButtonElement>('.age-reset')!.click()
-		expect(dialog.querySelector('.age-count')?.textContent).toBe('0 of 2 articles hidden by age')
+		expect(dialog.querySelector('.age-count')?.textContent).toBe('Hidden by age · 0 of 2')
 		fields(dialog).keywords.value = 'rust'
 		fields(dialog).save.click()
 		expect(getBlocklist('hn')).toEqual({ keywords: ['rust'], advanced: '', mode: 'dim' })
@@ -126,7 +126,7 @@ describe('blocklist editing', () => {
 		expect(advanced.getAttribute('aria-invalid')).toBe('true')
 		expect(advanced.validity.customError).toBe(true)
 		expect(dialog.querySelector('.blocklist-count')?.textContent).toBe(
-			'Fix the regular expression to see the preview.'
+			'Correct the expression to preview matches.'
 		)
 		save.click()
 		expect(dialog.open).toBe(true)
@@ -147,9 +147,7 @@ describe('blocklist editing', () => {
 		expect(advanced.getAttribute('aria-invalid')).toBe('false')
 		expect(advanced.validity.customError).toBe(false)
 		expect(dialog.querySelector('.blocklist-error')?.textContent).toBe('')
-		expect(dialog.querySelector('.blocklist-count')?.textContent).toBe(
-			'1 of 2 current entries match'
-		)
+		expect(dialog.querySelector('.blocklist-count')?.textContent).toBe('Matches · 1 of 2')
 		save.click()
 		expect(dialog.open).toBe(false)
 		expect(getBlocklist('hn')).toEqual({
@@ -167,9 +165,7 @@ describe('blocklist editing', () => {
 		advanced.value = '  '
 		advanced.dispatchEvent(new Event('input'))
 		expect(advanced.getAttribute('aria-invalid')).toBe('false')
-		expect(dialog.querySelector('.blocklist-count')?.textContent).toBe(
-			'1 of 2 current entries match'
-		)
+		expect(dialog.querySelector('.blocklist-count')?.textContent).toBe('Matches · 1 of 2')
 		save.click()
 		expect(dialog.open).toBe(false)
 		expect(getBlocklist('hn')).toEqual({ keywords: ['rust'], advanced: '', mode: 'dim' })
@@ -210,7 +206,7 @@ describe('blocklist editing', () => {
 		expect(fields(openBlocklistDialog('hn')).mode.value).toBe('hide')
 	})
 
-	it('remembers Hide entries when there are no keywords yet', () => {
+	it('remembers Hide articles when there are no keywords yet', () => {
 		const dialog = openBlocklistDialog('hn')
 		const { mode, save } = fields(dialog)
 		mode.value = 'hide'
@@ -222,13 +218,13 @@ describe('blocklist editing', () => {
 	it('keeps visible labels and connects instructions and validation with the fields', () => {
 		const dialog = openBlocklistDialog('hn')
 		const { keywords, advanced, mode } = fields(dialog)
-		expect(mode.labels?.[0]?.querySelector('span')?.textContent).toBe('Matching entries')
+		expect(mode.labels?.[0]?.querySelector('span')?.textContent).toBe('Matching articles')
 		expect([...mode.options].map((option) => [option.value, option.textContent])).toEqual([
 			['dim', 'Dim and cross out'],
-			['hide', 'Hide entries'],
+			['hide', 'Hide articles'],
 		])
-		expect(keywords.labels?.[0]?.textContent).toBe('Blocklist keywords')
-		expect(advanced.labels?.[0]?.textContent).toBe('Advanced regular expression')
+		expect(keywords.labels?.[0]?.textContent).toBe('Words to block')
+		expect(advanced.labels?.[0]?.textContent).toBe('Regular expression')
 		expect(keywords.getAttribute('aria-describedby')).toBe('blocklist-hint')
 		expect(advanced.getAttribute('aria-describedby')).toBe(
 			'blocklist-advanced-hint blocklist-error'

@@ -417,3 +417,88 @@
 		transform: translateY(0);
 	}
 }
+
+.frequency {
+	min-width: 0;
+	padding: clamp(14px, 3cqi, 24px);
+	border-radius: 18px;
+	border: 1px solid var(--line);
+	background: var(--surface);
+	overflow-wrap: anywhere;
+}
+.frequency .stats-heading {
+	color: var(--accent);
+	font-size: 0.875rem;
+}
+.frequency .stats-value {
+	margin-bottom: 6px;
+	max-width: 35ch;
+	text-wrap: balance;
+}
+.frequency-counts,
+.frequency-list li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content;
+	align-items: center;
+	gap: 8px;
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+}
+.frequency-counts {
+	margin: 16px 0;
+	padding: 16px 0;
+	border-block: 1px solid var(--line);
+}
+.frequency-counts dd {
+	font-weight: 700;
+	margin: 0;
+}
+.frequency-list summary {
+	color: var(--text);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	padding-block: 12px;
+}
+.frequency-list li {
+	color: var(--text);
+	padding-block: 10px;
+	border-bottom: 1px solid var(--line);
+	content-visibility: auto;
+	contain-intrinsic-block-size: auto 44px;
+}
+.frequency-list .stats-note {
+	display: block;
+}
+.frequency .stats-explainer {
+	margin: 0 0 6px;
+}
+.frequency-feedback:not(:empty),
+.frequency-row {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-height: 54px;
+	font-size: 0.9375rem;
+}
+.frequency-feedback:not(:empty) {
+	flex-wrap: wrap;
+}
+.frequency-feedback button {
+	min-height: 44px;
+}
+.frequency .secondary-btn {
+	width: 100%;
+	background: var(--bg);
+	overflow-wrap: anywhere;
+}
+.sheet.frequency-sheet {
+	width: min(calc(100% - 1rem - 2 * var(--safe-inline)), var(--sheet-width));
+	overflow-wrap: anywhere;
+}
+.frequency-sheet .stats-note {
+	padding: 16px 0;
+}
+.frequency-row {
+	border-top: 1px solid var(--line);
+	cursor: pointer;
+}
