@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import { localizeHtml } from './scripts/localize-html.ts'
+import { openGraph } from './scripts/open-graph.ts'
 
 const buildId = process.env.GITHUB_SHA?.slice(0, 12) ?? `local-${Date.now()}`
 const repository = process.env.GITHUB_REPOSITORY ?? 'nerdalytics/news'
@@ -17,7 +18,9 @@ export default defineConfig({
 	plugins: [
 		{
 			name: 'english-html',
-			transformIndexHtml: localizeHtml,
+			transformIndexHtml(html, { path }) {
+				return { html: localizeHtml(html), tags: openGraph(path, repository) }
+			},
 		},
 		{
 			name: 'version-file',

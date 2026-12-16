@@ -324,6 +324,11 @@
 			"other": "veces compartido"
 		}
 	},
+	"share": {
+		"readerDescription": "Lee hasta 20 artículos por fuente. Ordena tus fuentes y filtra los artículos por palabra clave o antigüedad.",
+		"welcomeImage": "TheNews muestra artículos de ejemplo de Hacker News en un teléfono rodeado de iconos de fuentes.",
+		"readerImage": "TheNews en modo oscuro con proyectos de ejemplo de GitHub y una fila de iconos de fuentes."
+	},
 	"welcome": {
 		"title": "TheNews para tus sitios favoritos",
 		"main": "Navegación principal",

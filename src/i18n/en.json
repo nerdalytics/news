@@ -324,6 +324,11 @@
 			"other": "shares"
 		}
 	},
+	"share": {
+		"readerDescription": "Read up to 20 stories from each source. Arrange your sources and filter stories by keyword or age.",
+		"welcomeImage": "TheNews on a phone showing sample Hacker News stories surrounded by source icons.",
+		"readerImage": "TheNews in dark mode showing sample GitHub projects and a row of source icons."
+	},
 	"welcome": {
 		"title": "TheNews for your favorite sites",
 		"main": "Main navigation",

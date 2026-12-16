@@ -324,6 +324,11 @@
 			"other": "partages"
 		}
 	},
+	"share": {
+		"readerDescription": "Lisez jusqu’à 20 articles par source. Organisez vos sources et filtrez les articles par mot-clé ou par ancienneté.",
+		"welcomeImage": "TheNews affiche des exemples d’articles de Hacker News sur un téléphone entouré d’icônes de sources.",
+		"readerImage": "TheNews en mode sombre avec des exemples de projets GitHub et une rangée d’icônes de sources."
+	},
 	"welcome": {
 		"title": "TheNews pour vos sites préférés",
 		"main": "Navigation principale",
