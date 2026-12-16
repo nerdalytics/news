@@ -389,12 +389,14 @@ export function createSourceList(options: SourceListOptions): SourceList {
 				artwork.forget(row)
 				row.remove()
 			}
-			const current = Array.from(list.children) as HTMLElement[]
-			if (
-				current.length !== sequence.length ||
-				current.some((child, index) => child !== sequence[index])
-			)
-				list.append(...sequence)
+			let anchor = list.firstElementChild
+			if (!anchor) list.append(...sequence)
+			else {
+				for (const child of sequence) {
+					if (child === anchor) anchor = anchor.nextElementSibling
+					else list.insertBefore(child, anchor)
+				}
+			}
 			applyFilter()
 		},
 	}
