@@ -1,20 +1,22 @@
-import { array, fallback, type InferOutput, object, optional, string } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
-import { feedRows, optionalText, text } from './schema'
+import { feedRows, feedValue, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
+const historySchema = type({ uses: 'string', '+': 'delete' }).array()
 const ENDPOINT = `https://mastodon.social/api/v1/trends/links?limit=${LIMIT}`
 
-const trendLinkSchema = object({
+const trendLinkSchema = type({
+	'+': 'delete',
 	url: text,
 	title: text,
-	description: optionalText,
-	provider_name: optionalText,
-	published_at: optionalText,
-	history: fallback(optional(array(object({ uses: string() }))), undefined),
+	'description?': optionalText,
+	'provider_name?': optionalText,
+	'published_at?': optionalText,
+	'history?': type('unknown').pipe((value) => feedValue(value, historySchema)),
 })
-type TrendLink = InferOutput<typeof trendLinkSchema>
+type TrendLink = typeof trendLinkSchema.infer
 
 const SHARE_DAYS = 2
 

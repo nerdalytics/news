@@ -1,4 +1,4 @@
-import { type InferOutput, object } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
 import { feedRows, optionalText, text } from './schema'
@@ -6,14 +6,15 @@ import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://api.github.com/advisories?per_page=${LIMIT}`
 
-const advisorySchema = object({
+const advisorySchema = type({
+	'+': 'delete',
 	ghsa_id: text,
 	summary: text,
 	html_url: text,
-	published_at: optionalText,
-	severity: optionalText,
+	'published_at?': optionalText,
+	'severity?': optionalText,
 })
-type Advisory = InferOutput<typeof advisorySchema>
+type Advisory = typeof advisorySchema.infer
 
 function toItem(advisory: Advisory): FeedItem | undefined {
 	const url = safeUrl(advisory.html_url)

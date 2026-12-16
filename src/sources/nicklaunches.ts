@@ -1,4 +1,4 @@
-import { type InferOutput, object } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
 import { feedRows, optionalCount, optionalText, text } from './schema'
@@ -6,16 +6,17 @@ import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = 'https://nicklaunches.com/api/v1/feed/week/'
 
-const productSchema = object({
+const productSchema = type({
+	'+': 'delete',
 	slug: text,
 	name: text,
-	tagline: optionalText,
-	url: optionalText,
-	productUrl: optionalText,
-	upvotes: optionalCount,
-	commentCount: optionalCount,
+	'tagline?': optionalText,
+	'url?': optionalText,
+	'productUrl?': optionalText,
+	'upvotes?': optionalCount,
+	'commentCount?': optionalCount,
 })
-type Product = InferOutput<typeof productSchema>
+type Product = typeof productSchema.infer
 
 function toItem(product: Product): FeedItem | undefined {
 	const page = safeUrl(product.productUrl)

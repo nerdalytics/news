@@ -1,22 +1,24 @@
-import { array, fallback, type InferOutput, object, optional, string } from 'valibot'
+import { type } from 'arktype'
 import { decodeEntities, safeUrl } from '../format'
 import { getJson } from '../net'
 import { SECOND } from '../time'
-import { feedRows, integer, optionalCount, text } from './schema'
+import { feedRows, feedValue, integer, optionalCount, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
+const tags = type('string[]')
 const ENDPOINT = `https://api.stackexchange.com/2.3/questions?site=stackoverflow&sort=week&order=desc&pagesize=${LIMIT}`
 
-const questionSchema = object({
+const questionSchema = type({
+	'+': 'delete',
 	question_id: integer,
 	title: text,
 	link: text,
 	score: integer,
 	answer_count: integer,
-	creation_date: optionalCount,
-	tags: fallback(optional(array(string())), undefined),
+	'creation_date?': optionalCount,
+	'tags?': type('unknown').pipe((value) => feedValue(value, tags)),
 })
-type Question = InferOutput<typeof questionSchema>
+type Question = typeof questionSchema.infer
 
 function toItem(question: Question): FeedItem | undefined {
 	const url = safeUrl(question.link)

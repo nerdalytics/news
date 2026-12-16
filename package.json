@@ -23,6 +23,7 @@
 		"ci": "npm run check && node scripts/biome/verify.mjs && tsc --noEmit && vitest run && vite build && npm run lint:comments && npm run adr:check"
 	},
 	"devDependencies": {
+		"@ark/aot": "3.0.10",
 		"@biomejs/biome": "2.6.11",
 		"@types/node": "26.6.12",
 		"jsdom": "31.3.0",
@@ -32,9 +33,9 @@
 		"yaml": "2.9.1"
 	},
 	"dependencies": {
+		"arktype": "3.0.10",
 		"dompurify": "3.5.1",
 		"fast-fuzzy": "1.12.0",
-		"re2js": "2.11.0",
-		"valibot": "1.6.0"
+		"re2js": "2.11.0"
 	}
 }

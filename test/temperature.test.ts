@@ -7,6 +7,7 @@ import {
 	recordRead,
 	sortByTemperature,
 	temperature,
+	temperatures,
 } from '../src/temperature'
 
 const HOUR = 3_600_000
@@ -48,6 +49,17 @@ describe('temperature', () => {
 		recordRead('github', 0)
 		expect(temperature('github', 'day', 0)).toBe(2)
 		expect(temperature('hn', 'day', 0)).toBe(1)
+	})
+
+	it('keeps a consistent snapshot while activity changes and distinguishes zero from absent', () => {
+		recordRead('hn', 0)
+		recordHeat('github', -1, 0)
+		const snapshot = temperatures('hour', HOUR)
+		recordRead('hn', HOUR)
+		expect(snapshot.get('hn')).toBeCloseTo(0.5)
+		expect(snapshot.get('github')).toBe(0)
+		expect(snapshot.has('devto')).toBe(false)
+		expect(temperatures('hour', HOUR).get('hn')).toBeCloseTo(1.5)
 	})
 
 	it('sorts hottest first', () => {

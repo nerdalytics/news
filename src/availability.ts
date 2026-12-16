@@ -5,7 +5,7 @@ import { CLOCK_SKEW, isRecord, isSourceId, storedJson, timestamp } from './valid
 const KEY = 'thenews:hosted:v1'
 export const HOSTED_MAX_AGE_MS = 3 * DAY
 
-type Listener = () => void
+type Listener = (ids: ReadonlySet<string>) => void
 
 let generated: Record<string, number> | undefined
 const listeners = new Set<Listener>()
@@ -46,14 +46,39 @@ export function isAvailable(source: SourceMeta, now = Date.now()): boolean {
 	return time !== undefined && isRecent(time, now)
 }
 
-export function setGeneratedAt(id: string, time: number | undefined): void {
+const changed = new Set<string>()
+let scheduled = false
+
+function notify(): void {
+	if (!changed.size) return
+	const ids = new Set(changed)
+	changed.clear()
+	for (const listener of listeners) listener(ids)
+}
+
+export function setGeneratedAt(
+	id: string,
+	time: number | undefined,
+	delivery: 'immediate' | 'frame' = 'immediate'
+): void {
 	generated ??= load()
 	if (!isSourceId(id) || (time !== undefined && !timestamp(time)) || generated[id] === time) return
 	const before = isKnownAvailable(id)
 	if (time === undefined) delete generated[id]
 	else generated[id] = time
 	save()
-	if (before !== isKnownAvailable(id)) for (const listener of listeners) listener()
+	if (before === isKnownAvailable(id)) return
+	changed.add(id)
+	if (delivery === 'immediate') {
+		notify()
+		return
+	}
+	if (scheduled) return
+	scheduled = true
+	requestAnimationFrame(() => {
+		scheduled = false
+		notify()
+	})
 }
 
 function isKnownAvailable(id: string): boolean {

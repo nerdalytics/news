@@ -79,17 +79,29 @@ export const HEAT = {
 	hide: -0.75,
 } as const
 
-export function recordHeat(sourceId: string, amount: number, now: number = Date.now()): void {
-	if (!isSourceId(sourceId) || !Number.isFinite(amount) || amount === 0) return
+export function recordHeatFor(
+	sourceIds: readonly string[],
+	amount: number,
+	now: number = Date.now()
+): void {
+	if (!Number.isFinite(amount) || amount === 0) return
+	const ids = sourceIds.filter(isSourceId)
+	if (!ids.length) return
 	const store = load()
-	const heat = store[sourceId] ?? { at: now, v: WINDOWS.map(() => 0) }
-	store[sourceId] = {
-		at: now,
-		v: WINDOWS.map((window, i) =>
-			Math.max(0, decay(heat.v[i] ?? 0, now - heat.at, window) + amount)
-		),
+	for (const id of ids) {
+		const heat = store[id] ?? { at: now, v: WINDOWS.map(() => 0) }
+		store[id] = {
+			at: now,
+			v: WINDOWS.map((window, i) =>
+				Math.max(0, decay(heat.v[i] ?? 0, now - heat.at, window) + amount)
+			),
+		}
 	}
 	save(store)
+}
+
+export function recordHeat(sourceId: string, amount: number, now: number = Date.now()): void {
+	recordHeatFor([sourceId], amount, now)
 }
 
 export function recordRead(sourceId: string, now: number = Date.now()): void {
@@ -110,12 +122,20 @@ export function cadenceFactor(sourceId: string): number {
 	return hours === undefined ? 1 : hours / MIN_HOSTED_REFRESH_HOURS
 }
 
+export function temperatures(
+	window: Window,
+	now: number = Date.now()
+): ReadonlyMap<string, number> {
+	const index = WINDOWS.indexOf(window)
+	const values = new Map<string, number>()
+	for (const [id, heat] of Object.entries(load())) {
+		values.set(id, decay(heat.v[index] ?? 0, now - heat.at, window) * cadenceFactor(id))
+	}
+	return values
+}
+
 export function temperature(sourceId: string, window: Window, now: number = Date.now()): number {
-	const heat = load()[sourceId]
-	if (!heat) return 0
-	return (
-		decay(heat.v[WINDOWS.indexOf(window)] ?? 0, now - heat.at, window) * cadenceFactor(sourceId)
-	)
+	return temperatures(window, now).get(sourceId) ?? 0
 }
 
 export function hasHeat(sourceId: string): boolean {
@@ -131,5 +151,6 @@ export function sortByTemperature(
 	window: Window,
 	now: number = Date.now()
 ): string[] {
-	return [...ids].sort((a, b) => temperature(b, window, now) - temperature(a, window, now))
+	const values = temperatures(window, now)
+	return [...ids].sort((a, b) => (values.get(b) ?? 0) - (values.get(a) ?? 0))
 }

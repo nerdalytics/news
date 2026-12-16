@@ -1,4 +1,4 @@
-import { type InferOutput, object } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
 import { SECOND } from '../time'
@@ -9,15 +9,16 @@ const SEARCH_URL = 'https://hn.algolia.com/api/v1/search'
 const FIELDS = 'title,url,points,num_comments,created_at_i'
 const FRONT_PAGE_HITS = 30
 
-const hitSchema = object({
+const hitSchema = type({
+	'+': 'delete',
 	objectID: text,
 	title: text,
-	url: optionalText,
-	points: optionalCount,
-	num_comments: optionalCount,
-	created_at_i: optionalCount,
+	'url?': optionalText,
+	'points?': optionalCount,
+	'num_comments?': optionalCount,
+	'created_at_i?': optionalCount,
 })
-type Hit = InferOutput<typeof hitSchema>
+type Hit = typeof hitSchema.infer
 
 export function frontPageUrl(): string {
 	const params = new URLSearchParams({

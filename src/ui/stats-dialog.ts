@@ -17,7 +17,7 @@ import {
 	type StatsStore,
 	totalsFor,
 } from '../stats'
-import { cadenceFactor, temperature } from '../temperature'
+import { cadenceFactor, temperatures } from '../temperature'
 import { dialogCloseButton, el, enableOutsideDismiss, mountBadgeIcon } from './dom'
 import { type DomainListKind, openDomainListDialog } from './domain-list-dialog'
 
@@ -316,10 +316,11 @@ export function openStatsDialog(): HTMLDialogElement {
 	const body = el('div', 'sheet-body stats-body')
 	const store = readStats()
 	const now = Date.now()
+	const heat = temperatures('week', now)
 	const entries = SOURCES.map((source) => ({
 		source,
 		bucket: bucketFor(store, source.id, 'all', now),
-		heat: temperature(source.id, 'week', now),
+		heat: heat.get(source.id) ?? 0,
 	}))
 	body.append(activity(store, now), libraries(), groups(entries), sources(entries))
 	dialog.append(head, body)

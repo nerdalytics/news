@@ -1,4 +1,4 @@
-import { type InferOutput, object } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
 import { feedRows, integer, optionalCount, optionalText, text } from './schema'
@@ -7,16 +7,17 @@ import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 const TOP_DAYS = 1
 const ENDPOINT = `https://dev.to/api/articles?top=${TOP_DAYS}&per_page=${LIMIT}`
 
-const articleSchema = object({
+const articleSchema = type({
+	'+': 'delete',
 	id: integer,
 	title: text,
 	url: text,
-	description: optionalText,
-	comments_count: optionalCount,
-	public_reactions_count: optionalCount,
-	published_at: optionalText,
+	'description?': optionalText,
+	'comments_count?': optionalCount,
+	'public_reactions_count?': optionalCount,
+	'published_at?': optionalText,
 })
-export type Article = InferOutput<typeof articleSchema>
+export type Article = typeof articleSchema.infer
 
 function toItem(article: Article): FeedItem | undefined {
 	const url = safeUrl(article.url)

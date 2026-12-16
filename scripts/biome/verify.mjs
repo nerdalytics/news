@@ -71,14 +71,15 @@ const unchecked = [
 	'location.assign(raw)',
 	'function shadow(safeUrl) { link.href = safeUrl(raw) }',
 	'function overwrite() { let url = safeUrl(raw); url = raw; link.href = url }',
+	'export function parseShadow(input: unknown) { function feedValue() {} return feedValue(input, schema) }',
 	'export function parseFake(input: unknown) { function feedRows() {} return feedRows(input, schema) }',
 ]
 const checked = [
 	"import {getText} from '../net'",
 	"function parseAtom(xml:string) { return new DOMParser().parseFromString(xml,'application/xml') }",
 	'async function atom() { return parseAtom(await getText(endpoint, ctx, mime)) }',
-	"import {safeParse} from 'valibot'",
-	'export const parseSnapshot = (input:unknown) => safeParse(snapshot, input)',
+	"import {feedValue} from './schema'",
+	'export const parseSnapshot = (input:unknown) => feedValue(input, snapshot)',
 	"export function parseXML(xml:string) { return new DOMParser().parseFromString(xml,'application/xml') }",
 	"import {parseCookies} from '../cookies'",
 	"import {navigationQuery} from '../route'",

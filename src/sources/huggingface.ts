@@ -1,17 +1,18 @@
-import { type InferOutput, object } from 'valibot'
+import { type } from 'arktype'
 import { getJson } from '../net'
 import { feedRows, optionalCount, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://huggingface.co/api/models?sort=trendingScore&limit=${LIMIT}`
 
-const modelSchema = object({
+const modelSchema = type({
+	'+': 'delete',
 	id: text,
-	likes: optionalCount,
-	pipeline_tag: optionalText,
-	createdAt: optionalText,
+	'likes?': optionalCount,
+	'pipeline_tag?': optionalText,
+	'createdAt?': optionalText,
 })
-type Model = InferOutput<typeof modelSchema>
+type Model = typeof modelSchema.infer
 
 function toItem(model: Model): FeedItem {
 	const item: FeedItem = {

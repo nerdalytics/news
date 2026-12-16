@@ -1,8 +1,9 @@
-import { array, number, object, safeParse, unknown } from 'valibot'
+import { type } from 'arktype'
 import { isRecent, setGeneratedAt } from '../availability'
 import { getJson, HttpError, STATUS } from '../net'
 import { timestamp } from '../validation'
 import { normalizeItems } from './items'
+import { feedValue } from './schema'
 import type { FeedItem, SourceAdapter } from './types'
 
 export function hostedUrl(id: string): string {
@@ -16,14 +17,13 @@ export interface HostedFeed {
 	items: FeedItem[]
 }
 
-const snapshot = object({ generatedAt: number(), items: array(unknown()) })
+const snapshot = type({ '+': 'delete', generatedAt: 'number', items: 'unknown[]' })
 
 export function parse(input: unknown): HostedFeed {
-	const result = safeParse(snapshot, input)
-	if (!result.success || !timestamp(result.output.generatedAt)) {
+	const file = feedValue(input, snapshot)
+	if (!file || !timestamp(file.generatedAt)) {
 		throw new HostedFeedError('The feed file has no generation time or no list of entries')
 	}
-	const file = result.output
 	const items = normalizeItems(file.items)
 	if (items.length === 0) throw new HostedFeedError('The feed file has no usable entries')
 	return { generatedAt: file.generatedAt, items }
@@ -40,10 +40,10 @@ export function hostedAdapter(id: string): SourceAdapter {
 			try {
 				const feed = parse(await getJson(hostedUrl(id), ctx))
 				if (!isRecent(feed.generatedAt)) throw new HostedFeedError('The feed file is too old')
-				setGeneratedAt(id, feed.generatedAt)
+				setGeneratedAt(id, feed.generatedAt, 'frame')
 				return feed.items
 			} catch (error) {
-				if (hasNoFeed(error)) setGeneratedAt(id, undefined)
+				if (hasNoFeed(error)) setGeneratedAt(id, undefined, 'frame')
 				throw error
 			}
 		},

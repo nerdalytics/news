@@ -61,11 +61,10 @@ function checkParser(fn, model) {
 		}
 		if (
 			!xml &&
-			((source?.from === './schema' &&
-				source.name === 'feedRows' &&
-				args[0]?.text === value.text &&
-				args.length >= 2) ||
-				(source?.from === 'valibot' && source.name === 'safeParse' && args[1]?.text === value.text))
+			source?.from === './schema' &&
+			(source.name === 'feedRows' || source.name === 'feedValue') &&
+			args[0]?.text === value.text &&
+			args.length >= 2
 		) {
 			decoded = true
 			continue
@@ -73,11 +72,11 @@ function checkParser(fn, model) {
 		if (callee?.text === 'Object.hasOwn' || source?.name === 'isRecord') continue
 		report(
 			value,
-			'Use only decoded feed data here. Pass the original input directly to feedRows or safeParse.'
+			'Use only decoded feed data here. Pass the original input directly to feedRows or feedValue.'
 		)
 	}
 	if (!decoded)
-		report(input, 'Validate the feed parameter with feedRows, safeParse or the XML parser.')
+		report(input, 'Validate the feed parameter with feedRows, feedValue or the XML parser.')
 }
 
 export const publicFeedParsers = defineRule({

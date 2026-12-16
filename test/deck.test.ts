@@ -628,6 +628,25 @@ describe('sync, tabs and hash', () => {
 		expect(onManage).toHaveBeenCalledWith()
 	})
 
+	it('applies rapid one-column tab changes without waiting for a document transition', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github', 'devto'])
+		const start = vi.fn()
+		const previous = Object.getOwnPropertyDescriptor(document, 'startViewTransition')
+		Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start })
+		try {
+			tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')?.click()
+			expect(currentTabId(tabsEl)).toBe('github')
+			tabsEl.querySelector<HTMLElement>('.tab[data-id="devto"]')?.click()
+			expect(currentTabId(tabsEl)).toBe('devto')
+			expect(location.hash).toBe('#devto')
+			expect(start).not.toHaveBeenCalled()
+		} finally {
+			if (previous) Object.defineProperty(document, 'startViewTransition', previous)
+			else Reflect.deleteProperty(document, 'startViewTransition')
+		}
+	})
+
 	it('switches source on tab click, hiding the previous column', () => {
 		const { deck, deckEl, tabsEl } = makeDeck()
 		deck.sync(['hn', 'github'])

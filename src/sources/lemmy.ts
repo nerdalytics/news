@@ -1,4 +1,4 @@
-import { boolean, type InferOutput, object, optional } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
 import { feedRows, integer, optionalText, text } from './schema'
@@ -7,20 +7,22 @@ import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 const DEFAULT_INSTANCE = 'https://lemmy.world'
 const SPARE_POSTS = 10
 
-const postViewSchema = object({
-	post: object({
+const postViewSchema = type({
+	'+': 'delete',
+	post: type({
+		'+': 'delete',
 		id: integer,
 		name: text,
-		url: optionalText,
-		published: optionalText,
-		nsfw: optional(boolean()),
-		removed: optional(boolean()),
-		deleted: optional(boolean()),
-		featured_community: optional(boolean()),
+		'url?': optionalText,
+		'published?': optionalText,
+		'nsfw?': 'boolean',
+		'removed?': 'boolean',
+		'deleted?': 'boolean',
+		'featured_community?': 'boolean',
 	}),
-	counts: object({ comments: integer, score: integer }),
+	counts: type({ '+': 'delete', comments: integer, score: integer }),
 })
-type PostView = InferOutput<typeof postViewSchema>
+type PostView = typeof postViewSchema.infer
 
 function isListed({ post }: PostView): boolean {
 	return !(post.nsfw || post.removed || post.deleted || post.featured_community)

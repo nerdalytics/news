@@ -454,7 +454,7 @@ export class Deck {
 			this.restoreVisit(navigation, (first && this.scrollTops.get(first)) || 0)
 			this.options.onJump()
 		}
-		if (animate && !this.options.deck.hasAttribute('data-settling')) {
+		if (animate && this.size > 1 && !this.options.deck.hasAttribute('data-settling')) {
 			slideView(update, navDirection(from, to))
 		} else {
 			update()
