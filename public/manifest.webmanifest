@@ -1,7 +1,7 @@
 {
 	"name": "TheNews",
 	"short_name": "TheNews",
-	"description": "Read up to 20 articles from each of your sources on one page.",
+	"description": "Browse up to 20 headlines from each of your sources on one page.",
 	"start_url": "./",
 	"scope": "./",
 	"display": "standalone",

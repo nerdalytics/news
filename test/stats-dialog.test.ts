@@ -163,9 +163,9 @@ describe('reading statistics', () => {
 		expect(value(details, 'Link clicks')).toBe('1')
 		expect(value(details, 'Refreshes')).toBe('1')
 		expect(value(details, 'Scroll distance')).toBe('98,765')
-		expect(details.textContent).toContain('Update frequency factor ×1.0')
+		expect(details.textContent).toContain('Update interval multiplier ×1.0')
 		expect(dialog().querySelector('[data-source="cisakev"]')?.textContent).toContain(
-			'Update frequency factor ×12.0'
+			'Update interval multiplier ×12.0'
 		)
 		expect(dialog().textContent).toContain('an action counts half as much after 7 days')
 	})
@@ -260,7 +260,7 @@ describe('reading days and source review', () => {
 		reading.read('github')
 		reading.read('github')
 		openStatsDialog()
-		expect(summary().textContent).toContain("Enabled sources you've read · 3 of 5")
+		expect(summary().textContent).toContain('You read 3 of 5')
 		expect(summary().textContent).toContain('Jan 10, 2027')
 		expect([...summary().querySelectorAll('dd')].map((e) => e.textContent)).toEqual([
 			'1',
@@ -287,14 +287,14 @@ describe('reading days and source review', () => {
 		for (const check of checks) check.click()
 		expect(submit.disabled).toBe(true)
 		checks[0]!.click()
-		expect(submit.textContent).toContain('Disable selected sources · 1')
+		expect(submit.textContent?.replaceAll('\u00a0', ' ')).toContain('Disable selected · 1')
 		submit.click()
 		expect(enabledIds()).toEqual(['hn', 'devto', 'mastodon', 'wired'])
 		expect(getSettings().blocklists).toBe(filters)
-		expect(summary().textContent).toContain("Enabled sources you've read · 1 of 4")
+		expect(summary().textContent).toContain('You read 1 of 4')
 		summary().querySelector<HTMLButtonElement>('.frequency-feedback button')!.click()
 		expect(getSettings().sources).toEqual(initial)
-		expect(summary().textContent).toContain('Review unused sources · 2')
+		expect(summary().textContent?.replaceAll('\u00a0', ' ')).toContain('Unused sources · 2')
 	})
 	it('allows cancellation and checks the selection again before disabling', () => {
 		activeWindow()

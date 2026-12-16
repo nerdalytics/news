@@ -13,8 +13,8 @@ import { invokeClose } from './dialog-command'
 vi.mock('../src/hosted-check', () => ({ checkHosted: vi.fn(async () => {}) }))
 vi.mock('../src/reset', () => ({ startFresh: vi.fn(async () => {}) }))
 
-const RESET_LABEL = 'Start fresh'
-const CONFIRM_LABEL = 'Tap again to delete all data'
+const RESET_LABEL = 'Delete TheNews data'
+const CONFIRM_LABEL = 'Confirm deletion'
 const CONFIRM_WINDOW_MS = 5000
 
 function sheet(): HTMLDialogElement {
@@ -108,7 +108,7 @@ describe('openManageDialog', () => {
 		expect(sheet().querySelector('h2')?.textContent).toBe('Manage sources')
 		expect(sheet().querySelector('legend')?.textContent).toBe('Appearance')
 		const headings = Array.from(sheet().querySelectorAll('h3')).map((node) => node.textContent)
-		expect(headings).toEqual(expect.arrayContaining(['Swipe gestures', 'Reading', 'Start fresh']))
+		expect(headings).toEqual(expect.arrayContaining(['Swipe gestures', 'Reading', RESET_LABEL]))
 		expect(
 			Array.from(sheet().querySelectorAll<HTMLElement>('.src')).map((node) => node.dataset.id)
 		).toEqual(['hn', 'github'])
@@ -491,20 +491,16 @@ describe('temperature', () => {
 		const hint = sheet().querySelector<HTMLElement>('.temp-hint')!
 		expect(sheet().querySelector('.temp-label')?.textContent).toBe('Cooling time')
 		expect(select.getAttribute('aria-describedby')).toBe(hint.id)
-		expect(hint.textContent).toContain(
-			'Open an article or scroll through a source to raise its temperature.'
-		)
+		expect(hint.textContent).toContain("Open a link or scroll to raise a source's temperature.")
 		setChecked(row('github').querySelector<HTMLInputElement>('.check')!, true)
-		expect(hint.textContent).toContain(
-			"Opening articles and scrolling raise a source's temperature."
-		)
+		expect(hint.textContent).toContain("Opening links and scrolling raise a source's temperature.")
 		select.value = 'week'
 		select.dispatchEvent(new Event('change', { bubbles: true }))
-		expect(hint.textContent).toContain('After this time, each action counts half as much.')
+		expect(hint.textContent).toContain('Each action counts half as much after this interval.')
 		select.value = 'all'
 		select.dispatchEvent(new Event('change', { bubbles: true }))
 		expect(select.selectedOptions[0]?.textContent).toBe('No cooling')
-		expect(hint.textContent).toContain('Past activity keeps its full weight.')
+		expect(hint.textContent).toContain('Older actions count as much as recent ones.')
 		expect(hint.textContent).not.toContain('half as much')
 	})
 })
