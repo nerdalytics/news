@@ -1,6 +1,6 @@
 import { m } from './i18n'
 import { SOURCES } from './sources/index'
-import { counter, isRecord, isSourceId, timestamp } from './validation'
+import { counter, isRecord, isSourceId, storedJson, timestamp } from './validation'
 export const WINDOWS = ['hour', 'day', 'week', 'month', 'quarter', 'year', 'all'] as const
 export type Window = (typeof WINDOWS)[number]
 
@@ -46,7 +46,7 @@ export function validHeat(value: unknown): value is Heat {
 
 function load(): Record<string, Heat> {
 	try {
-		const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+		const stored: unknown = storedJson(KEY)
 		if (!isRecord(stored)) return {}
 		const out: Record<string, Heat> = {}
 		for (const [id, heat] of Object.entries(stored)) {

@@ -1,23 +1,22 @@
+import { array, fallback, type InferOutput, object, optional, string } from 'valibot'
 import { decodeEntities, safeUrl } from '../format'
 import { getJson } from '../net'
 import { SECOND } from '../time'
+import { feedRows, integer, optionalCount, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://api.stackexchange.com/2.3/questions?site=stackoverflow&sort=week&order=desc&pagesize=${LIMIT}`
 
-interface Question {
-	question_id: number
-	title: string
-	link: string
-	score: number
-	answer_count: number
-	creation_date?: number
-	tags?: string[]
-}
-
-export interface QuestionsResponse {
-	items: Question[]
-}
+const questionSchema = object({
+	question_id: integer,
+	title: text,
+	link: text,
+	score: integer,
+	answer_count: integer,
+	creation_date: optionalCount,
+	tags: fallback(optional(array(string())), undefined),
+})
+type Question = InferOutput<typeof questionSchema>
 
 function toItem(question: Question): FeedItem | undefined {
 	const url = safeUrl(question.link)
@@ -35,13 +34,14 @@ function toItem(question: Question): FeedItem | undefined {
 	return item
 }
 
-export function parse(response: QuestionsResponse): FeedItem[] {
-	return response.items.flatMap((question) => toItem(question) ?? []).slice(0, LIMIT)
+export function parse(input: unknown): FeedItem[] {
+	const questions = feedRows(input, questionSchema, 'items')
+	return questions.flatMap((question) => toItem(question) ?? []).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<QuestionsResponse>(ENDPOINT, ctx))
+		return parse(await getJson(ENDPOINT, ctx))
 	},
 }
 

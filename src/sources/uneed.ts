@@ -1,21 +1,20 @@
+import { type InferOutput, object } from 'valibot'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
+import { feedRows, optionalCount, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://mcp.uneed.best/v1/trending?period=daily&limit=${LIMIT}`
 
-interface Tool {
-	slug: string
-	name: string
-	description?: string | null
-	url?: string | null
-	uneed_url?: string | null
-	vote_count?: number
-}
-
-export interface TrendingResponse {
-	ranking: Tool[]
-}
+const toolSchema = object({
+	slug: text,
+	name: text,
+	description: optionalText,
+	url: optionalText,
+	uneed_url: optionalText,
+	vote_count: optionalCount,
+})
+type Tool = InferOutput<typeof toolSchema>
 
 function toItem(tool: Tool): FeedItem | undefined {
 	const url = safeUrl(tool.url) ?? safeUrl(tool.uneed_url)
@@ -30,13 +29,14 @@ function toItem(tool: Tool): FeedItem | undefined {
 	return item
 }
 
-export function parse(response: TrendingResponse): FeedItem[] {
-	return response.ranking.flatMap((tool) => toItem(tool) ?? []).slice(0, LIMIT)
+export function parse(input: unknown): FeedItem[] {
+	const tools = feedRows(input, toolSchema, 'ranking')
+	return tools.flatMap((tool) => toItem(tool) ?? []).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<TrendingResponse>(ENDPOINT, ctx))
+		return parse(await getJson(ENDPOINT, ctx))
 	},
 }
 

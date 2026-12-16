@@ -1,9 +1,9 @@
 import { adapterFor } from './sources/index'
-import { parseItems } from './sources/items'
+import { normalizeItems } from './sources/items'
 import type { FeedItem, SourceMeta } from './sources/types'
 import { recordRefresh } from './stats'
 import { DAY, MINUTE } from './time'
-import { CLOCK_SKEW, isRecord, timestamp } from './validation'
+import { CLOCK_SKEW, isRecord, storedJson, timestamp } from './validation'
 
 export interface Feed {
 	items: FeedItem[]
@@ -18,10 +18,10 @@ const inflight = new Map<string, Promise<Feed>>()
 
 function readStored(id: string): Feed | undefined {
 	try {
-		const feed: unknown = JSON.parse(localStorage.getItem(KEY_PREFIX + id) ?? 'null')
+		const feed: unknown = storedJson(KEY_PREFIX + id)
 		if (!isRecord(feed) || !timestamp(feed.fetchedAt) || !Array.isArray(feed.items))
 			return undefined
-		const items = parseItems(feed.items)
+		const items = normalizeItems(feed.items)
 		if (feed.items.length && !items.length) return undefined
 		return { items, fetchedAt: feed.fetchedAt }
 	} catch {
@@ -48,7 +48,7 @@ export function isFresh(feed: Feed, source: SourceMeta, now = Date.now()): boole
 }
 
 async function fetchFeed(source: SourceMeta, priority: RequestPriority): Promise<Feed> {
-	const items = parseItems(await adapterFor(source.id).fetch({ priority }))
+	const items = normalizeItems(await adapterFor(source.id).fetch({ priority }))
 	const feed: Feed = { fetchedAt: Date.now(), items }
 	memory.set(source.id, feed)
 	writeStored(source.id, feed)

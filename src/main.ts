@@ -2,6 +2,7 @@ import { isAvailable, onAvailabilityChange } from './availability'
 import { checkHosted } from './hosted-check'
 import { locale, m } from './i18n'
 import { launchIntent } from './launch'
+import { navigationQuery } from './route'
 import {
 	DESC_MAX,
 	enabledIds,
@@ -54,7 +55,7 @@ async function openSite(site: string, sourceId?: string): Promise<void> {
 }
 
 const intent = launchIntent()
-if (new URLSearchParams(location.search).has('debug')) void import('./debug')
+if (new URLSearchParams(navigationQuery(location.search)).has('debug')) void import('./debug')
 if (intent.install && !matchMedia('(display-mode: standalone)').matches) {
 	const { showInstall } = await import('./ui/install')
 	await showInstall(intent.install)

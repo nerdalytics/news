@@ -1,7 +1,8 @@
+import { array, number, object, safeParse, unknown } from 'valibot'
 import { isRecent, setGeneratedAt } from '../availability'
 import { getJson, HttpError, STATUS } from '../net'
-import { isRecord, timestamp } from '../validation'
-import { parseItems } from './items'
+import { timestamp } from '../validation'
+import { normalizeItems } from './items'
 import type { FeedItem, SourceAdapter } from './types'
 
 export function hostedUrl(id: string): string {
@@ -15,11 +16,15 @@ export interface HostedFeed {
 	items: FeedItem[]
 }
 
-export function parse(file: unknown): HostedFeed {
-	if (!isRecord(file) || !timestamp(file.generatedAt) || !Array.isArray(file.items)) {
+const snapshot = object({ generatedAt: number(), items: array(unknown()) })
+
+export function parse(input: unknown): HostedFeed {
+	const result = safeParse(snapshot, input)
+	if (!result.success || !timestamp(result.output.generatedAt)) {
 		throw new HostedFeedError('The feed file has no generation time or no list of entries')
 	}
-	const items = parseItems(file.items)
+	const file = result.output
+	const items = normalizeItems(file.items)
 	if (items.length === 0) throw new HostedFeedError('The feed file has no usable entries')
 	return { generatedAt: file.generatedAt, items }
 }
@@ -33,7 +38,7 @@ export function hostedAdapter(id: string): SourceAdapter {
 	return {
 		async fetch(ctx) {
 			try {
-				const feed = parse(await getJson<unknown>(hostedUrl(id), ctx))
+				const feed = parse(await getJson(hostedUrl(id), ctx))
 				if (!isRecent(feed.generatedAt)) throw new HostedFeedError('The feed file is too old')
 				setGeneratedAt(id, feed.generatedAt)
 				return feed.items

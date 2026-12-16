@@ -1,19 +1,22 @@
+import { type InferOutput, object } from 'valibot'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
+import { feedRows, integer, optionalCount, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const TOP_DAYS = 1
 const ENDPOINT = `https://dev.to/api/articles?top=${TOP_DAYS}&per_page=${LIMIT}`
 
-export interface Article {
-	id: number
-	title: string
-	url: string
-	description?: string | null
-	comments_count?: number
-	public_reactions_count?: number
-	published_at?: string
-}
+const articleSchema = object({
+	id: integer,
+	title: text,
+	url: text,
+	description: optionalText,
+	comments_count: optionalCount,
+	public_reactions_count: optionalCount,
+	published_at: optionalText,
+})
+export type Article = InferOutput<typeof articleSchema>
 
 function toItem(article: Article): FeedItem | undefined {
 	const url = safeUrl(article.url)
@@ -30,13 +33,14 @@ function toItem(article: Article): FeedItem | undefined {
 	return item
 }
 
-export function parse(articles: Article[]): FeedItem[] {
+export function parse(input: unknown): FeedItem[] {
+	const articles = feedRows(input, articleSchema)
 	return articles.flatMap((article) => toItem(article) ?? []).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<Article[]>(ENDPOINT, ctx))
+		return parse(await getJson(ENDPOINT, ctx))
 	},
 }
 

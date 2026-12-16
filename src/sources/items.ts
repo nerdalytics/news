@@ -43,7 +43,7 @@ function toItem(entry: unknown): FeedItem | undefined {
 	return item
 }
 
-export function parseItems(entries: readonly unknown[]): FeedItem[] {
+export function normalizeItems(entries: readonly unknown[]): FeedItem[] {
 	const items: FeedItem[] = []
 	for (const entry of entries) {
 		const item = toItem(entry)

@@ -5,6 +5,7 @@ import {
 	DESC_MAX,
 	getSettings,
 	parseBlockedMode,
+	parseDescLines,
 	type SourceSetting,
 	type Theme,
 	updateSettings,
@@ -162,7 +163,7 @@ function renderDescSlider(): HTMLElement {
 	input.setAttribute('aria-valuetext', descLabel(getSettings().descLines))
 	const value = el('span', 'slider-value', descLabel(getSettings().descLines))
 	input.addEventListener('input', () => {
-		const lines = Number(input.value)
+		const lines = parseDescLines(input.value)
 		value.textContent = descLabel(lines)
 		input.setAttribute('aria-valuetext', descLabel(lines))
 		updateSettings({ descLines: lines })
@@ -362,7 +363,9 @@ function renderTemperatureBar(save: SaveSources): HTMLElement {
 	const hint = el('p', 'temp-hint', temperatureHint())
 	hint.id = 'temperature-hint'
 	select.addEventListener('change', () => {
-		activeWindow = select.value as Window
+		const next = WINDOWS.find((value) => value === select.value)
+		if (!next) return
+		activeWindow = next
 		hint.textContent = temperatureHint()
 		sources?.render(listedSources(), activeWindow)
 	})

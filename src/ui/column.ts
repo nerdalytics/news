@@ -282,7 +282,8 @@ export class Column {
 		const title = el('h2', 'col-title')
 		title.id = `title-${this.source.id}`
 		const link = el('a', undefined, this.source.name)
-		link.href = this.source.home
+		const home = safeUrl(this.source.home)
+		if (home) link.href = home
 		link.rel = 'noopener'
 		if (getSettings().newTab) link.target = '_blank'
 		title.append(link)

@@ -1,14 +1,17 @@
+import { type InferOutput, object } from 'valibot'
 import { getJson } from '../net'
+import { feedRows, optionalCount, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://huggingface.co/api/models?sort=trendingScore&limit=${LIMIT}`
 
-interface Model {
-	id: string
-	likes?: number
-	pipeline_tag?: string
-	createdAt?: string
-}
+const modelSchema = object({
+	id: text,
+	likes: optionalCount,
+	pipeline_tag: optionalText,
+	createdAt: optionalText,
+})
+type Model = InferOutput<typeof modelSchema>
 
 function toItem(model: Model): FeedItem {
 	const item: FeedItem = {
@@ -22,13 +25,14 @@ function toItem(model: Model): FeedItem {
 	return item
 }
 
-export function parse(models: Model[]): FeedItem[] {
+export function parse(input: unknown): FeedItem[] {
+	const models = feedRows(input, modelSchema)
 	return models.map(toItem).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<Model[]>(ENDPOINT, ctx))
+		return parse(await getJson(ENDPOINT, ctx))
 	},
 }
 

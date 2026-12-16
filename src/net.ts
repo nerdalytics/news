@@ -2,7 +2,7 @@ import { responseBytes } from './feed-input.mjs'
 import { locale, m, message } from './i18n'
 import type { FetchContext } from './sources/types'
 import { SECOND } from './time'
-import { timestamp } from './validation'
+import { parseJson, timestamp } from './validation'
 
 const TIMEOUT_MS = 12 * SECOND
 
@@ -39,8 +39,8 @@ async function request(url: string, ctx: FetchContext, accept: string): Promise<
 	return response
 }
 
-export async function getJson<T>(url: string, ctx: FetchContext): Promise<T> {
-	return JSON.parse(await getText(url, ctx, 'application/json')) as T
+export async function getJson(url: string, ctx: FetchContext): Promise<unknown> {
+	return parseJson(await getText(url, ctx, 'application/json'))
 }
 
 export async function getText(url: string, ctx: FetchContext, accept: string): Promise<string> {

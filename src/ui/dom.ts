@@ -1,3 +1,4 @@
+import { safeUrl } from '../format'
 import type { SourceMeta } from '../sources/types'
 
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -55,14 +56,15 @@ export function icon(name: keyof typeof ICONS): HTMLSpanElement {
 }
 
 export function mountBadgeIcon(badge: HTMLElement, source: SourceMeta): void {
-	if (!source.icon) return
+	const url = safeUrl(source.icon)
+	if (!url) return
 	const image = new Image()
 	image.onload = () => {
 		image.className = source.iconMono ? 'badge-icon badge-icon-mono' : 'badge-icon'
 		image.alt = ''
 		badge.replaceChildren(image)
 	}
-	image.src = source.icon
+	image.src = url
 }
 
 export function popBadge(node: HTMLElement): void {

@@ -1,17 +1,20 @@
+import { array, fallback, type InferOutput, object, optional, string } from 'valibot'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
+import { feedRows, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://mastodon.social/api/v1/trends/links?limit=${LIMIT}`
 
-interface TrendLink {
-	url: string
-	title: string
-	description?: string | null
-	provider_name?: string | null
-	published_at?: string | null
-	history?: Array<{ day: string; accounts: string; uses: string }>
-}
+const trendLinkSchema = object({
+	url: text,
+	title: text,
+	description: optionalText,
+	provider_name: optionalText,
+	published_at: optionalText,
+	history: fallback(optional(array(object({ uses: string() }))), undefined),
+})
+type TrendLink = InferOutput<typeof trendLinkSchema>
 
 const SHARE_DAYS = 2
 
@@ -35,13 +38,14 @@ function toItem(link: TrendLink): FeedItem | undefined {
 	return item
 }
 
-export function parse(links: TrendLink[]): FeedItem[] {
+export function parse(input: unknown): FeedItem[] {
+	const links = feedRows(input, trendLinkSchema)
 	return links.flatMap((link) => toItem(link) ?? []).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<TrendLink[]>(ENDPOINT, ctx))
+		return parse(await getJson(ENDPOINT, ctx))
 	},
 }
 

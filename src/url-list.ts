@@ -1,4 +1,5 @@
 import { safeUrl } from './format'
+import { storedJson } from './validation'
 
 export interface UrlList {
 	has(url: string): boolean
@@ -14,7 +15,7 @@ export function createUrlList(key: string, maxEntries: number): UrlList {
 
 	const load = (): Set<string> => {
 		try {
-			const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+			const stored: unknown = storedJson(key)
 			const recent = new Set<string>()
 			if (Array.isArray(stored)) {
 				for (let i = stored.length - 1; i >= 0 && recent.size < maxEntries; i--) {

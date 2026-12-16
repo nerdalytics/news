@@ -301,12 +301,14 @@ Something not working? Report it at
 ## Development
 
 TheNews is a static site built with Vite and TypeScript. Development needs
-Node.js 22.12 or newer. To match CI, use the Node version in
+Node.js 26 LTS. To match CI, use the Node version in
 [.node-version](.node-version) and the npm version in
 [package.json](package.json). Commit dependency updates together with
 [package-lock.json](package-lock.json). The project checks require exact npm
 versions, SHA-512 lockfile integrity values and full commit SHAs for external
-GitHub Actions.
+GitHub Actions. Run `npm outdated` to compare direct dependencies with the
+registry. Use `npm outdated --all` for transitive packages and compare
+`Current` with both `Wanted` and `Latest` before updating the lockfile.
 
 ```sh
 npm ci --ignore-scripts
@@ -344,6 +346,17 @@ Use `{{common.search}}` for text or an accessible label in the welcome
 template. The build supplies an English fallback before the browser
 loads the selected language.
 
+- [Input validation](scripts/biome/inputs.js) checks exported `parse*` functions
+  under `src/sources`. Accept JSON as `unknown` and pass it to
+  [feedRows](src/sources/schema.ts) with a Valibot schema, or check a
+  `safeParse` result before using its output. For example, an adapter can
+  call `parse(await getJson(url, ctx))` and its parser can read
+  `feedRows(input, schema, 'items')`. Use the decoded records throughout.
+  Add a test with malformed records alongside a valid one.
+  The rule also checks browser input helpers, type assertions, HTML writes
+  and navigation. Use `textContent` for text, `htmlToText` for feed markup
+  and `safeUrl` for external links. Biome checks references within a file.
+  Schema correctness and data passed across modules still need runtime tests.
 - [Interface copy](scripts/biome/no-inline-copy.js) checks literal text in
   DOM assignments, accessibility attributes and UI helpers. Add new helpers
   to `copyArguments` with the positions of their text arguments. Feed data,

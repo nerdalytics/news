@@ -13,9 +13,9 @@ import {
 	parseSwipe,
 	serializeSwipe,
 } from './settings'
-import { PERIODS, type StatsStore, totalsFor, validBucket } from './stats'
+import { PERIODS, parseStats, totalsFor, validBucket } from './stats'
 import { validHeat } from './temperature'
-import { isRecord, isSourceId } from './validation'
+import { isRecord, isSourceId, parseJson } from './validation'
 
 export const MAX_BACKUP_BYTES = 16 * 1024 * 1024
 const DISABLED_PREFIX_PATTERN = /^-/
@@ -63,7 +63,7 @@ function validData(key: string, raw: unknown): boolean {
 	if (!fixedKeys.includes(key) && !isSeen(key)) return false
 	if (raw === null) return fixedKeys.includes(key)
 	if (typeof raw !== 'string') return false
-	const value: unknown = JSON.parse(raw)
+	const value: unknown = parseJson(raw)
 	switch (key) {
 		case STATS:
 			return bySource(value, (periods) =>
@@ -124,7 +124,7 @@ export function parseBackup(text: string): Backup {
 		new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES
 	)
 		throw new Error('Invalid TheNews backup')
-	const value: unknown = JSON.parse(text)
+	const value: unknown = parseJson(text)
 	if (
 		isRecord(value) &&
 		value.format === 'TheNews' &&
@@ -164,13 +164,13 @@ export function describeBackup(backup: Backup): string {
 	const sources = parseSources(backup.preferences.thenews_sources ?? undefined).filter(
 		(s) => s.enabled
 	)
-	const stats: StatsStore = JSON.parse(backup.data[STATS] ?? '{}')
+	const stats = parseStats(parseJson(backup.data[STATS] ?? '{}'))
 	const totals = totalsFor(stats, 'all')
-	const read = JSON.parse(backup.data[READ] ?? '[]')
+	const read = parseJson(backup.data[READ] ?? '[]')
 	return message(m.backup.summary, {
 		date,
 		sources: `${sources.length} ${plural.select(sources.length) === 'one' ? m.backup.enabledSource : m.backup.enabledSources}`,
-		links: read.length.toLocaleString(locale),
+		links: (Array.isArray(read) ? read.length : 0).toLocaleString(locale),
 		opens: totals.opens.toLocaleString(locale),
 		clicks: totals.clicks.toLocaleString(locale),
 	})

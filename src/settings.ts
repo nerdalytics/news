@@ -10,7 +10,7 @@ import {
 	type SwipeSettings,
 	type SwipeSlot,
 } from './ui/gestures'
-import { isRecord, isSourceId, plainText } from './validation'
+import { isRecord, isSourceId, plainText, storedJson } from './validation'
 
 export type Theme = 'auto' | 'light' | 'dark'
 
@@ -140,7 +140,7 @@ export function parseFavorites(stored: unknown): string[] {
 
 function readHosts(key: string): string[] {
 	try {
-		return parseHosts(JSON.parse(localStorage.getItem(key) ?? '[]'))
+		return parseHosts(storedJson(key))
 	} catch {
 		return []
 	}
@@ -182,7 +182,7 @@ export function parseBlocklists(stored: unknown): Record<string, SourceBlocklist
 
 function readBlocklists(): Record<string, SourceBlocklist> {
 	try {
-		return parseBlocklists(JSON.parse(localStorage.getItem(BLOCKLISTS_KEY) ?? '{}'))
+		return parseBlocklists(storedJson(BLOCKLISTS_KEY))
 	} catch {
 		return {}
 	}

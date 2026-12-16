@@ -1,22 +1,21 @@
+import { type InferOutput, object } from 'valibot'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
+import { feedRows, optionalCount, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://kxdushqmihjyuddcwkpw.supabase.co/functions/v1/api-v1/products/top?n=${LIMIT}&period=week`
 
-interface Product {
-	id: string
-	name: string
-	tagline?: string | null
-	website_url?: string | null
-	url?: string | null
-	upvotes?: number
-	created_at?: string
-}
-
-export interface TopResponse {
-	results: Product[]
-}
+const productSchema = object({
+	id: text,
+	name: text,
+	tagline: optionalText,
+	website_url: optionalText,
+	url: optionalText,
+	upvotes: optionalCount,
+	created_at: optionalText,
+})
+type Product = InferOutput<typeof productSchema>
 
 function toItem(product: Product): FeedItem | undefined {
 	const url = safeUrl(product.website_url) ?? safeUrl(product.url)
@@ -32,13 +31,14 @@ function toItem(product: Product): FeedItem | undefined {
 	return item
 }
 
-export function parse(response: TopResponse): FeedItem[] {
-	return response.results.flatMap((product) => toItem(product) ?? []).slice(0, LIMIT)
+export function parse(input: unknown): FeedItem[] {
+	const products = feedRows(input, productSchema, 'results')
+	return products.flatMap((product) => toItem(product) ?? []).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<TopResponse>(ENDPOINT, ctx))
+		return parse(await getJson(ENDPOINT, ctx))
 	},
 }
 

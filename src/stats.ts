@@ -1,5 +1,5 @@
 import { m } from './i18n'
-import { counter, isRecord, isSourceId, timestamp } from './validation'
+import { counter, isRecord, isSourceId, storedJson, timestamp } from './validation'
 
 export const PERIODS = ['day', 'week', 'month', 'year', 'all'] as const
 export type Period = (typeof PERIODS)[number]
@@ -42,23 +42,26 @@ export function validBucket(value: unknown): value is Bucket {
 	return isRecord(value) && timestamp(value.at) && KINDS.every((key) => counter(value[key]))
 }
 
+export function parseStats(stored: unknown): StatsStore {
+	if (!isRecord(stored)) return {}
+	const store: StatsStore = {}
+	for (const [id, entry] of Object.entries(stored)) {
+		if (!isSourceId(id) || !isRecord(entry)) continue
+		for (const period of PERIODS) {
+			const bucket = entry[period]
+			if (!validBucket(bucket)) continue
+			const { at, opens, clicks, refreshes, scroll } = bucket
+			store[id] ??= {}
+			const periods = store[id]
+			periods[period] = { at, opens, clicks, refreshes, scroll }
+		}
+	}
+	return store
+}
+
 function load(): StatsStore {
 	try {
-		const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-		if (!isRecord(stored)) return {}
-		const store: StatsStore = {}
-		for (const [id, entry] of Object.entries(stored)) {
-			if (!isSourceId(id) || !isRecord(entry)) continue
-			for (const period of PERIODS) {
-				const bucket = entry[period]
-				if (!validBucket(bucket)) continue
-				const { at, opens, clicks, refreshes, scroll } = bucket
-				store[id] ??= {}
-				const periods = store[id]
-				periods[period] = { at, opens, clicks, refreshes, scroll }
-			}
-		}
-		return store
+		return parseStats(storedJson(KEY))
 	} catch {
 		return {}
 	}

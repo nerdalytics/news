@@ -1,22 +1,21 @@
+import { type InferOutput, object } from 'valibot'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
+import { feedRows, optionalCount, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = 'https://nicklaunches.com/api/v1/feed/week/'
 
-interface Product {
-	slug: string
-	name: string
-	tagline?: string | null
-	url?: string | null
-	productUrl?: string | null
-	upvotes?: number
-	commentCount?: number
-}
-
-export interface WeekResponse {
-	items: Product[]
-}
+const productSchema = object({
+	slug: text,
+	name: text,
+	tagline: optionalText,
+	url: optionalText,
+	productUrl: optionalText,
+	upvotes: optionalCount,
+	commentCount: optionalCount,
+})
+type Product = InferOutput<typeof productSchema>
 
 function toItem(product: Product): FeedItem | undefined {
 	const page = safeUrl(product.productUrl)
@@ -33,13 +32,14 @@ function toItem(product: Product): FeedItem | undefined {
 	return item
 }
 
-export function parse(response: WeekResponse): FeedItem[] {
-	return response.items.flatMap((product) => toItem(product) ?? []).slice(0, LIMIT)
+export function parse(input: unknown): FeedItem[] {
+	const products = feedRows(input, productSchema, 'items')
+	return products.flatMap((product) => toItem(product) ?? []).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<WeekResponse>(ENDPOINT, ctx))
+		return parse(await getJson(ENDPOINT, ctx))
 	},
 }
 

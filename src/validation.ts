@@ -5,6 +5,14 @@ export const CLOCK_SKEW = 5 * MINUTE
 const SOURCE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/
 const INVISIBLE = /[\p{Cc}\p{Bidi_Control}]/gu
 
+export function parseJson(text: string): unknown {
+	return JSON.parse(text)
+}
+
+export function storedJson(key: string): unknown {
+	return parseJson(localStorage.getItem(key) ?? 'null')
+}
+
 export function isRecord(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
