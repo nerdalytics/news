@@ -2,6 +2,7 @@
 import { Searcher } from 'fast-fuzzy'
 import { SOURCES } from './sources/index'
 import type { SourceMeta } from './sources/types'
+import { searchText } from './validation'
 
 const LETTERS_PER_EDIT = 4
 const MAX_EDITS = 2
@@ -51,8 +52,9 @@ function matchTerm(term: string) {
 }
 
 export function sourceSearch(value: string) {
-	const active = value.trim() !== ''
-	const terms = [...new Set(tokenize(value))].map(matchTerm)
+	const query = searchText(value)
+	const active = query !== ''
+	const terms = [...new Set(tokenize(query))].map(matchTerm)
 	return {
 		active,
 		matches(source: SourceMeta) {

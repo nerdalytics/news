@@ -5,6 +5,7 @@ import { sourceSearch } from '../source-search'
 import { sourceById } from '../sources/index'
 import { GROUPS, type GroupId, groupColor, LANGUAGES, type SourceMeta } from '../sources/types'
 import { HEAT, hasHeat, recordHeat, temperature, WINDOW_LABELS, type Window } from '../temperature'
+import { MAX_SEARCH_LENGTH } from '../validation'
 import { openBlocklistDialog } from './blocklist-dialog'
 import { el, icon, mountBadgeIcon } from './dom'
 import { SLOP_PX } from './gestures'
@@ -132,6 +133,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	const search = el('input', 'src-search')
 	search.id = searchLabel.htmlFor
 	search.type = 'search'
+	search.maxLength = MAX_SEARCH_LENGTH
 	search.placeholder = m.common.search
 	search.setAttribute('autocomplete', 'off')
 	search.setAttribute('autocorrect', 'off')

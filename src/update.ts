@@ -1,6 +1,9 @@
+import { responseBytes } from './feed-input.mjs'
 import { projectRoot } from './project'
 import { MINUTE } from './time'
 
+const MAX_VERSION_BYTES = 1024
+const BUILD_ID = /^(?:[0-9a-f]{12}|local-\d{13})$/
 const CHECK_INTERVAL_MS = 10 * MINUTE
 const RELOADED_FOR_KEY = 'thenews:reloaded-for'
 
@@ -10,8 +13,9 @@ async function latestBuild(): Promise<string | undefined> {
 	try {
 		const response = await fetch(new URL('version.json', projectRoot()), { cache: 'no-store' })
 		if (!response.ok) return undefined
-		const { build } = (await response.json()) as { build?: unknown }
-		return typeof build === 'string' ? build : undefined
+		const bytes = await responseBytes(response, MAX_VERSION_BYTES)
+		const { build } = JSON.parse(new TextDecoder().decode(bytes)) as { build?: unknown }
+		return typeof build === 'string' && BUILD_ID.test(build) ? build : undefined
 	} catch {
 		return undefined
 	}

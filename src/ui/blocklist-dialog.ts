@@ -1,8 +1,15 @@
 import { compileBlocklist } from '../blocklist'
 import { peek } from '../cache'
 import { m, message } from '../i18n'
-import { getBlocklist, parseBlockedMode, setBlocklist } from '../settings'
+import {
+	getBlocklist,
+	MAX_EXPRESSION,
+	MAX_KEYWORDS,
+	parseBlockedMode,
+	setBlocklist,
+} from '../settings'
 import { sourceById } from '../sources/index'
+import { plainText } from '../validation'
 import { ageRangeControl } from './age-range'
 import { blockedModeSelect } from './blocked-mode-select'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
@@ -13,14 +20,7 @@ let dialog: HTMLDialogElement | undefined
 let sourceId = ''
 
 export function parseKeywords(raw: string): string[] {
-	return [
-		...new Set(
-			raw
-				.split(SEPARATORS_PATTERN)
-				.map((keyword) => keyword.trim())
-				.filter(Boolean)
-		),
-	]
+	return [...new Set(raw.split(SEPARATORS_PATTERN).map(plainText).filter(Boolean))]
 }
 
 function render(): void {
@@ -37,6 +37,7 @@ function render(): void {
 	const keywords = el('textarea', 'blocklist-keywords')
 	keywords.id = 'blocklist-keywords'
 	keywords.rows = 4
+	keywords.maxLength = MAX_KEYWORDS
 	keywords.value = blocklist.keywords.join('\n')
 	keywords.placeholder = m.blocklist.placeholder
 	keywords.setAttribute('aria-describedby', hint.id)
@@ -47,6 +48,7 @@ function render(): void {
 	const advanced = el('input', 'blocklist-advanced')
 	advanced.id = 'blocklist-advanced'
 	advanced.type = 'text'
+	advanced.maxLength = MAX_EXPRESSION
 	advanced.value = blocklist.advanced
 	advanced.placeholder = m.blocklist.optional
 	advanced.setAttribute('aria-describedby', 'blocklist-advanced-hint blocklist-error')

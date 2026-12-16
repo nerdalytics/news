@@ -12,12 +12,9 @@ import {
 } from '../settings'
 import { sourceById } from '../sources/index'
 import { LIMIT } from '../sources/types'
-import { el } from './dom'
+import { el, staticIcon } from './dom'
 import { interfaceLanguage, takeLanguageDraft } from './interface-language'
 import { createSourceList } from './source-list'
-
-const MARK =
-	'<svg viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#f0652f"/><path d="M18 22h28M18 32h20M18 42h12" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>'
 
 function warmUp(sources: readonly SourceSetting[], started: Set<string>): void {
 	for (const { enabled, id } of sources) {
@@ -35,7 +32,7 @@ export function showOnboarding(picks: readonly string[] = []): void {
 
 	const body = el('div', 'onboarding-body')
 	const mark = el('div', 'onboarding-mark')
-	mark.innerHTML = MARK
+	mark.append(staticIcon('mark'))
 	const backup = el('button', 'link-btn', m.backup.title)
 	backup.type = 'button'
 	backup.onclick = async () => (await import('./backup-dialog')).openBackupDialog()

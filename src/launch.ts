@@ -1,10 +1,22 @@
+import { navigationQuery, readerHash } from './route'
+import { sourceById } from './sources/index'
+
 export type Platform = 'apple' | 'android'
 
 export function launchIntent(): { install?: Platform; picks?: string[] } {
-	const hash = location.hash
-	if (hash !== '#install-apple' && hash !== '#install-android' && !hash.startsWith('#pick='))
-		return {}
-	history.replaceState(null, '', location.pathname + location.search)
-	if (hash.startsWith('#pick=')) return { picks: hash.slice('#pick='.length).split(',') }
-	return { install: hash === '#install-apple' ? 'apple' : 'android' }
+	const url = new URL(location.href)
+	const hash = readerHash(url.hash)
+	url.search = navigationQuery(url.search)
+	url.hash = sourceById(hash.slice(1)) ? hash : ''
+	if (url.href !== location.href) history.replaceState(history.state, '', url)
+	if (hash.startsWith('#pick=')) {
+		const picks = hash
+			.slice('#pick='.length)
+			.split(',')
+			.filter((id) => sourceById(id))
+		return picks.length ? { picks } : {}
+	}
+	if (hash === '#install-apple' || hash === '#install-android')
+		return { install: hash === '#install-apple' ? 'apple' : 'android' }
+	return {}
 }

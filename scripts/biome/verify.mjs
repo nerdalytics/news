@@ -83,6 +83,13 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 		"const sources=[{id:'bad.id',mark:'X'},{id:'hn',tagline:m.taglines.github,fetch:'rss'}]"
 	)
 	const data = {
+		dependencyPins: {
+			node: '22',
+			npm: 'npm@latest',
+			direct: [['example', '^1.0.0', '1.0.1']],
+			locked: [['node_modules/example', '1.0.1', null]],
+			workflows: [{ file: 'sample.yml', uses: 'actions/setup-node@v7', version: '22' }],
+		},
 		registry: {
 			sources: [
 				{ id: 'hn', mark: 'H', group: 'news', language: 'en', hosted: true, cron: '0 */12 * * *' },
@@ -132,6 +139,12 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 		'alphanumeric source ID',
 		'm.taglines.hn',
 		'fetch label',
+		'Pin Node in .node-version',
+		'Pin npm in packageManager',
+		'Pin the exact locked version of example',
+		'Check version and integrity for node_modules/example',
+		'Pin the full action commit in sample.yml',
+		'Use .node-version in sample.yml',
 		'Duplicate badge',
 		'Duplicate source ID',
 		'Missing required source',

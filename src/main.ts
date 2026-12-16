@@ -48,14 +48,13 @@ async function openManage(sourceId?: string): Promise<void> {
 	openManageDialog(sourceId, (id) => deck.select(id))
 }
 
-if (new URLSearchParams(location.search).has('debug')) void import('./debug')
-
 async function openSite(site: string, sourceId?: string): Promise<void> {
 	const { openSiteDialog } = await import('./ui/site-dialog')
 	openSiteDialog(site, sourceId)
 }
 
 const intent = launchIntent()
+if (new URLSearchParams(location.search).has('debug')) void import('./debug')
 if (intent.install && !matchMedia('(display-mode: standalone)').matches) {
 	const { showInstall } = await import('./ui/install')
 	await showInstall(intent.install)

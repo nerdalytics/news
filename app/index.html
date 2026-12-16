@@ -16,7 +16,7 @@
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<script>
 			'use strict'
-			const themeCookie = /(?:^|; )thenews_theme=(light|dark)/
+			const themeCookie = /(?:^|;\s*)thenews_theme=(light|dark)(?:;|$)/
 			;(() => {
 				window.__splashT0 = performance.now()
 				try {

@@ -1,18 +1,10 @@
 import { readCookie } from '../cookies'
+import { navigationQuery } from '../route'
 import en from './en.json' with { type: 'json' }
+import { isLanguage, type Language, languageNames } from './languages'
 
 export const languageCookie = 'thenews_language'
-export const languageNames = {
-	en: 'English',
-	de: 'Deutsch',
-	fr: 'Français',
-	es: 'Español',
-} as const
-export type Language = keyof typeof languageNames
-
-export function isLanguage(value: unknown): value is Language {
-	return typeof value === 'string' && Object.hasOwn(languageNames, value)
-}
+export { isLanguage, type Language, languageNames }
 
 export function resolveLanguage(preference: unknown, languages: readonly string[]): Language {
 	if (isLanguage(preference)) return preference
@@ -24,7 +16,9 @@ export function resolveLanguage(preference: unknown, languages: readonly string[
 }
 
 const query =
-	typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lang')
+	typeof location === 'undefined'
+		? null
+		: new URLSearchParams(navigationQuery(location.search)).get('lang')
 export const languageOverride = isLanguage(query) || query === 'auto' ? query : null
 const storedChoice = languageOverride ?? readCookie(languageCookie)
 export const selected = isLanguage(storedChoice) ? storedChoice : ''

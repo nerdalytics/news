@@ -103,7 +103,7 @@
 		"keywords": "Mots-clés à bloquer",
 		"placeholder": "Un mot ou une expression par ligne",
 		"advanced": "Expression régulière avancée",
-		"descriptionAdvanced": "L'expression remplace les mots-clés. Effacez-la pour réutiliser les mots-clés.",
+		"descriptionAdvanced": "L’expression remplace les mots-clés. Utilisez la syntaxe RE2 sans assertions avant ou arrière ni références arrière.",
 		"optional": "Expression régulière facultative",
 		"matching": "Articles correspondants",
 		"validation": "Corrigez l'expression régulière ou videz le champ pour utiliser vos mots-clés.",

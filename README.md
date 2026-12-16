@@ -252,7 +252,10 @@ The settings button in each source's header opens source management. You can:
   the youngest (such as 2 hours). Both limits are
   optional. Articles without a date stay visible. **Reset** clears only the
   age limits. Choose **Save filters** to apply your changes.
-- Filter a source by keywords or a regular expression. In the same dialog,
+- Filter a source by literal keywords or an advanced expression of up to
+  512 characters. Advanced filters use [RE2JS](https://github.com/le0pard/re2js).
+  Lookarounds and backreferences are unsupported. Clear an unsupported
+  expression to use the saved keywords again. In the same dialog,
   choose whether **Matching entries** are dimmed and crossed out or hidden.
   This choice is saved per source and is independent of **Blocked domains**.
 - Expand **Settings** to choose a focused or side-by-side reading layout.
@@ -298,10 +301,15 @@ Something not working? Report it at
 ## Development
 
 TheNews is a static site built with Vite and TypeScript. Development needs
-Node.js 22.12 or newer.
+Node.js 22.12 or newer. To match CI, use the Node version in
+[.node-version](.node-version) and the npm version in
+[package.json](package.json). Commit dependency updates together with
+[package-lock.json](package-lock.json). The project checks require exact npm
+versions, SHA-512 lockfile integrity values and full commit SHAs for external
+GitHub Actions.
 
 ```sh
-npm install
+npm ci --ignore-scripts
 npm run dev        # start the dev server
 npm run ci         # run lint, typecheck, unit tests and a production build
 npm run format     # apply the formatter and safe lint fixes

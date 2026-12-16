@@ -1,4 +1,5 @@
 import { decimal, language, locale, m, message } from '../i18n'
+import { MAX_SEARCH_LENGTH, searchText } from '../validation'
 import './stats.css'
 import { hiddenCount, showAllHidden } from '../hidden'
 import { readCount } from '../read'
@@ -267,6 +268,7 @@ function sources(entries: readonly SourceActivity[]): HTMLElement {
 	node.append(explainer)
 	const search = el('input', 'stats-search')
 	search.type = 'search'
+	search.maxLength = MAX_SEARCH_LENGTH
 	search.placeholder = m.stats.find
 	search.setAttribute('aria-label', m.stats.search)
 	const count = el('p', 'stats-result-count')
@@ -280,7 +282,7 @@ function sources(entries: readonly SourceActivity[]): HTMLElement {
 		return { row, text: `${entry.source.name} ${entry.source.tagline}`.toLocaleLowerCase(locale) }
 	})
 	const renderSearch = (): void => {
-		const query = search.value.trim().toLocaleLowerCase(locale)
+		const query = searchText(search.value).toLocaleLowerCase(locale)
 		let matches = 0
 		for (const { row, text } of rows) {
 			row.hidden = !text.includes(query)

@@ -42,7 +42,7 @@ export function searchUrl(ids: readonly number[]): string {
 
 function toItem(hit: Hit): FeedItem | undefined {
 	if (!hit.title) return undefined
-	const discussion = `https://news.ycombinator.com/item?id=${hit.objectID}`
+	const discussion = `https://news.ycombinator.com/item?id=${encodeURIComponent(hit.objectID)}`
 	const item: FeedItem = {
 		id: hit.objectID,
 		title: hit.title,

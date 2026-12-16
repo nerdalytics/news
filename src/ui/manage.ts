@@ -585,7 +585,9 @@ export function openManageDialog(focusSource?: string, onEnable?: (id: string) =
 	renderPreview()
 	updateSourceCount()
 	if (focusSource) {
-		const row = dialog.querySelector<HTMLElement>(`.src[data-id="${focusSource}"]`)
+		const row = Array.from(dialog.querySelectorAll<HTMLElement>('.src')).find(
+			(item) => item.dataset.id === focusSource
+		)
 		row?.scrollIntoView({ block: 'center' })
 		row?.classList.add('is-highlighted')
 	}

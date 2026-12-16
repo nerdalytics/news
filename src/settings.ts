@@ -1,5 +1,6 @@
 import { type AgeRange, validAgeRange } from './age-range'
 import { onCookieChange, readCookie, writeCookie } from './cookies'
+import { hasControls } from './feed-input.mjs'
 import { SOURCES } from './sources/index'
 import type { SourceMeta } from './sources/types'
 import {
@@ -9,6 +10,7 @@ import {
 	type SwipeSettings,
 	type SwipeSlot,
 } from './ui/gestures'
+import { isRecord, isSourceId, plainText } from './validation'
 
 export type Theme = 'auto' | 'light' | 'dark'
 
@@ -60,7 +62,19 @@ const FAVORITES_KEY = 'thenews:favorites:v1'
 const BLOCKLISTS_KEY = 'thenews:blocklists:v1'
 const DISABLED_PREFIX = '-'
 const SEPARATOR = '.'
-const HOST_PATTERN = /^[a-z0-9.-]+$/
+const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
+const MAX_HOST_LENGTH = 253
+const DIGITS = /^\d+$/
+export const MAX_KEYWORDS = 8192
+export const MAX_EXPRESSION = 512
+
+function isHost(host: unknown): host is string {
+	return (
+		typeof host === 'string' &&
+		host.length <= MAX_HOST_LENGTH &&
+		host.split('.').every((part) => HOST_LABEL.test(part))
+	)
+}
 
 function allOff(catalogue: readonly SourceMeta[]): SourceSetting[] {
 	return catalogue.map((source) => ({ enabled: false, id: source.id }))
@@ -97,7 +111,8 @@ export function parseLayout(raw: string | undefined): Layout {
 }
 
 export function parseDescLines(raw: string | undefined): number {
-	const value = Number.parseInt(raw ?? '', 10)
+	if (!raw || !DIGITS.test(raw)) return DESC_MAX
+	const value = Number(raw)
 	return Number.isInteger(value) && value >= 0 && value <= DESC_MAX ? value : DESC_MAX
 }
 
@@ -111,7 +126,7 @@ export function parseBlockedMode(raw: string | undefined): BlockedMode {
 
 function parseHosts(stored: unknown): string[] {
 	if (!Array.isArray(stored)) return []
-	const hosts = stored.filter((host) => typeof host === 'string' && HOST_PATTERN.test(host))
+	const hosts = stored.filter(isHost)
 	return [...new Set(hosts)]
 }
 
@@ -138,24 +153,27 @@ function writeHosts(key: string, hosts: readonly string[]): void {
 }
 
 export function parseBlocklists(stored: unknown): Record<string, SourceBlocklist> {
-	if (!stored || typeof stored !== 'object') return {}
+	if (!isRecord(stored)) return {}
 	const out: Record<string, SourceBlocklist> = {}
-	for (const [id, value] of Object.entries(stored)) {
-		if (!value || typeof value !== 'object') continue
-		const entry = value as Partial<SourceBlocklist>
-		const keywords = Array.isArray(entry.keywords)
-			? [
-					...new Set(
-						entry.keywords
-							.filter((k): k is string => typeof k === 'string')
-							.map((k) => k.trim())
-							.filter((k) => k !== '')
-					),
-				]
-			: []
-		const advanced = typeof entry.advanced === 'string' ? entry.advanced : ''
-		const mode = parseBlockedMode(entry.mode)
-		if (validAgeRange(entry.age)) out[id] = { keywords, advanced, mode, age: entry.age }
+	for (const [id, entry] of Object.entries(stored)) {
+		if (!isSourceId(id) || !isRecord(entry)) continue
+		const words =
+			Array.isArray(entry.keywords) && entry.keywords.length <= MAX_KEYWORDS
+				? [
+						...new Set(
+							entry.keywords
+								.filter((k): k is string => typeof k === 'string' && !hasControls(k))
+								.map(plainText)
+								.filter((k) => k !== '')
+						),
+					]
+				: []
+		const keywords = words.join('\n').length <= MAX_KEYWORDS ? words : []
+		const advanced =
+			typeof entry.advanced === 'string' && !hasControls(entry.advanced) ? entry.advanced : ''
+		const mode = parseBlockedMode(typeof entry.mode === 'string' ? entry.mode : undefined)
+		if (validAgeRange(entry.age))
+			out[id] = { keywords, advanced, mode, age: { min: entry.age.min, max: entry.age.max } }
 		else if (keywords.length > 0 || advanced !== '' || mode === 'hide')
 			out[id] = { keywords, advanced, mode }
 	}
@@ -178,7 +196,8 @@ function writeBlocklists(blocklists: Readonly<Record<string, SourceBlocklist>>):
 
 const ASSIGNMENT = '_'
 function parseAssignment(token: string): [SwipeSlot, SwipeAction] | undefined {
-	const [slot, action] = token.split(ASSIGNMENT)
+	const [slot, action, excess] = token.split(ASSIGNMENT)
+	if (excess !== undefined) return undefined
 	const knownSlot = SWIPE_SLOTS.find((known) => known.toLowerCase() === slot)
 	const knownAction = SWIPE_ACTIONS.find((known) => known === action)
 	return knownSlot && knownAction ? [knownSlot, knownAction] : undefined
@@ -222,7 +241,15 @@ function read(): Settings {
 }
 
 export function isFirstVisit(): boolean {
-	return readCookie(COOKIE.sources) === undefined
+	const raw = readCookie(COOKIE.sources)
+	if (raw === undefined) return true
+	const ids = new Set(SOURCES.map((source) => source.id))
+	return (
+		raw !== '' &&
+		!raw
+			.split(SEPARATOR)
+			.some((token) => ids.has(token.startsWith(DISABLED_PREFIX) ? token.slice(1) : token))
+	)
 }
 
 type Listener = (settings: Settings) => void
@@ -294,6 +321,7 @@ export function isBlocked(host: string): boolean {
 }
 
 export function setBlocked(host: string, blocked: boolean): void {
+	if (!isHost(host)) return
 	const others = current.blocked.filter((entry) => entry !== host)
 	updateSettings({ blocked: blocked ? [...others, host] : others })
 }
@@ -303,6 +331,7 @@ export function isFavorite(host: string): boolean {
 }
 
 export function setFavorite(host: string, favorite: boolean): void {
+	if (!isHost(host)) return
 	const others = current.favorites.filter((entry) => entry !== host)
 	updateSettings({ favorites: favorite ? [...others, host] : others })
 }
@@ -312,6 +341,7 @@ export function getBlocklist(sourceId: string): SourceBlocklist {
 }
 
 export function setBlocklist(sourceId: string, blocklist: SourceBlocklist): void {
+	if (!isSourceId(sourceId)) return
 	const next = { ...current.blocklists }
 	if (
 		!blocklist.age &&

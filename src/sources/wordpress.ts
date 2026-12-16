@@ -22,7 +22,11 @@ export function parse(posts: unknown): FeedItem[] {
 		const title = plainText(post?.title)
 		if (!url || !title || seen.has(url)) continue
 		seen.add(url)
-		const item: FeedItem = { id: String(post.id ?? url), title, url }
+		const item: FeedItem = {
+			id: typeof post.id === 'number' || typeof post.id === 'string' ? String(post.id) : url,
+			title,
+			url,
+		}
 		const description = plainText(post.excerpt)
 		if (description) item.description = description
 		const time = Date.parse(`${post.date_gmt}Z`)

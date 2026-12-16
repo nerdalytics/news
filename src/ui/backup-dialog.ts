@@ -1,5 +1,12 @@
-import { describeBackup, exportBackup, parseBackup, restoreBackup } from '../backup'
+import {
+	describeBackup,
+	exportBackup,
+	MAX_BACKUP_BYTES,
+	parseBackup,
+	restoreBackup,
+} from '../backup'
 import { m, message } from '../i18n'
+import { currentPage } from '../project'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
 
 function downloadBackup(): void {
@@ -51,6 +58,7 @@ export function openBackupDialog(): HTMLDialogElement {
 		if (!selected) return
 		choose.disabled = true
 		try {
+			if (selected.size > MAX_BACKUP_BYTES) throw new Error(m.backup.invalid)
 			pending = await selected.text()
 			const summary = describeBackup(parseBackup(pending))
 			status.textContent = message(m.backup.warning, { summary })
@@ -64,7 +72,7 @@ export function openBackupDialog(): HTMLDialogElement {
 	restore.onclick = () => {
 		try {
 			restoreBackup(pending)
-			location.replace(location.pathname)
+			location.replace(currentPage())
 		} catch (error) {
 			status.textContent =
 				error instanceof Error && [m.backup.failed, m.backup.interrupted].includes(error.message)

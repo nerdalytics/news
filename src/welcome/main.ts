@@ -7,6 +7,7 @@ import { interfaceLanguage, takeLanguageDraft } from '../ui/interface-language'
 import { createLanguageFilter } from '../ui/language-filter'
 import { enableReorder } from '../ui/reorder'
 import { sourceSuggestion } from '../ui/source-suggestion'
+import { MAX_SEARCH_LENGTH } from '../validation'
 import { pageCopy } from './copy'
 import { badge, preview } from './preview'
 
@@ -121,6 +122,7 @@ function activity(): void {
 
 function catalogue(): void {
 	const search = node<HTMLInputElement>('.tools input')
+	search.maxLength = MAX_SEARCH_LENGTH
 	const category = node<HTMLSelectElement>('.tools select')
 	const languages = createLanguageFilter(() => resetPage())
 	node('.tools').after(languages.element)

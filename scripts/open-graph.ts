@@ -4,7 +4,12 @@ import en from '../src/i18n/en.json' with { type: 'json' }
 export function openGraph(path: string, repository: string): HtmlTagDescriptor[] {
 	const [owner, project] = repository.split('/')
 	const base = `https://${owner}.github.io/${project}/`
-	const route = new URL(path, base).pathname.replace(/^\/|index\.html$/g, '')
+	const route =
+		path === '/app/index.html' || path === '/app/'
+			? 'app/'
+			: path === '/welcome/index.html' || path === '/welcome/'
+				? 'welcome/'
+				: ''
 	const reader = route === 'app/'
 	const properties = {
 		'og:type': 'website',

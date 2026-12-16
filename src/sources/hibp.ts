@@ -17,7 +17,7 @@ export function parse(breaches: readonly Breach[]): FeedItem[] {
 		.map((breach) => ({
 			id: breach.Name,
 			title: breach.Title,
-			url: `https://haveibeenpwned.com/PwnedWebsites#${breach.Name}`,
+			url: `https://haveibeenpwned.com/PwnedWebsites#${encodeURIComponent(breach.Name)}`,
 			time: Date.parse(breach.AddedDate),
 		}))
 }

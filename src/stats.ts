@@ -1,4 +1,6 @@
 import { m } from './i18n'
+import { counter, isRecord, isSourceId, timestamp } from './validation'
+
 export const PERIODS = ['day', 'week', 'month', 'year', 'all'] as const
 export type Period = (typeof PERIODS)[number]
 
@@ -36,11 +38,27 @@ function periodStart(period: Period, now: number): number {
 	return date.getTime()
 }
 
+export function validBucket(value: unknown): value is Bucket {
+	return isRecord(value) && timestamp(value.at) && KINDS.every((key) => counter(value[key]))
+}
+
 function load(): StatsStore {
 	try {
 		const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-		if (!stored || typeof stored !== 'object') return {}
-		return stored as StatsStore
+		if (!isRecord(stored)) return {}
+		const store: StatsStore = {}
+		for (const [id, entry] of Object.entries(stored)) {
+			if (!isSourceId(id) || !isRecord(entry)) continue
+			for (const period of PERIODS) {
+				const bucket = entry[period]
+				if (!validBucket(bucket)) continue
+				const { at, opens, clicks, refreshes, scroll } = bucket
+				store[id] ??= {}
+				const periods = store[id]
+				periods[period] = { at, opens, clicks, refreshes, scroll }
+			}
+		}
+		return store
 	} catch {
 		return {}
 	}
@@ -53,7 +71,7 @@ function save(store: StatsStore): void {
 }
 
 export function record(kind: Kind, sourceId: string, amount = 1, now = Date.now()): void {
-	if (amount === 0) return
+	if (!isSourceId(sourceId) || !counter(amount) || amount === 0) return
 	const store = load()
 	let entry = store[sourceId]
 	if (!entry) {
@@ -67,7 +85,7 @@ export function record(kind: Kind, sourceId: string, amount = 1, now = Date.now(
 			bucket = { at: start, opens: 0, clicks: 0, refreshes: 0, scroll: 0 }
 			entry[period] = bucket
 		}
-		bucket[kind] += amount
+		bucket[kind] = Math.min(Number.MAX_SAFE_INTEGER, bucket[kind] + amount)
 	}
 	save(store)
 }

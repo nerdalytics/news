@@ -1,5 +1,7 @@
 import { readCookie, replaceCookie } from '../cookies'
-import { languageCookie, languageNames, m, selected } from '../i18n'
+import { MAX_URL_LENGTH } from '../feed-input.mjs'
+import { isLanguage, languageCookie, languageNames, m, selected } from '../i18n'
+import { navigationQuery } from '../route'
 import { el } from './dom'
 
 export function interfaceLanguage(draft?: () => string): HTMLLabelElement {
@@ -14,7 +16,9 @@ export function interfaceLanguage(draft?: () => string): HTMLLabelElement {
 	select.value = selected
 	select.onchange = () => {
 		const url = new URL(location.href)
+		url.search = navigationQuery(url.search)
 		const choice = select.value
+		if (choice && !isLanguage(choice)) return
 		try {
 			replaceCookie(languageCookie, choice || null, new URL('../', document.baseURI).pathname)
 		} catch {}
@@ -29,7 +33,7 @@ export function interfaceLanguage(draft?: () => string): HTMLLabelElement {
 
 export function takeLanguageDraft(): string | undefined {
 	const draft: unknown = history.state?.languageDraft
-	if (typeof draft !== 'string') return undefined
+	if (typeof draft !== 'string' || draft.length > MAX_URL_LENGTH) return undefined
 	const { languageDraft: _draft, ...state } = history.state
 	history.replaceState(state, '')
 	return draft
