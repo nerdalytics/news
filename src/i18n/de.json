@@ -324,6 +324,11 @@
 			"other": "Teilungen"
 		}
 	},
+	"share": {
+		"readerDescription": "Lies bis zu 20 Beiträge pro Quelle. Ordne deine Quellen und filtere Beiträge nach Stichwort oder Alter.",
+		"welcomeImage": "TheNews auf einem Smartphone mit Beispielbeiträgen von Hacker News und den Symbolen der Quellen rundherum.",
+		"readerImage": "TheNews im Dunkelmodus mit Beispielprojekten von GitHub und einer Leiste mit Quellensymbolen."
+	},
 	"welcome": {
 		"title": "TheNews für deine Lieblingsseiten",
 		"main": "Hauptnavigation",
