@@ -243,6 +243,27 @@
 		"halfLife": "demi-vie de {duration}",
 		"temperature": "Température {value}, {cooling}"
 	},
+	"frequency": {
+		"title": "Fréquence de lecture",
+		"total": "Vous avez lu {read} sources sur {total} activées",
+		"window": "30 derniers jours",
+		"waiting": "Suivi depuis le {start}. Vous pourrez examiner les sources inutilisées à partir du {date}.",
+		"regular": "Souvent · 10 jours ou plus",
+		"sometimes": "Parfois · 3 à 9 jours",
+		"rarely": "Rarement · 1 ou 2 jours",
+		"none": "Aucun jour de lecture",
+		"how": "Comment compte-t-on les jours de lecture ?",
+		"explanation": "Ouvrir un article ou ses commentaires, le marquer comme lu ou ajouter un site aux favoris compte une fois par jour et par source. Parcourir les titres compte aussi après 5 secondes avec défilement ou 15 secondes sans défilement. Le suivi se met en pause en arrière-plan ou si une fenêtre de dialogue est ouverte.",
+		"detail": "Jours de lecture par source",
+		"last": "Dernière lecture le {date}",
+		"never": "Aucun jour de lecture enregistré",
+		"review": "Examiner les sources inutilisées ({n})",
+		"reviewHelp": "Laissez cochées les sources à désactiver. Elles sont actives depuis au moins 30 jours. Au cours des 30 derniers jours, elles ont publié un article daté et vous n’y avez enregistré aucun jour de lecture. Vos filtres et votre historique sont conservés.",
+		"disable": "Désactiver la sélection ({n})",
+		"disabled": "Sources désactivées · {n}",
+		"restored": "Sources réactivées.",
+		"empty": "Aucune source inutilisée à examiner."
+	},
 	"stats": {
 		"today": "Aujourd'hui",
 		"thisWeek": "Cette semaine",

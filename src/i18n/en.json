@@ -243,6 +243,27 @@
 		"halfLife": "{duration} half-life",
 		"temperature": "Temperature {value}, {cooling}"
 	},
+	"frequency": {
+		"title": "Reading frequency",
+		"total": "You read {read} of {total} enabled sources",
+		"window": "Last 30 days",
+		"waiting": "Counting since {start}. You can review unused sources from {date}.",
+		"regular": "Regularly · 10+ days",
+		"sometimes": "Sometimes · 3–9 days",
+		"rarely": "Rarely · 1–2 days",
+		"none": "No reading days",
+		"how": "What counts as a reading day?",
+		"explanation": "Opening an article or its comments, marking it as read or adding a favorite counts once per source per day. Browsing headlines also counts after 5 seconds with scrolling or 15 seconds without. The timer pauses in the background and while a dialog is open.",
+		"detail": "Reading days by source",
+		"last": "Last read {date}",
+		"never": "No reading days recorded",
+		"review": "Review unused sources ({n})",
+		"reviewHelp": "Leave a source checked to disable it. Each has been enabled for at least 30 days. In the last 30 days, each had a dated article and no recorded reading days. Your filters and reading history stay saved.",
+		"disable": "Disable selected ({n})",
+		"disabled": "Sources disabled · {n}",
+		"restored": "Sources restored.",
+		"empty": "No unused sources to review."
+	},
 	"stats": {
 		"today": "Today",
 		"thisWeek": "This week",

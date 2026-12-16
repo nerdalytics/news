@@ -120,7 +120,15 @@ function renderStatsSection(): HTMLElement {
 		}
 	}
 	stats.addEventListener('click', () => {
-		openStatsDialog().addEventListener('close', refreshDomains, { once: true })
+		const before = getSettings().sources
+		openStatsDialog().addEventListener(
+			'close',
+			() => {
+				refreshDomains()
+				if (before !== getSettings().sources) refreshAvailableSources?.()
+			},
+			{ once: true }
+		)
 	})
 	const domains = (kind: 'favorites' | 'blocked'): HTMLButtonElement => {
 		const button = el('button', 'settings-link settings-domains')

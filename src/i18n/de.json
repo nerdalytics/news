@@ -243,6 +243,27 @@
 		"halfLife": "Halbwertszeit {duration}",
 		"temperature": "Temperatur {value}, {cooling}"
 	},
+	"frequency": {
+		"title": "Lesehäufigkeit",
+		"total": "Du hast {read} von {total} aktiven Quellen gelesen",
+		"window": "Letzte 30 Tage",
+		"waiting": "Erfassung seit {start}. Ab {date} kannst du ungenutzte Quellen prüfen.",
+		"regular": "Regelmäßig · ab 10 Tagen",
+		"sometimes": "Gelegentlich · 3–9 Tage",
+		"rarely": "Selten · 1–2 Tage",
+		"none": "Keine Lesetage",
+		"how": "Was zählt als Lesetag?",
+		"explanation": "Wenn du einen Artikel oder dessen Kommentare öffnest, ihn als gelesen markierst oder eine Website zu den Favoriten hinzufügst, zählt das einmal pro Quelle und Tag. Auch das Lesen von Schlagzeilen zählt nach 5 Sekunden mit Scrollen oder 15 Sekunden ohne Scrollen. Im Hintergrund und bei geöffneten Dialogen pausiert die Zeitmessung.",
+		"detail": "Lesetage pro Quelle",
+		"last": "Zuletzt gelesen am {date}",
+		"never": "Noch kein Lesetag erfasst",
+		"review": "Ungenutzte Quellen prüfen ({n})",
+		"reviewHelp": "Lass die Quellen markiert, die du deaktivieren möchtest. Sie sind seit mindestens 30 Tagen aktiv. In den letzten 30 Tagen gab es dort datierte Artikel, aber keinen Lesetag. Deine Filter und dein Leseverlauf bleiben erhalten.",
+		"disable": "Auswahl deaktivieren ({n})",
+		"disabled": "Deaktivierte Quellen · {n}",
+		"restored": "Quellen wiederhergestellt.",
+		"empty": "Keine ungenutzten Quellen zu prüfen."
+	},
 	"stats": {
 		"today": "Heute",
 		"thisWeek": "Diese Woche",

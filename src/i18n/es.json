@@ -243,6 +243,27 @@
 		"halfLife": "semivida de {duration}",
 		"temperature": "Temperatura {value}, {cooling}"
 	},
+	"frequency": {
+		"title": "Frecuencia de lectura",
+		"total": "Has leído {read} de las {total} fuentes activas",
+		"window": "Últimos 30 días",
+		"waiting": "Registro desde el {start}. Podrás revisar las fuentes sin uso a partir del {date}.",
+		"regular": "A menudo · 10 días o más",
+		"sometimes": "A veces · de 3 a 9 días",
+		"rarely": "Rara vez · 1 o 2 días",
+		"none": "Sin días de lectura",
+		"how": "¿Qué cuenta como día de lectura?",
+		"explanation": "Abrir un artículo o sus comentarios, marcarlo como leído o añadir un sitio a favoritos cuenta una vez al día por fuente. Leer titulares también cuenta tras 5 segundos con desplazamiento o 15 sin él. El tiempo se detiene en segundo plano y mientras haya un cuadro de diálogo abierto.",
+		"detail": "Días de lectura por fuente",
+		"last": "Última lectura el {date}",
+		"never": "Aún no hay días de lectura registrados",
+		"review": "Revisar fuentes sin uso ({n})",
+		"reviewHelp": "Deja marcadas las fuentes que quieras desactivar. Llevan al menos 30 días activas y han publicado algún artículo con fecha en los últimos 30 días, sin que se haya registrado ningún día de lectura. Conservarás los filtros y el historial.",
+		"disable": "Desactivar selección ({n})",
+		"disabled": "Fuentes desactivadas · {n}",
+		"restored": "Fuentes restauradas.",
+		"empty": "No hay fuentes sin uso que revisar."
+	},
 	"stats": {
 		"today": "Hoy",
 		"thisWeek": "Esta semana",
