@@ -5,6 +5,7 @@ import { el, icon, prefersReducedMotion } from '../ui/dom'
 import { interfaceLanguage, takeLanguageDraft } from '../ui/interface-language'
 import { createLanguageFilter, searchText } from '../ui/language-filter'
 import { enableReorder } from '../ui/reorder'
+import { sourceSuggestion } from '../ui/source-suggestion'
 import { pageCopy } from './copy'
 import { badge, preview } from './preview'
 
@@ -123,6 +124,7 @@ function catalogue(): void {
 	const languages = createLanguageFilter(() => resetPage())
 	node('.tools').after(languages.element)
 	const grid = node('.catalogue')
+	grid.after(sourceSuggestion())
 	const more = node<HTMLButtonElement>('#more')
 	const link = node<HTMLAnchorElement>('#continue')
 	const results = node('#results')

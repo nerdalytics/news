@@ -27,6 +27,7 @@ const STROKE =
 	'viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
 
 export const ICONS = {
+	arrowUpRight: `<svg ${STROKE}><path d="M5 19 19 5M6 5h13v13"/></svg>`,
 	grip: `<svg ${STROKE}><path d="M5 9h14M5 15h14"/></svg>`,
 	refresh: `<svg ${STROKE}><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg>`,
 	sliders: `<svg ${STROKE}><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>`,

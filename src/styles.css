@@ -1,5 +1,6 @@
 @import "./palette.css";
 @import "./ui/language-filter.css";
+@import "./ui/source-suggestion.css";
 @import "./ui/age-range.css";
 
 @property --dx {
@@ -1302,7 +1303,7 @@ button {
 }
 
 .src-empty {
-	padding: 2rem 1rem;
+	padding: 2rem 1rem 0;
 	color: var(--muted);
 	font-size: 0.875rem;
 	text-align: center;

@@ -67,6 +67,24 @@ it('keeps picks across searches and passes only source IDs to the reader', () =>
 	expect(document.querySelector('#results')?.textContent).toContain('No matches')
 })
 
+it('offers the GitHub suggestion form below the catalogue without sharing picks or searches', () => {
+	const search = document.querySelector<HTMLInputElement>('.tools input')!
+	const suggestion = document.querySelector<HTMLAnchorElement>('#sources .source-suggestion')!
+	expect(suggestion.textContent).toContain('Suggest a source on GitHub')
+	tap('.catalogue button')
+	search.value = 'private search'
+	search.dispatchEvent(new Event('input'))
+	expect(document.querySelectorAll('.catalogue button')).toHaveLength(0)
+	expect(suggestion.isConnected).toBe(true)
+	expect(suggestion.closest('[hidden]')).toBeNull()
+	expect(suggestion.href).toBe(
+		`https://github.com/${__REPOSITORY__}/issues/new?template=source-suggestion.yml`
+	)
+	expect(suggestion.target).toBe('_blank')
+	expect(suggestion.relList.contains('noreferrer')).toBe(true)
+	expect(document.querySelector<HTMLAnchorElement>('#continue')?.hash).toBe('#pick=hn')
+})
+
 it('lets readers choose heise online and heise Security independently', () => {
 	const search = document.querySelector<HTMLInputElement>('.tools input')!
 	const category = document.querySelector<HTMLSelectElement>('.tools select')!

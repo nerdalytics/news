@@ -31,6 +31,11 @@ even when hidden.
 
 ## Sources
 
+Missing a source? [Suggest it on GitHub](https://github.com/nerdalytics/news/issues/new?template=source-suggestion.yml).
+Sign in to GitHub and share its name, website and publication language. A feed
+link and a short recommendation are optional. Suggestions are public. The
+maintainers review each source and choose its category.
+
 ### Live sources in German, French and Spanish
 
 | Category | Deutsch | Français | Español |

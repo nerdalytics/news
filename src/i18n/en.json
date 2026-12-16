@@ -51,6 +51,7 @@
 		"blogs": "Blogs & people"
 	},
 	"common": {
+		"suggestSource": "Suggest a source on GitHub",
 		"close": "Close",
 		"cancel": "Cancel",
 		"manageSources": "Manage sources",

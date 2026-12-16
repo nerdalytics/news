@@ -9,6 +9,7 @@ import { el, icon, mountBadgeIcon } from './dom'
 import { SLOP_PX } from './gestures'
 import { createLanguageFilter, searchText } from './language-filter'
 import { enableReorder } from './reorder'
+import { sourceSuggestion } from './source-suggestion'
 import { thermo } from './thermo'
 
 interface SourceListOptions {
@@ -22,7 +23,7 @@ interface SourceListOptions {
 }
 
 export interface SourceList {
-	nodes: [HTMLUListElement, HTMLElement, HTMLElement]
+	nodes: [HTMLUListElement, HTMLElement, HTMLElement, HTMLAnchorElement]
 	search: HTMLInputElement
 	searchWrap: HTMLElement
 	bulk: HTMLButtonElement
@@ -314,7 +315,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	})
 
 	return {
-		nodes: [list, empty, live],
+		nodes: [list, empty, live, sourceSuggestion()],
 		search,
 		searchWrap,
 		bulk,

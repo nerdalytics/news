@@ -288,6 +288,29 @@ describe('grouped and searchable list', () => {
 		expect(hidden).toEqual([])
 	})
 
+	it.each([true, false])(
+		'keeps the suggestion link available when filtering (grouped %s)',
+		(grouped) => {
+			const { source, onChange } = tracked(grouped)
+			document.body.append(...source.nodes)
+			const link = document.querySelector<HTMLAnchorElement>('a.source-suggestion')!
+			expect(link.textContent).toContain('Suggest a source on GitHub')
+			expect(link.target).toBe('_blank')
+			expect(link.relList.contains('noreferrer')).toBe(true)
+			source.search.value = 'private search'
+			source.search.dispatchEvent(new Event('input'))
+			expect(source.visible()).toHaveLength(0)
+			expect(link.closest('[hidden]')).toBeNull()
+			expect(link.href).toBe(
+				`https://github.com/${__REPOSITORY__}/issues/new?template=source-suggestion.yml`
+			)
+			source.render(settings)
+			expect(document.querySelectorAll('a.source-suggestion')).toHaveLength(1)
+			expect(source.read()).toEqual(settings)
+			expect(onChange).not.toHaveBeenCalled()
+		}
+	)
+
 	it('explains an empty search and clears the message when results return', () => {
 		const { source } = tracked()
 		const empty = source.nodes[1]
