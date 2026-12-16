@@ -4,13 +4,14 @@ import type { FeedItem } from '../sources/types'
 import { DAY, HOUR, MINUTE, WEEK } from '../time'
 import { el } from './dom'
 
-const LAST = AGE_STEPS.length - 1
+const TIMELINE = AGE_STEPS.toReversed()
+const LAST = TIMELINE.length - 1
 
 function duration(n: number, unit: string): string {
 	return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(n)
 }
 
-const durations = AGE_STEPS.map((age) => {
+const durations = TIMELINE.map((age) => {
 	if (age === null) return m.age.unlimited
 	if (age === 0) return m.age.now
 	if (age >= WEEK) return duration(age / WEEK, 'week')
@@ -41,13 +42,13 @@ export function ageRangeControl(initial: AgeRange | undefined, items: readonly F
 	group.setAttribute('aria-labelledby', legend.id)
 	const reset = el('button', 'age-reset', m.age.reset)
 	reset.type = 'button'
-	const youngest = handle('age-min', m.age.minimum)
 	const oldest = handle('age-max', m.age.maximum)
+	const youngest = handle('age-min', m.age.minimum)
 	const labels = el('div', 'age-labels')
-	labels.append(youngest.label, oldest.label)
+	labels.append(oldest.label, youngest.label)
 	const track = el('div', 'age-track')
 	track.style.setProperty('--steps', String(LAST - 1))
-	track.append(youngest.input, oldest.input)
+	track.append(oldest.input, youngest.input)
 	const hint = el('p', 'blocklist-field-hint', m.age.hint)
 	hint.id = 'age-hint'
 	const count = el('p', 'blocklist-field-hint age-count')
@@ -57,34 +58,34 @@ export function ageRangeControl(initial: AgeRange | undefined, items: readonly F
 	if (items.length) group.append(count)
 
 	let range = initial
-	const update = (min: number, max: number) => {
+	const update = (left: number, right: number) => {
 		range =
-			min === 0 && max === LAST
+			left === 0 && right === LAST
 				? undefined
-				: { min: AGE_STEPS[min] ?? 0, max: AGE_STEPS[max] ?? null }
-		youngest.input.max = String(max - 1)
-		oldest.input.min = String(min + 1)
-		oldest.input.max = String(LAST)
+				: { min: TIMELINE[right] ?? 0, max: TIMELINE[left] ?? null }
+		oldest.input.max = String(right - 1)
+		youngest.input.min = String(left + 1)
+		youngest.input.max = String(LAST)
 		for (const [slider, index] of [
-			[youngest, min],
-			[oldest, max],
+			[oldest, left],
+			[youngest, right],
 		] as const) {
 			const text = durations[index] ?? m.age.unlimited
 			slider.input.valueAsNumber = index
 			slider.input.setAttribute('aria-valuetext', text)
 			slider.value.textContent = text
 		}
-		track.style.setProperty('--youngest', String(min))
-		track.style.setProperty('--oldest', String(max))
+		track.style.setProperty('--oldest', String(left))
+		track.style.setProperty('--youngest', String(right))
 		reset.disabled = !range
 		const now = Date.now()
 		const hidden = items.filter((item) => !ageStatus(item.time, range, now).visible).length
 		count.textContent = message(m.age.count, { hidden, total: items.length })
 	}
-	const slide = () => update(youngest.input.valueAsNumber, oldest.input.valueAsNumber)
-	youngest.input.addEventListener('input', slide)
+	const slide = () => update(oldest.input.valueAsNumber, youngest.input.valueAsNumber)
 	oldest.input.addEventListener('input', slide)
+	youngest.input.addEventListener('input', slide)
 	reset.addEventListener('click', () => update(0, LAST))
-	update(AGE_STEPS.indexOf(initial?.min ?? 0), AGE_STEPS.indexOf(initial?.max ?? null))
+	update(TIMELINE.indexOf(initial?.max ?? null), TIMELINE.indexOf(initial?.min ?? 0))
 	return { group, value: () => range }
 }

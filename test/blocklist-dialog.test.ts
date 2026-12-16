@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBlocklist, getSettings, setBlocklist, updateSettings } from '../src/settings'
-import { DAY, HOUR } from '../src/time'
+import { DAY, HOUR, MINUTE, WEEK } from '../src/time'
 import { openBlocklistDialog } from '../src/ui/blocklist-dialog'
 import { invokeClose } from './dialog-command'
 
@@ -41,6 +41,25 @@ function fields(dialog: HTMLDialogElement) {
 }
 
 describe('blocklist editing', () => {
+	it('shows saved ages from oldest to newest with Now at the right edge', () => {
+		const age = { min: 15 * MINUTE, max: 52 * WEEK }
+		setBlocklist('hn', { keywords: [], advanced: '', mode: 'dim', age })
+		const dialog = openBlocklistDialog('hn')
+		const [left, right] = dialog.querySelectorAll<HTMLInputElement>('.age-track input')
+		expect(left!.labels?.[0]?.textContent).toContain('Maximum age')
+		expect(right!.labels?.[0]?.textContent).toContain('Minimum age')
+		expect(
+			[...dialog.querySelectorAll('.age-labels strong')].map((node) => node.textContent)
+		).toEqual(['52 weeks', '15 minutes'])
+		left!.stepDown()
+		left!.dispatchEvent(new Event('input'))
+		expect(left!.getAttribute('aria-valuetext')).toBe('No limit')
+		right!.stepUp()
+		right!.dispatchEvent(new Event('input'))
+		expect(right!.getAttribute('aria-valuetext')).toBe('Now')
+		expect(getBlocklist('hn').age).toEqual(age)
+	})
+
 	it('saves an age range on its own and lets each source reset it without losing keywords', () => {
 		const dialog = openBlocklistDialog('hn')
 		const sliders = () => [...dialog.querySelectorAll<HTMLInputElement>('input[type=range]')]
@@ -54,11 +73,11 @@ describe('blocklist editing', () => {
 			expect(input.getAttribute('aria-valuetext')).toBe(label)
 		}
 		expect(sliders()).toHaveLength(2)
-		const [min, max] = sliders()
-		move(min!, 1, '2 hours')
-		move(max!, -1, '4 weeks')
-		expect(Number(min!.max)).toBe(max!.valueAsNumber - 1)
-		expect(Number(max!.min)).toBe(min!.valueAsNumber + 1)
+		const [left, right] = sliders()
+		move(left!, 1, '4 weeks')
+		move(right!, -1, '2 hours')
+		expect(Number(left!.max)).toBe(right!.valueAsNumber - 1)
+		expect(Number(right!.min)).toBe(left!.valueAsNumber + 1)
 		expect(dialog.querySelector('.age-count')?.textContent).toBe('1 of 2 articles hidden by age')
 		expect(getSettings().blocklists.hn).toBeUndefined()
 		fields(dialog).save.click()
@@ -66,8 +85,8 @@ describe('blocklist editing', () => {
 		expect(getBlocklist('github').age).toBeUndefined()
 		openBlocklistDialog('hn')
 		expect(sliders().map((input) => input.getAttribute('aria-valuetext'))).toEqual([
-			'2 hours',
 			'4 weeks',
+			'2 hours',
 		])
 		dialog.querySelector<HTMLButtonElement>('.age-reset')!.click()
 		expect(dialog.querySelector('.age-count')?.textContent).toBe('0 of 2 articles hidden by age')
@@ -80,7 +99,7 @@ describe('blocklist editing', () => {
 		const dialog = openBlocklistDialog('hn')
 		const min = dialog.querySelector<HTMLInputElement>('#age-min')!
 		expect(min.labels?.[0]?.textContent).toContain('Minimum age')
-		min.stepUp()
+		min.stepDown()
 		min.dispatchEvent(new Event('input'))
 		fields(dialog).save.click()
 		const saved = getBlocklist('hn').age
