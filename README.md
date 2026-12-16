@@ -348,10 +348,12 @@ loads the selected language.
 
 - [Input validation](scripts/biome/inputs.js) checks exported `parse*` functions
   under `src/sources`. Accept JSON as `unknown` and pass it to
-  [feedRows](src/sources/schema.ts) with a Valibot schema, or check a
-  `safeParse` result before using its output. For example, an adapter can
-  call `parse(await getJson(url, ctx))` and its parser can read
-  `feedRows(input, schema, 'items')`. Use the decoded records throughout.
+  [feedRows](src/sources/schema.ts) with an ArkType schema. For example,
+  an adapter can call `parse(await getJson(url, ctx))` and its parser can
+  read `feedRows(input, schema, 'items')`. For a single envelope, use
+  `feedValue(input, schema)` and handle `undefined` before reading fields.
+  Define schemas at module scope so the [Vite plugin](vite.config.ts)
+  can precompile them for the reader and tests. Use only decoded records.
   Add a test with malformed records alongside a valid one.
   The rule also checks browser input helpers, type assertions, HTML writes
   and navigation. Use `textContent` for text, `htmlToText` for feed markup

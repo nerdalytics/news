@@ -1,4 +1,4 @@
-import { type InferOutput, object } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
 import { feedRows, optionalCount, optionalText, text } from './schema'
@@ -6,16 +6,17 @@ import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://kxdushqmihjyuddcwkpw.supabase.co/functions/v1/api-v1/products/top?n=${LIMIT}&period=week`
 
-const productSchema = object({
+const productSchema = type({
+	'+': 'delete',
 	id: text,
 	name: text,
-	tagline: optionalText,
-	website_url: optionalText,
-	url: optionalText,
-	upvotes: optionalCount,
-	created_at: optionalText,
+	'tagline?': optionalText,
+	'website_url?': optionalText,
+	'url?': optionalText,
+	'upvotes?': optionalCount,
+	'created_at?': optionalText,
 })
-type Product = InferOutput<typeof productSchema>
+type Product = typeof productSchema.infer
 
 function toItem(product: Product): FeedItem | undefined {
 	const url = safeUrl(product.website_url) ?? safeUrl(product.url)

@@ -1,11 +1,11 @@
-import { object } from 'valibot'
+import { type } from 'arktype'
 import { getJson } from '../net'
 import { feedRows, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = 'https://haveibeenpwned.com/api/v3/breaches'
 
-const breachSchema = object({ Name: text, Title: text, AddedDate: text })
+const breachSchema = type({ '+': 'delete', Name: text, Title: text, AddedDate: text })
 
 export function parse(input: unknown): FeedItem[] {
 	const breaches = feedRows(input, breachSchema)

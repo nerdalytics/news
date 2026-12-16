@@ -1,4 +1,4 @@
-import { type InferOutput, object } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
 import { feedRows, optionalCount, optionalText, text } from './schema'
@@ -6,15 +6,16 @@ import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://mcp.uneed.best/v1/trending?period=daily&limit=${LIMIT}`
 
-const toolSchema = object({
+const toolSchema = type({
+	'+': 'delete',
 	slug: text,
 	name: text,
-	description: optionalText,
-	url: optionalText,
-	uneed_url: optionalText,
-	vote_count: optionalCount,
+	'description?': optionalText,
+	'url?': optionalText,
+	'uneed_url?': optionalText,
+	'vote_count?': optionalCount,
 })
-type Tool = InferOutput<typeof toolSchema>
+type Tool = typeof toolSchema.infer
 
 function toItem(tool: Tool): FeedItem | undefined {
 	const url = safeUrl(tool.url) ?? safeUrl(tool.uneed_url)

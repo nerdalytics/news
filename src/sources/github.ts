@@ -1,4 +1,4 @@
-import { type InferOutput, object } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl, utcDate } from '../format'
 import { getJson } from '../net'
 import { DAY } from '../time'
@@ -8,16 +8,17 @@ import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 const SEARCH_URL = 'https://api.github.com/search/repositories'
 const WINDOW_DAYS = 7
 
-const repositorySchema = object({
+const repositorySchema = type({
+	'+': 'delete',
 	id: integer,
 	full_name: text,
 	html_url: text,
-	description: optionalText,
+	'description?': optionalText,
 	stargazers_count: integer,
-	language: optionalText,
-	created_at: optionalText,
+	'language?': optionalText,
+	'created_at?': optionalText,
 })
-type Repository = InferOutput<typeof repositorySchema>
+type Repository = typeof repositorySchema.infer
 
 export function searchUrl(now = new Date()): string {
 	const since = utcDate(new Date(now.getTime() - WINDOW_DAYS * DAY))

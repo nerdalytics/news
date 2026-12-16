@@ -1,4 +1,4 @@
-import { type InferOutput, object } from 'valibot'
+import { type } from 'arktype'
 import { safeUrl, utcDatePath } from '../format'
 import { getJson, HttpError, STATUS } from '../net'
 import { DAY } from '../time'
@@ -11,14 +11,15 @@ const FEED_URL = 'https://api.wikimedia.org/feed/v1/wikipedia/en/featured'
 const YESTERDAY = 1
 const DAY_BEFORE = 2
 
-const articleSchema = object({
+const articleSchema = type({
+	'+': 'delete',
 	pageid: integer,
 	views: integer,
-	titles: object({ normalized: text }),
-	description: optionalText,
-	content_urls: object({ desktop: object({ page: text }) }),
+	titles: type({ '+': 'delete', normalized: text }),
+	'description?': optionalText,
+	content_urls: type({ '+': 'delete', desktop: type({ '+': 'delete', page: text }) }),
 })
-type Article = InferOutput<typeof articleSchema>
+type Article = typeof articleSchema.infer
 
 function toItem(article: Article): FeedItem | undefined {
 	const url = safeUrl(article.content_urls.desktop.page)

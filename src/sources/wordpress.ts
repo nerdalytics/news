@@ -1,16 +1,18 @@
-import { fallback, object, optional, union } from 'valibot'
+import { type } from 'arktype'
 import { htmlToText, safeUrl } from '../format'
 import { getJson } from '../net'
-import { feedRows, integer, optionalText, text } from './schema'
+import { feedRows, feedValue, integer, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
-const rendered = object({ rendered: text })
-const postSchema = object({
-	id: fallback(optional(union([integer, text])), undefined),
+const rendered = type({ '+': 'delete', rendered: text })
+const postId = type([integer, '|', text])
+const postSchema = type({
+	'+': 'delete',
+	'id?': type('unknown').pipe((value) => feedValue(value, postId)),
 	title: rendered,
 	link: text,
-	excerpt: fallback(optional(rendered), undefined),
-	date_gmt: optionalText,
+	'excerpt?': type('unknown').pipe((value) => feedValue(value, rendered)),
+	'date_gmt?': optionalText,
 })
 
 export function parse(input: unknown): FeedItem[] {

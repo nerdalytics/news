@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { precompile } from '@ark/aot/unplugin'
 import type { HtmlTagDescriptor } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { localizeHtml } from './scripts/localize-html.ts'
@@ -40,6 +41,7 @@ export default defineConfig({
 		__REPOSITORY__: JSON.stringify(repository),
 	},
 	plugins: [
+		precompile.vite(),
 		{
 			name: 'page-head',
 			transformIndexHtml(html, { path, server }) {
