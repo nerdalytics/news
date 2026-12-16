@@ -1,26 +1,25 @@
 # TheNews
 
-[Open TheNews](https://nerdalytics.github.io/news/) or [try the demo](https://nerdalytics.github.io/news/welcome/).
+[Open TheNews](https://nerdalytics.github.io/news/app/) or [try it with sample articles](https://nerdalytics.github.io/news/welcome/).
 
-## Run locally
+## Run TheNews locally
 
-Use the Node.js version in [.node-version](.node-version) and the npm version
-in [package.json](package.json). From the repository root, run
+Start Vite in the repository root with the [pinned Node.js version](.node-version) and the [npm version in `packageManager`](package.json).
 
 ```sh
 npm ci --ignore-scripts
 npm run dev
 ```
 
-Open `/app/` or `/welcome/` at the local address Vite prints.
+At the address Vite prints, open `/app/` for the reader or `/welcome/` for the demo.
 
 ## Contribute
 
-[Report an issue](https://github.com/nerdalytics/news/issues) or open a pull request against `main`.
+[Report a bug](https://github.com/nerdalytics/news/issues/new) or open a pull request against `main`.
 
-- Include a test for the behavior you change.
-- Update all four [translations](src/i18n/) when you change interface text.
-- Pin dependencies to exact versions and commit the lockfile.
-- Run `npm run format` and `npm run ci` before submitting.
+- Add a test for the behavior you change.
+- Update all four [translations](src/i18n/) when you edit the interface text.
+- Pin dependencies to exact versions and commit [package-lock.json](package-lock.json).
+- Run `npm run format` and `npm run ci` before you submit.
 
 [Architecture decisions](adr/README.md) · [MIT license](LICENSE)

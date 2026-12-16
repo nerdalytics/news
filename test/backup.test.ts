@@ -127,7 +127,7 @@ describe('personal backups', () => {
 			if (key === 'thenews:heat:v1') throw new Error('full')
 			write.call(this, key, value)
 		})
-		expect(() => restoreBackup(text)).toThrow('previous data was kept')
+		expect(() => restoreBackup(text)).toThrow('Your data is unchanged.')
 		expect({ ...localStorage }).toEqual(original)
 		expect(readCookie('thenews_sources')).toBe('-github.hn')
 	})

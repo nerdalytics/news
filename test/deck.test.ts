@@ -191,18 +191,18 @@ describe('swipeLabel', () => {
 		expect(deck.swipeLabel(node, 'block')).toBe('Unblock')
 	})
 
-	it('flips between Favorite and Unfavorite with the stored state', () => {
+	it('flips between Favorite and Remove favorite with the stored state', () => {
 		const { deck } = makeDeck()
 		const node = row({ site: 'label-fav.example' })
 		expect(deck.swipeLabel(node, 'favorite')).toBe('Favorite')
 		setFavorite('label-fav.example', true)
-		expect(deck.swipeLabel(node, 'favorite')).toBe('Unfavorite')
+		expect(deck.swipeLabel(node, 'favorite')).toBe('Remove favorite')
 	})
 
 	it('shows the actions available to the reader', () => {
 		const { deck } = makeDeck()
 		const node = row({ url: 'https://label.example/' })
-		expect(deck.swipeLabel(node, 'read')).toBe('Read')
+		expect(deck.swipeLabel(node, 'read')).toBe('Mark as read')
 		expect(deck.swipeLabel(node, 'next')).toBe('Next')
 	})
 })
@@ -624,7 +624,7 @@ describe('sync, tabs and hash', () => {
 	it('shows the empty state and routes its button to onManage', () => {
 		const { deck, deckEl, onManage } = makeDeck()
 		deck.sync([])
-		expect(deckEl.querySelector('.empty h2')?.textContent).toBe('No sources enabled')
+		expect(deckEl.querySelector('.empty h2')?.textContent).toBe('All sources are off')
 		deckEl.querySelector<HTMLButtonElement>('.empty button')?.click()
 		expect(onManage).toHaveBeenCalledWith()
 	})
@@ -894,7 +894,7 @@ describe('source unseen indicator', () => {
 		column.dataset.urls = JSON.stringify(['a', 'b'])
 		column.dispatchEvent(new Event('unseen-change'))
 		expect(tab.classList.contains('has-unseen')).toBe(true)
-		expect(tab.getAttribute('aria-label')).toContain('unseen entries')
+		expect(tab.getAttribute('aria-label')).toContain('has new articles')
 		deck.select('github')
 		expect(tab.getAttribute('aria-current')).toBe('true')
 		expect(tab.classList.contains('has-unseen')).toBe(true)
@@ -904,7 +904,7 @@ describe('source unseen indicator', () => {
 		column.dataset.seen = JSON.stringify(['a', 'b'])
 		column.dispatchEvent(new Event('unseen-change'))
 		expect(tab.classList.contains('has-unseen')).toBe(false)
-		expect(tab.getAttribute('aria-label')).not.toContain('unseen entries')
+		expect(tab.getAttribute('aria-label')).not.toContain('has new articles')
 		expect(tabsEl.querySelector('.tab[data-id="github"]')).toBe(tab)
 		column.dataset.urls = JSON.stringify(['a', 'b', 'c'])
 		column.dispatchEvent(new Event('unseen-change'))

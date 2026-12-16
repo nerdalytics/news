@@ -31,10 +31,12 @@ describe('source list reconcile', () => {
 		source.render(settings, 'week')
 		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')!
 		const gauge = row.querySelector('.src-thermo')!
-		expect(gauge.getAttribute('aria-label')).toBe('Temperature 2.0, 1 week half-life')
+		expect(gauge.getAttribute('aria-label')).toBe(
+			'Temperature 2.0. Activity counts half as much after 1 week'
+		)
 		expect(row.querySelector('.check')?.getAttribute('aria-describedby')).toContain(gauge.id)
 		source.render(settings, 'all')
-		expect(gauge.getAttribute('aria-label')).toBe('Temperature 2.0, no cooling')
+		expect(gauge.getAttribute('aria-label')).toBe('Temperature 2.0. No cooling')
 	})
 
 	it('distinguishes an effective blocklist from empty or invalid legacy filters', () => {
@@ -45,7 +47,7 @@ describe('source list reconcile', () => {
 		setBlocklist('hn', { keywords: ['AI'], advanced: '', mode: 'dim' })
 		source.render(settings)
 		expect(filter.classList.contains('has-filter')).toBe(true)
-		expect(filter.getAttribute('aria-label')).toBe('Filters for Hacker News, active')
+		expect(filter.getAttribute('aria-label')).toBe('Hacker News has active filters')
 		setBlocklist('hn', { keywords: ['AI'], advanced: '(', mode: 'dim' })
 		source.render(settings)
 		expect(filter.classList.contains('has-filter')).toBe(false)
@@ -55,7 +57,7 @@ describe('source list reconcile', () => {
 		setBlocklist('hn', { keywords: [], advanced: '', mode: 'dim', age: { min: 0, max: HOUR } })
 		source.render(settings)
 		expect(filter.classList.contains('has-filter')).toBe(true)
-		expect(filter.getAttribute('aria-label')).toBe('Filters for Hacker News, active')
+		expect(filter.getAttribute('aria-label')).toBe('Hacker News has active filters')
 	})
 	it('keeps new rows locked during a search and restores all drag handles on clearing', () => {
 		const source = list()
@@ -287,7 +289,7 @@ describe('grouped and searchable list', () => {
 		const { source } = tracked()
 		const headers = [...source.nodes[0].querySelectorAll<HTMLElement>('.src-group')]
 		expect(headers.map((h) => h.dataset.group)).toEqual(['aggregators'])
-		expect(headers[0]?.textContent).toContain('Aggregators & community')
+		expect(headers[0]?.textContent).toContain('News aggregators and communities')
 	})
 
 	it('fuzzy filters rows and hides empty group headers', () => {
@@ -379,7 +381,7 @@ describe('grouped and searchable list', () => {
 		source.search.value = 'no-matching-source'
 		source.search.dispatchEvent(new Event('input', { bubbles: true }))
 		expect(empty.hidden).toBe(false)
-		expect(empty.textContent).toContain('No sources found')
+		expect(empty.textContent).toContain('No sources match.')
 		source.search.value = ''
 		source.search.dispatchEvent(new Event('input', { bubbles: true }))
 		expect(empty.hidden).toBe(true)
@@ -393,7 +395,7 @@ describe('grouped and searchable list', () => {
 		expect(handle.disabled).toBe(true)
 		const explanation = source.searchWrap.querySelector<HTMLElement>('.src-search-note')!
 		expect(explanation.hidden).toBe(false)
-		expect(explanation.textContent).toContain('Clear search to reorder sources.')
+		expect(explanation.textContent).toContain('Clear the search to drag sources.')
 		handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
 		expect(source.read().map(({ id }) => id)).toEqual(['hn', 'github'])
 		expect(onChange).not.toHaveBeenCalled()

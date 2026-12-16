@@ -145,7 +145,9 @@ function catalogue(): void {
 	let matches = SOURCES
 	const update = () => {
 		link.href = readerLink(picks.size ? `#pick=${[...picks].join(',')}` : '')
-		link.textContent = `${picks.size ? message(m.welcome.continue, { n: picks.size }) : m.welcome.open} →`
+		link.textContent = picks.size
+			? message(m.welcome.continue, { n: picks.size })
+			: m.welcome.openApp
 		link.setAttribute(
 			'aria-label',
 			picks.size ? message(m.welcome.continueLabel, { n: picks.size }) : m.welcome.openApp

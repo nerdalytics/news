@@ -23,7 +23,7 @@ function button(label: string): HTMLButtonElement {
 describe('site dialog heat', () => {
 	it('warms the source on favorite and cools on block', () => {
 		openSiteDialog('a.example', 'hn')
-		button('Favorite').click()
+		button('Add a.example to favorites').click()
 		expect(isFavorite('a.example')).toBe(true)
 		expect(temperature('hn', 'all')).toBeCloseTo(0.5)
 		openSiteDialog('b.example', 'hn')
@@ -42,7 +42,7 @@ describe('site dialog heat', () => {
 
 	it('records no heat when the source is unknown', () => {
 		openSiteDialog('c.example')
-		button('Favorite').click()
+		button('Add c.example to favorites').click()
 		expect(isFavorite('c.example')).toBe(true)
 		expect(localStorage.getItem('thenews:heat:v1')).toBeNull()
 	})

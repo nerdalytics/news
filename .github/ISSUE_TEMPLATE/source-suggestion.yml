@@ -1,13 +1,13 @@
 name: Suggest a source
-description: Recommend a publication, blog or community for TheNews.
+description: Which publication, blog or community should TheNews add?
 labels: [source-suggestion]
 body:
   - type: markdown
     attributes:
       value: |
-        Please suggest one source per issue. [Check existing suggestions](https://github.com/nerdalytics/news/issues?q=is%3Aissue%20label%3Asource-suggestion) first.
+        [Check existing suggestions](https://github.com/nerdalytics/news/issues?q=is%3Aissue%20label%3Asource-suggestion) before you post. Use one issue per source.
 
-        Suggestions are public. You can write in any language.
+        Write in any language. This issue is public. Leave out private links and access tokens.
   - type: input
     id: source-name
     attributes:
@@ -19,7 +19,7 @@ body:
     id: website
     attributes:
       label: Website URL
-      description: Link to the homepage or the section you want to follow.
+      description: Link to the site or section you want to read.
       placeholder: https://example.org/news/
     validations:
       required: true
@@ -27,7 +27,7 @@ body:
     id: language
     attributes:
       label: Publication language
-      description: Choose the language of the articles.
+      description: Choose the language the source publishes in.
       options:
         - English
         - Deutsch
@@ -41,10 +41,10 @@ body:
     id: feed
     attributes:
       label: RSS, Atom or API URL
-      description: If you know a public feed or API, link it here. Leave out private links and access tokens.
+      description: If you know the public feed or API address, paste it here.
       placeholder: https://example.org/feed.xml
   - type: textarea
     id: recommendation
     attributes:
       label: What makes this source worth following?
-      description: A sentence or a link to a good article is enough.
+      description: Tell us in one sentence or link to an article you recommend.

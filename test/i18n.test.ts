@@ -30,10 +30,10 @@ it('inserts a name as text without expanding tokens inside it', () => {
 	expect(message('{b} {a}', { a: 2, b: '$& {a}' })).toBe('$& {a} 2')
 })
 it.each([
-	['en-US', en, '2 comments', '1y', '2y'],
-	['de-AT', de, '2 Kommentare', '1 J.', '2 J.'],
-	['fr-CA', fr, '2 commentaires', '1 an', '2 ans'],
-	['es-ES', es, '2 comentarios', '1 año', '2 años'],
+	['en-US', en, '2 comments', '1 year ago', '2 years ago'],
+	['de-AT', de, '2 Kommentare', 'vor 1 Jahr', 'vor 2 Jahren'],
+	['fr-CA', fr, '2 commentaires', 'il y a 1 an', 'il y a 2 ans'],
+	['es-ES', es, '2 comentarios', 'hace 1 año', 'hace 2 años'],
 ] as const)(
 	'uses %s for the reader, source descriptions and counts',
 	async (tag, copy, comments, year, years) => {

@@ -75,7 +75,7 @@ describe('reading statistics', () => {
 		expect(period('This week').getAttribute('aria-pressed')).toBe('true')
 		expect(value(activity, 'Source opens')).toBe('3')
 		expect(metric(activity, 'Source opens').querySelector('.stats-note')?.textContent).toBe(
-			'0.6 / day'
+			'0.6 per day'
 		)
 		expect(value(activity, 'Link clicks')).toBe('1')
 		expect(value(activity, 'Refreshes')).toBe('1')
@@ -83,7 +83,7 @@ describe('reading statistics', () => {
 		period('Today').click()
 		expect(value(activity, 'Source opens')).toBe('2')
 		expect(metric(activity, 'Source opens').querySelector('.stats-note')?.textContent).toBe(
-			'2.0 / day'
+			'2.0 per day'
 		)
 		expect(period('This week').getAttribute('aria-pressed')).toBe('false')
 		period('This month').click()
@@ -101,14 +101,14 @@ describe('reading statistics', () => {
 		openStatsDialog()
 		const library = dialog().querySelector('.stats-library')!
 		library.querySelector('summary')!.click()
-		expect(value(library, 'Hidden entries')).toBe('1')
+		expect(value(library, 'Hidden articles')).toBe('1')
 		expect(value(library, 'Blocked domains')).toBe('1')
 		expect(value(library, 'Favorite domains')).toBe('2')
-		expect(value(library, 'Distinct links opened')).toBe('1')
-		expect(library.textContent).toContain('Up to 500 remembered links')
+		expect(value(library, 'Links marked as read')).toBe('1')
+		expect(library.textContent).toContain('TheNews saves up to 500 links.')
 		library.querySelector<HTMLButtonElement>('.stats-restore')!.click()
 		expect(hiddenCount()).toBe(0)
-		expect(value(library, 'Hidden entries')).toBe('0')
+		expect(value(library, 'Hidden articles')).toBe('0')
 		expect(library.querySelector('.stats-restore')).toBeNull()
 		expect(document.activeElement).toBe(library.querySelector('.stats-hidden'))
 	})
@@ -134,7 +134,9 @@ describe('reading statistics', () => {
 
 	it('explains empty activity and keeps every breakdown available in disclosures', () => {
 		openStatsDialog()
-		expect(dialog().querySelector('.stats-empty')?.textContent).toContain('No activity recorded')
+		expect(dialog().querySelector('.stats-empty')?.textContent).toContain(
+			'No activity in this period.'
+		)
 		expect(dialog().querySelector<HTMLDetailsElement>('.stats-groups')?.open).toBe(false)
 		expect(dialog().querySelectorAll('.stats-group')).toHaveLength(GROUPS.length)
 		expect(dialog().querySelectorAll('.stats-source')).toHaveLength(SOURCES.length)
@@ -161,11 +163,11 @@ describe('reading statistics', () => {
 		expect(value(details, 'Link clicks')).toBe('1')
 		expect(value(details, 'Refreshes')).toBe('1')
 		expect(value(details, 'Scroll distance')).toBe('98,765')
-		expect(details.textContent).toContain('Cadence adjustment ×1.0')
+		expect(details.textContent).toContain('Update frequency factor ×1.0')
 		expect(dialog().querySelector('[data-source="cisakev"]')?.textContent).toContain(
-			'Cadence adjustment ×12.0'
+			'Update frequency factor ×12.0'
 		)
-		expect(dialog().textContent).toContain('half-life of seven days')
+		expect(dialog().textContent).toContain('an action counts half as much after 7 days')
 	})
 
 	it('preserves every group and its aggregate counters and heat', () => {
@@ -180,7 +182,7 @@ describe('reading statistics', () => {
 		const groups = [...dialog().querySelectorAll<HTMLDetailsElement>('.stats-group')]
 		expect(groups).toHaveLength(GROUPS.length)
 		const community = groups.find((group) =>
-			group.textContent?.includes('Aggregators & community')
+			group.textContent?.includes('News aggregators and communities')
 		)!
 		expect(community.querySelector('.stats-heat-value strong')?.textContent).toBe('5.0')
 		community.querySelector('summary')!.click()
@@ -203,7 +205,9 @@ describe('reading statistics', () => {
 		expect(dialog().querySelectorAll('.stats-source')).toHaveLength(SOURCES.length)
 		search.value = 'no-source-has-this-name'
 		search.dispatchEvent(new Event('input'))
-		expect(dialog().querySelector('.stats-result-count')?.textContent).toBe('No matching sources.')
+		expect(dialog().querySelector('.stats-result-count')?.textContent).toBe(
+			'No sources match your search.'
+		)
 		search.value = ''
 		search.dispatchEvent(new Event('input'))
 		expect(dialog().querySelectorAll('.stats-source:not([hidden])')).toHaveLength(SOURCES.length)
@@ -256,7 +260,7 @@ describe('reading days and source review', () => {
 		reading.read('github')
 		reading.read('github')
 		openStatsDialog()
-		expect(summary().textContent).toContain('You read 3 of 5 enabled sources')
+		expect(summary().textContent).toContain("Enabled sources you've read · 3 of 5")
 		expect(summary().textContent).toContain('Jan 10, 2027')
 		expect([...summary().querySelectorAll('dd')].map((e) => e.textContent)).toEqual([
 			'1',
@@ -283,14 +287,14 @@ describe('reading days and source review', () => {
 		for (const check of checks) check.click()
 		expect(submit.disabled).toBe(true)
 		checks[0]!.click()
-		expect(submit.textContent).toContain('(1)')
+		expect(submit.textContent).toContain('Disable selected sources · 1')
 		submit.click()
 		expect(enabledIds()).toEqual(['hn', 'devto', 'mastodon', 'wired'])
 		expect(getSettings().blocklists).toBe(filters)
-		expect(summary().textContent).toContain('You read 1 of 4 enabled sources')
+		expect(summary().textContent).toContain("Enabled sources you've read · 1 of 4")
 		summary().querySelector<HTMLButtonElement>('.frequency-feedback button')!.click()
 		expect(getSettings().sources).toEqual(initial)
-		expect(summary().textContent).toContain('Review unused sources (2)')
+		expect(summary().textContent).toContain('Review unused sources · 2')
 	})
 	it('allows cancellation and checks the selection again before disabling', () => {
 		activeWindow()

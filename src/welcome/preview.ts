@@ -1,13 +1,14 @@
-import { count } from '../format'
-import { locale, m, message } from '../i18n'
+import { count, timeAgo } from '../format'
+import { locale, m } from '../i18n'
 import { sourceById } from '../sources/index'
 import type { SourceMeta } from '../sources/types'
+import { HOUR } from '../time'
 import { el, mountBadgeIcon, prefersReducedMotion } from '../ui/dom'
 
 const example = m.examples
 function discussion(points: number, comments: number, hours?: number): string {
 	const meta = [count(points, 'point'), count(comments, 'comment')]
-	if (hours) meta.push(message(m.feed.hour, { n: hours }))
+	if (hours) meta.push(timeAgo(0, hours * HOUR))
 	return meta.join(' · ')
 }
 const editions = {
@@ -36,10 +37,10 @@ const editions = {
 		[example.rows, discussion(32, 12)],
 	],
 	wired: [
-		[example.bikes, `${example.transport} · ${message(m.feed.hour, { n: 1 })}`],
-		[example.sounds, `${example.culture} · ${message(m.feed.hour, { n: 2 })}`],
-		[example.trees, `${example.science} · ${message(m.feed.hour, { n: 4 })}`],
-		[example.pocket, `${example.gear} · ${message(m.feed.hour, { n: 5 })}`],
+		[example.bikes, `${example.transport} · ${timeAgo(0, 1 * HOUR)}`],
+		[example.sounds, `${example.culture} · ${timeAgo(0, 2 * HOUR)}`],
+		[example.trees, `${example.science} · ${timeAgo(0, 4 * HOUR)}`],
+		[example.pocket, `${example.gear} · ${timeAgo(0, 5 * HOUR)}`],
 	],
 	cisakev: [
 		[example.appliance, example.networkMeta],

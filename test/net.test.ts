@@ -21,14 +21,14 @@ describe('retryAtFrom', () => {
 
 describe('describeError', () => {
 	it('explains rate limits', () => {
-		expect(describeError(new HttpError(429), true)).toContain('rate limiting')
+		expect(describeError(new HttpError(429), true)).toContain('limiting requests')
 		expect(describeError(new HttpError(403, Date.now() + 60_000), true)).toContain(
 			'Try again after'
 		)
 	})
 
 	it('reports other HTTP errors with their status', () => {
-		expect(describeError(new HttpError(503), true)).toContain('HTTP 503')
+		expect(describeError(new HttpError(503), true)).toContain('HTTP error 503')
 	})
 
 	it('distinguishes offline, timeout and unreachable', () => {
