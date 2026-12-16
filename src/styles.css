@@ -1107,9 +1107,8 @@ button {
 #manage-sheet > .sheet-body {
 	flex: 1;
 	padding: 0 var(--gutter);
-	scroll-padding-block-end: var(--section-head-h);
+	scroll-padding-block: var(--section-head-h);
 	container-type: size;
-	overflow-anchor: none;
 }
 
 .sheet-sections {
@@ -1401,7 +1400,7 @@ button {
 
 .thermo {
 	display: block;
-	height: 30px;
+	height: 100%;
 	width: auto;
 }
 
@@ -1424,12 +1423,48 @@ button {
 
 .src-thermo {
 	display: grid;
+	height: 30px;
+	aspect-ratio: 12 / 32;
 	place-items: center;
 	color: var(--muted);
 }
 
 .src-thermo.is-cold {
 	opacity: var(--dim-disabled);
+}
+
+#manage-sheet .src {
+	grid-template-columns: auto auto minmax(0, 1fr) repeat(3, auto);
+	grid-template-rows: minmax(var(--tap), auto) auto;
+	min-height: calc(var(--tap) + 2.75rem + 2px);
+	padding-block: 0.25rem 0.5rem;
+	cursor: pointer;
+	scroll-margin-block-start: var(--section-head-h);
+}
+
+#manage-sheet .src:not(.is-dragging, .is-highlighted, :focus-within) {
+	content-visibility: auto;
+	contain-intrinsic-block-size: auto 0px;
+}
+
+#manage-sheet .src-main,
+#manage-sheet .src-text {
+	display: contents;
+}
+
+#manage-sheet .src-main .badge {
+	margin-inline-start: var(--gap-xs);
+}
+
+#manage-sheet .src-name {
+	padding-inline: var(--gap-xs);
+}
+
+#manage-sheet .src-tag {
+	grid-column: 1 / -1;
+	grid-row: 2;
+	padding-inline-end: 0.5rem;
+	overflow-wrap: anywhere;
 }
 
 .temp-bar {

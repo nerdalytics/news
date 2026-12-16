@@ -1050,3 +1050,81 @@ it('leaves hidden sources in place when selecting, sorting and shuffling a langu
 	openManageDialog()
 	expect(row('hn').hidden).toBe(false)
 })
+
+describe('lazy settings artwork', () => {
+	function observe() {
+		const targets = new Set<Element>()
+		let notify: (entries: { target: Element; isIntersecting: boolean }[]) => void
+		vi.stubGlobal(
+			'IntersectionObserver',
+			class {
+				constructor(callback: typeof notify) {
+					notify = callback
+				}
+				observe(target: Element) {
+					targets.add(target)
+				}
+				unobserve(target: Element) {
+					targets.delete(target)
+				}
+				disconnect() {
+					targets.clear()
+				}
+			}
+		)
+		return {
+			targets,
+			intersect(target: Element, isIntersecting = true) {
+				notify([{ target, isIntersecting }])
+			},
+		}
+	}
+
+	it('keeps offscreen sources searchable and interactive, then paints their current heat once', () => {
+		const observer = observe()
+		openManageDialog()
+		const github = row('github')
+		expect(observer.targets.has(github)).toBe(true)
+		observer.intersect(github, false)
+		expect(github.querySelector('svg')).toBeNull()
+		expect(github.querySelector('.check')?.getAttribute('aria-label')).toBe('GitHub')
+		expect(github.querySelector('.src-filter')?.getAttribute('aria-label')).toBeTruthy()
+		const input = sheet().querySelector<HTMLInputElement>('.src-search')!
+		input.value = 'githbu'
+		input.dispatchEvent(new Event('input'))
+		expect(row('hn').hidden).toBe(true)
+		sheet().querySelector<HTMLButtonElement>('.bulk-toggle')!.click()
+		expect(getSettings().sources.find((s) => s.id === 'github')?.enabled).toBe(true)
+		recordRead('github')
+		const period = sheet().querySelector<HTMLSelectElement>('.temp-window')!
+		period.value = 'all'
+		period.dispatchEvent(new Event('change'))
+		observer.intersect(github)
+		observer.intersect(github)
+		expect(github.querySelectorAll('.thermo')).toHaveLength(1)
+		expect(github.querySelector<SVGElement>('.thermo')?.style.getPropertyValue('--heat')).toBe('1')
+		expect(github.querySelectorAll('button .icon')).toHaveLength(2)
+		expect(observer.targets.has(github)).toBe(false)
+		expect(row('hn').querySelector('.thermo')).toBeNull()
+	})
+
+	it('stops work for replaced previews and closed or replaced sheets', () => {
+		const observer = observe()
+		openManageDialog()
+		const badge = sheet().querySelector('.preview-badge')!
+		expect(observer.targets.has(badge)).toBe(true)
+		setChecked(row('github').querySelector<HTMLInputElement>('.check')!, true)
+		expect(sheet().querySelector('.preview-badge')).toBe(badge)
+		setChecked(row('hn').querySelector<HTMLInputElement>('.check')!, false)
+		expect(observer.targets.has(badge)).toBe(false)
+		const old = row('hn')
+		openManageDialog()
+		expect(observer.targets.has(old)).toBe(false)
+		const fresh = row('hn')
+		expect(observer.targets.has(fresh)).toBe(true)
+		sheet().close()
+		expect(observer.targets.size).toBe(0)
+		observer.intersect(fresh)
+		expect(fresh.querySelector('svg')).toBeNull()
+	})
+})
