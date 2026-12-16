@@ -236,8 +236,9 @@ The settings button in each source's header opens source management. You can:
 - Choose from seven cooling options when sorting by temperature.
 - Undo the latest order change while source management remains open. This restores
   the order and keeps any enable/disable choices made afterward.
-- Open a source’s filters and drag the two **Article age** handles to show,
-  for example, articles between 2 hours and 4 weeks old. Both limits are
+- Open a source’s filters and drag the two **Article age** handles. The left
+  handle sets the oldest age (such as 4 weeks) and the right handle sets
+  the youngest (such as 2 hours). Both limits are
   optional. Articles without a date stay visible. **Reset** clears only the
   age limits. Choose **Save filters** to apply your changes.
 - Filter a source by keywords or a regular expression. In the same dialog,

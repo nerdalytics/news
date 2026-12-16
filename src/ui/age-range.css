@@ -56,8 +56,8 @@
 	container-type: inline-size;
 	height: var(--tap);
 	--step: calc((100cqw - 2 * var(--tap)) / var(--steps));
-	--start: calc(var(--youngest) * var(--step));
-	--end: calc((var(--oldest) - 1) * var(--step) + var(--tap));
+	--start: calc(var(--oldest) * var(--step));
+	--end: calc((var(--youngest) - 1) * var(--step) + var(--tap));
 	--trim: calc((var(--end) - var(--start) - var(--tap)) / 2);
 }
 
