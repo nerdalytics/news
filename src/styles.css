@@ -1116,6 +1116,10 @@ button {
 	min-height: 100%;
 }
 
+#manage-sheet details:not([open]) > :not(summary) {
+	display: none;
+}
+
 #manage-sheet .sheet-section {
 	display: contents;
 }

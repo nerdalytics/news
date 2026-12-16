@@ -99,10 +99,10 @@ function renderRow(
 		const dialog = openBlocklistDialog(source.id)
 		dialog.addEventListener('close', () => updateFilter(filter, source), { once: true })
 	})
-	updateFilter(filter, source)
 
 	const handle = el('button', 'handle')
 	handle.type = 'button'
+	handle.title = m.filters.drag
 	handle.setAttribute('aria-label', message(m.filters.move, { name: source.name }))
 	handle.append(icon('grip'))
 
@@ -175,19 +175,22 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		const query = sourceSearch(search.value)
 		const filtered = query.active || languages.active
 		const clear = languages.active ? m.filters.clearFilters : m.filters.clearSearch
+		const wasFiltered = list.classList.contains('is-filtered')
 		list.classList.toggle('is-filtered', filtered)
 		const groups = new Set<GroupId>()
 		let matches = 0
 		for (const row of rowsOf()) {
 			const source = sourceById(row.dataset.id ?? '')
 			if (!source) continue
-			row.hidden = !languages.matches(source.language) || !query.matches(source)
+			const hide = !languages.matches(source.language) || !query.matches(source)
+			if (row.hidden !== hide) row.hidden = hide
 			if (!row.hidden) {
 				matches += 1
 				groups.add(source.group)
 			}
+			if (!filtered && !wasFiltered) continue
 			const handle = row.querySelector<HTMLButtonElement>('.handle')
-			if (handle) {
+			if (handle && (handle.disabled !== filtered || handle.title !== clear)) {
 				handle.disabled = filtered
 				handle.title = filtered ? clear : m.filters.drag
 			}

@@ -120,7 +120,9 @@ async function onboard(): Promise<void> {
 apply(getSettings())
 deck.showFromHash()
 subscribe(apply)
-onAvailabilityChange(() => apply(getSettings()))
+onAvailabilityChange((changed) => {
+	if (enabledIds().some((id) => changed.has(id))) apply(getSettings())
+})
 watchForUpdates(() => {
 	coverUpdate()
 	location.reload()

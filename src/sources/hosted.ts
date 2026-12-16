@@ -40,10 +40,10 @@ export function hostedAdapter(id: string): SourceAdapter {
 			try {
 				const feed = parse(await getJson(hostedUrl(id), ctx))
 				if (!isRecent(feed.generatedAt)) throw new HostedFeedError('The feed file is too old')
-				setGeneratedAt(id, feed.generatedAt)
+				setGeneratedAt(id, feed.generatedAt, 'frame')
 				return feed.items
 			} catch (error) {
-				if (hasNoFeed(error)) setGeneratedAt(id, undefined)
+				if (hasNoFeed(error)) setGeneratedAt(id, undefined, 'frame')
 				throw error
 			}
 		},

@@ -44,6 +44,32 @@ describe('availability of sources', () => {
 		expect(availability.isAvailable(lobsters)).toBe(false)
 	})
 
+	it('makes feed status available immediately and groups network updates by frame', async () => {
+		const availability = await load()
+		const listener = vi.fn()
+		availability.onAvailabilityChange(listener)
+		const frames: FrameRequestCallback[] = []
+		vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+			frames.push(callback)
+		)
+		try {
+			const now = Date.now()
+			availability.setGeneratedAt('lobsters', now, 'frame')
+			availability.setGeneratedAt('techcrunch', now, 'frame')
+			expect(availability.isAvailable(lobsters)).toBe(true)
+			expect(listener).not.toHaveBeenCalled()
+			expect(frames).toHaveLength(1)
+			frames.shift()?.(0)
+			expect(listener).toHaveBeenCalledExactlyOnceWith(new Set(['lobsters', 'techcrunch']))
+			availability.setGeneratedAt('lobsters', undefined, 'frame')
+			expect(availability.isAvailable(lobsters)).toBe(false)
+			frames.shift()?.(16)
+			expect(listener).toHaveBeenLastCalledWith(new Set(['lobsters']))
+		} finally {
+			vi.unstubAllGlobals()
+		}
+	})
+
 	it('reports only changes between available and hidden', async () => {
 		const availability = await load()
 		const listener = vi.fn()

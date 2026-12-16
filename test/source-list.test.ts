@@ -57,6 +57,21 @@ describe('source list reconcile', () => {
 		expect(filter.classList.contains('has-filter')).toBe(true)
 		expect(filter.getAttribute('aria-label')).toBe('Filters for Hacker News, active')
 	})
+	it('keeps new rows locked during a search and restores all drag handles on clearing', () => {
+		const source = list()
+		source.render(settings.slice(0, 1))
+		const handles = () => [...source.nodes[0].querySelectorAll<HTMLButtonElement>('.handle')]
+		const title = handles()[0]!.title
+		expect(title).not.toBe('')
+		source.search.value = 'github'
+		source.search.dispatchEvent(new Event('input'))
+		source.render(settings)
+		expect(handles().map((button) => button.disabled)).toEqual([true, true])
+		source.search.value = ''
+		source.search.dispatchEvent(new Event('input'))
+		expect(handles().every((button) => !button.disabled && button.title === title)).toBe(true)
+	})
+
 	it('keeps row nodes across re-renders so an in-flight tap survives', () => {
 		const source = list()
 		source.render(settings)
