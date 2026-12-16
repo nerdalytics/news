@@ -18,6 +18,7 @@ import { el, icon, mountBadgeIcon } from './dom'
 import { SLOP_PX } from './gestures'
 import { createLanguageFilter } from './language-filter'
 import { enableReorder } from './reorder'
+import { sourceArtwork } from './source-artwork'
 import { sourceSuggestion } from './source-suggestion'
 import { thermo } from './thermo'
 
@@ -32,6 +33,7 @@ interface SourceListOptions {
 }
 
 export interface SourceList {
+	artwork: ReturnType<typeof sourceArtwork>
 	nodes: [HTMLUListElement, HTMLElement, HTMLElement, HTMLAnchorElement]
 	search: HTMLInputElement
 	searchWrap: HTMLElement
@@ -65,7 +67,6 @@ function describe(source: SourceMeta): string {
 function renderRow(
 	source: SourceMeta,
 	enabled: boolean,
-	fraction: number,
 	grouped: boolean,
 	prefix: string
 ): HTMLLIElement {
@@ -82,7 +83,6 @@ function renderRow(
 	const badge = el('span', 'badge', source.mark)
 	badge.style.setProperty('--badge-bg', source.badge[0])
 	badge.style.setProperty('--badge-fg', source.badge[1])
-	mountBadgeIcon(badge, source)
 	const name = el('span', 'src-name')
 	if (!grouped) name.append(el('span', 'src-dot'))
 	name.append(source.name)
@@ -94,13 +94,11 @@ function renderRow(
 	gauge.id = `${prefix}-${source.id}-temperature`
 	gauge.setAttribute('role', 'img')
 	check.setAttribute('aria-describedby', `${description.id} ${gauge.id}`)
-	gauge.append(thermo(fraction))
 	main.append(check, badge, text, gauge)
 
 	const filter = el('button', 'src-filter')
 	filter.type = 'button'
 	filter.setAttribute('aria-haspopup', 'dialog')
-	filter.append(icon('filter'))
 	filter.addEventListener('click', () => {
 		const dialog = openBlocklistDialog(source.id)
 		dialog.addEventListener('close', () => updateFilter(filter, source), { once: true })
@@ -110,13 +108,13 @@ function renderRow(
 	handle.type = 'button'
 	handle.title = m.filters.drag
 	handle.setAttribute('aria-label', message(m.filters.move, { name: source.name }))
-	handle.append(icon('grip'))
 
 	row.append(main, filter, handle)
 	return row
 }
 
 export function createSourceList(options: SourceListOptions): SourceList {
+	const artwork = sourceArtwork(options.grouped ? undefined : options.scroller)
 	const prefix = `source-list-${++listSequence}`
 	const list = el('ul', 'src-list')
 	list.classList.toggle('is-grouped', options.grouped)
@@ -315,6 +313,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	})
 
 	return {
+		artwork,
 		nodes: [list, empty, live, sourceSuggestion()],
 		search,
 		searchWrap,
@@ -339,13 +338,13 @@ export function createSourceList(options: SourceListOptions): SourceList {
 				const source = sourceById(setting.id)
 				if (!source) return
 				const fraction = max > 0 ? (temps.get(setting.id) ?? 0) / max : 0
-				let row = existing.get(setting.id)
-				if (row) {
+				const previous = existing.get(setting.id)
+				const row = previous ?? renderRow(source, setting.enabled, options.grouped, prefix)
+				if (previous) {
 					const check = row.querySelector<HTMLInputElement>('.check')
 					if (check) check.checked = setting.enabled
-					row.querySelector<SVGElement>('.thermo')?.style.setProperty('--heat', String(fraction))
 					existing.delete(setting.id)
-				} else row = renderRow(source, setting.enabled, fraction, options.grouped, prefix)
+				}
 				const heat = temps.get(setting.id) ?? 0
 				const gauge = row.querySelector<HTMLElement>('.src-thermo')
 				gauge?.classList.toggle('is-cold', !temps.has(setting.id))
@@ -355,6 +354,17 @@ export function createSourceList(options: SourceListOptions): SourceList {
 				)
 				const filter = row.querySelector<HTMLButtonElement>('.src-filter')
 				if (filter) updateFilter(filter, source)
+				const svg = gauge?.querySelector<SVGElement>('.thermo')
+				if (svg) svg.style.setProperty('--heat', String(fraction))
+				else {
+					artwork.load(row, () => {
+						const badge = row.querySelector<HTMLElement>('.badge')
+						if (badge) mountBadgeIcon(badge, source)
+						gauge?.append(thermo(fraction))
+						filter?.append(icon('filter'))
+						row.querySelector('.handle')?.append(icon('grip'))
+					})
+				}
 				sequence.push(row)
 			}
 			if (options.grouped) {
@@ -375,13 +385,18 @@ export function createSourceList(options: SourceListOptions): SourceList {
 			} else {
 				for (const setting of sources) pushRow(setting)
 			}
-			for (const row of existing.values()) row.remove()
-			const current = Array.from(list.children) as HTMLElement[]
-			if (
-				current.length !== sequence.length ||
-				current.some((child, index) => child !== sequence[index])
-			)
-				list.append(...sequence)
+			for (const row of existing.values()) {
+				artwork.forget(row)
+				row.remove()
+			}
+			let anchor = list.firstElementChild
+			if (!anchor) list.append(...sequence)
+			else {
+				for (const child of sequence) {
+					if (child === anchor) anchor = anchor.nextElementSibling
+					else list.insertBefore(child, anchor)
+				}
+			}
 			applyFilter()
 		},
 	}

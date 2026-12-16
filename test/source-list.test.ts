@@ -101,6 +101,17 @@ describe('source list reconcile', () => {
 		observer.disconnect()
 	})
 
+	it('keeps focus on an existing source when another becomes available before it', () => {
+		const source = list()
+		document.body.append(...source.nodes)
+		source.render(settings)
+		const check = source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="github"] .check')!
+		check.focus()
+		source.render([{ id: 'devto', enabled: false }, ...settings])
+		expect(document.activeElement).toBe(check)
+		expect(source.read().map(({ id }) => id)).toEqual(['devto', 'hn', 'github'])
+	})
+
 	it('drops rows that leave the list and appends new ones', () => {
 		const source = list()
 		source.render(settings)
