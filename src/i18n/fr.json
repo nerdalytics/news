@@ -51,6 +51,7 @@
 		"blogs": "Blogs et auteurs"
 	},
 	"common": {
+		"suggestSource": "Proposer une source sur GitHub",
 		"close": "Fermer",
 		"cancel": "Annuler",
 		"manageSources": "Gérer les sources",

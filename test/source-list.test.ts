@@ -276,6 +276,41 @@ describe('grouped and searchable list', () => {
 		expect(headers.map((h) => h.hidden)).toEqual([false])
 	})
 
+	it.each([
+		'gt',
+		'gth',
+		'gh',
+		'githbu',
+		'githib',
+		'githhub',
+		'git-hub',
+		'starred repos',
+		'reops starrd',
+		'starrd reops',
+	])('finds the same source by typo, punctuation or description with %s', (query) => {
+		const { source } = tracked()
+		source.search.value = query
+		source.search.dispatchEvent(new Event('input'))
+		expect(source.visible().map((entry) => entry.id)).toEqual(['github'])
+	})
+
+	it.each(['hckrnws', 'HackerNews', 'news'])('finds Hacker News with %s', (query) => {
+		const { source } = tracked()
+		source.search.value = query
+		source.search.dispatchEvent(new Event('input'))
+		expect(source.visible().map((entry) => entry.id)).toEqual(['hn'])
+	})
+
+	it('requires every search term and treats short terms literally', () => {
+		const { source } = tracked(false)
+		for (const query of ['hacker starred', 'hn github', 'hx', '!!!']) {
+			source.search.value = query
+			source.search.dispatchEvent(new Event('input'))
+			expect(source.visible()).toEqual([])
+			expect(source.bulk.disabled).toBe(true)
+		}
+	})
+
 	it('shows everything again when the query clears', () => {
 		const { source } = tracked()
 		source.search.value = 'gthb'
@@ -287,6 +322,29 @@ describe('grouped and searchable list', () => {
 		)
 		expect(hidden).toEqual([])
 	})
+
+	it.each([true, false])(
+		'keeps the suggestion link available when filtering (grouped %s)',
+		(grouped) => {
+			const { source, onChange } = tracked(grouped)
+			document.body.append(...source.nodes)
+			const link = document.querySelector<HTMLAnchorElement>('a.source-suggestion')!
+			expect(link.textContent).toContain('Suggest a source on GitHub')
+			expect(link.target).toBe('_blank')
+			expect(link.relList.contains('noreferrer')).toBe(true)
+			source.search.value = 'private search'
+			source.search.dispatchEvent(new Event('input'))
+			expect(source.visible()).toHaveLength(0)
+			expect(link.closest('[hidden]')).toBeNull()
+			expect(link.href).toBe(
+				`https://github.com/${__REPOSITORY__}/issues/new?template=source-suggestion.yml`
+			)
+			source.render(settings)
+			expect(document.querySelectorAll('a.source-suggestion')).toHaveLength(1)
+			expect(source.read()).toEqual(settings)
+			expect(onChange).not.toHaveBeenCalled()
+		}
+	)
 
 	it('explains an empty search and clears the message when results return', () => {
 		const { source } = tracked()

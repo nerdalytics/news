@@ -1,0 +1,26 @@
+.source-suggestion {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3em;
+	width: fit-content;
+	max-width: 100%;
+	min-height: var(--tap);
+	margin: 1rem auto 0;
+	color: var(--accent);
+	font-size: 0.9rem;
+	font-weight: 650;
+	text-align: center;
+	text-underline-offset: 0.2em;
+}
+
+.source-suggestion svg {
+	display: block;
+	width: 1em;
+	height: 1em;
+}
+
+.source-suggestion:hover,
+.source-suggestion:focus-visible {
+	text-decoration: underline;
+}

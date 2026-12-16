@@ -23,13 +23,22 @@ the language reloads the page and keeps your source choices. Select
 this browser and is separate from your reading backup.
 
 Headlines and article descriptions stay in the language of the publisher.
-Open **Languages** to choose one or more languages. Search by name to narrow
-the list further. The filter uses the main language of each source. Some
-feeds carry stories in several languages and are listed under **Multilingual**.
-Choose **All languages** to clear the language filter. Your picks stay selected
-even when hidden.
+Open **Languages** to choose one or more languages. The filter uses the
+main language of each source. Some feeds carry stories in several languages
+and are listed under **Multilingual**. Choose **All languages** to clear the
+language filter. Your picks stay selected even when hidden.
+
+Search by name, website or description on the welcome page, during setup
+or in **Manage sources**. Every word must match, in any order. You can leave
+out accents, use a short form like `gthb` for GitHub or make a typo in each
+word. For example, `onlien hiese` finds heise online.
 
 ## Sources
+
+Missing a source? [Suggest it on GitHub](https://github.com/nerdalytics/news/issues/new?template=source-suggestion.yml).
+Sign in to GitHub and share its name, website and publication language. A feed
+link and a short recommendation are optional. Suggestions are public. The
+maintainers review each source and choose its category.
 
 ### Live sources in German, French and Spanish
 
@@ -230,8 +239,10 @@ favorite `news.example.com`.
 The settings button in each source's header opens source management. You can:
 
 - Switch sources on and off and drag them into any order.
-- Filter by name and language. While a filter is active, bulk selection,
-  shuffling and temperature sorting affect only the visible sources.
+- Tap the magnifying glass in the header to jump to source search, even
+  when the source list is collapsed. You can combine search with languages.
+  While a filter is active, bulk selection, shuffling and temperature
+  sorting affect only the visible sources.
   Clear the filters to drag a source or move its handle with the arrow keys.
 - Choose from seven cooling options when sorting by temperature.
 - Undo the latest order change while source management remains open. This restores

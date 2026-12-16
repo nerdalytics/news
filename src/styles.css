@@ -1,5 +1,6 @@
 @import "./palette.css";
 @import "./ui/language-filter.css";
+@import "./ui/source-suggestion.css";
 @import "./ui/age-range.css";
 
 @property --dx {
@@ -1106,6 +1107,7 @@ button {
 #manage-sheet > .sheet-body {
 	flex: 1;
 	padding: 0 var(--gutter);
+	scroll-padding-block-end: var(--section-head-h);
 	container-type: size;
 	overflow-anchor: none;
 }
@@ -1134,7 +1136,8 @@ button {
 
 .src-search-wrap {
 	display: block;
-	margin-block: 0.75rem 1rem;
+	padding-block-start: 0.75rem;
+	margin-block-end: 1rem;
 }
 
 .src-search {
@@ -1268,6 +1271,10 @@ button {
 	list-style: none;
 }
 
+.sources-wrap:has(.src-empty:not([hidden])) .src-legend {
+	display: none;
+}
+
 .src-legend-item {
 	display: flex;
 	align-items: center;
@@ -1302,10 +1309,14 @@ button {
 }
 
 .src-empty {
-	padding: 2rem 1rem;
+	padding: 2rem 1rem 0;
 	color: var(--muted);
 	font-size: 0.875rem;
 	text-align: center;
+}
+
+.sources-wrap .src-empty {
+	padding-block-start: 0;
 }
 
 .src-filter {

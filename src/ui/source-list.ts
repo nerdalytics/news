@@ -1,14 +1,16 @@
 import { compileBlocklist } from '../blocklist'
 import { decimal, locale, m, message } from '../i18n'
 import { getBlocklist, type SourceSetting } from '../settings'
+import { sourceSearch } from '../source-search'
 import { sourceById } from '../sources/index'
 import { GROUPS, type GroupId, groupColor, LANGUAGES, type SourceMeta } from '../sources/types'
 import { HEAT, hasHeat, recordHeat, temperature, WINDOW_LABELS, type Window } from '../temperature'
 import { openBlocklistDialog } from './blocklist-dialog'
 import { el, icon, mountBadgeIcon } from './dom'
 import { SLOP_PX } from './gestures'
-import { createLanguageFilter, searchText } from './language-filter'
+import { createLanguageFilter } from './language-filter'
 import { enableReorder } from './reorder'
+import { sourceSuggestion } from './source-suggestion'
 import { thermo } from './thermo'
 
 interface SourceListOptions {
@@ -22,7 +24,7 @@ interface SourceListOptions {
 }
 
 export interface SourceList {
-	nodes: [HTMLUListElement, HTMLElement, HTMLElement]
+	nodes: [HTMLUListElement, HTMLElement, HTMLElement, HTMLAnchorElement]
 	search: HTMLInputElement
 	searchWrap: HTMLElement
 	bulk: HTMLButtonElement
@@ -44,15 +46,6 @@ function updateFilter(button: HTMLButtonElement, source: SourceMeta): void {
 		message(active ? m.blocklist.active : m.blocklist.forSource, { name: source.name })
 	)
 	button.title = active ? m.blocklist.edit : m.blocklist.set
-}
-
-function fuzzyMatch(query: string, text: string): boolean {
-	let at = 0
-	for (const char of query) {
-		at = text.indexOf(char, at) + 1
-		if (at === 0) return false
-	}
-	return true
 }
 
 function describe(source: SourceMeta): string {
@@ -154,7 +147,6 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	searchWrap.append(searchLabel, search, languages.element, searchNote)
 	const bulk = el('button', 'link-btn bulk-toggle', m.filters.enableAll)
 	bulk.type = 'button'
-	let query = ''
 
 	const readRows = (rows: HTMLElement[]): SourceSetting[] =>
 		rows.map((row) => ({
@@ -178,7 +170,8 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	}
 
 	const applyFilter = (): void => {
-		const filtered = query !== '' || languages.active
+		const query = sourceSearch(search.value)
+		const filtered = query.active || languages.active
 		const clear = languages.active ? m.filters.clearFilters : m.filters.clearSearch
 		list.classList.toggle('is-filtered', filtered)
 		const groups = new Set<GroupId>()
@@ -186,9 +179,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		for (const row of rowsOf()) {
 			const source = sourceById(row.dataset.id ?? '')
 			if (!source) continue
-			row.hidden =
-				!languages.matches(source.language) ||
-				(!!query && !fuzzyMatch(query, searchText(`${source.name} ${source.id}`)))
+			row.hidden = !languages.matches(source.language) || !query.matches(source)
 			if (!row.hidden) {
 				matches += 1
 				groups.add(source.group)
@@ -210,10 +201,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		options.onFilter?.(filtered, matches)
 	}
 
-	search.addEventListener('input', () => {
-		query = searchText(search.value)
-		applyFilter()
-	})
+	search.addEventListener('input', applyFilter)
 
 	const setAll = (enabled: boolean): void => {
 		for (const row of rowsOf()) {
@@ -314,7 +302,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	})
 
 	return {
-		nodes: [list, empty, live],
+		nodes: [list, empty, live, sourceSuggestion()],
 		search,
 		searchWrap,
 		bulk,

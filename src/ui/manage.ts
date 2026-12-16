@@ -13,7 +13,7 @@ import { sourceById } from '../sources/index'
 import { GROUPS } from '../sources/types'
 import { anyHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
 import { blockedModeSelect } from './blocked-mode-select'
-import { dialogCloseButton, el, enableOutsideDismiss, mountBadgeIcon } from './dom'
+import { dialogCloseButton, el, enableOutsideDismiss, icon, mountBadgeIcon } from './dom'
 import { openDomainListDialog } from './domain-list-dialog'
 import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
 import { interfaceLanguage } from './interface-language'
@@ -251,7 +251,6 @@ function renderReset(): HTMLElement {
 }
 
 let preview: HTMLElement | null = null
-let previewWrap: HTMLElement | null = null
 let activeId: string | null = null
 
 function renderPreview(): void {
@@ -450,7 +449,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	const done = dialogCloseButton(sheet, 'link-btn done', m.common.done)
 	head.append(heading, done)
 
-	previewWrap = el('div', 'strip-preview')
+	const previewWrap = el('div', 'strip-preview')
 	previewWrap.append(el('p', 'preview-label', m.order.readingOrder))
 	preview = el('div', 'strip-row')
 	preview.setAttribute('aria-hidden', 'true')
@@ -508,6 +507,30 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	const settingsHead = el('summary', 'section-head', m.common.settings)
 	let sourceScrollTop = 0
 	let sourcesOpen = sourcesSection.open
+	const scrollBelowHeaders = (target: HTMLElement, secondHeader: HTMLElement): void => {
+		const headers =
+			sourcesHead.getBoundingClientRect().height + secondHeader.getBoundingClientRect().height
+		const top =
+			body.scrollTop +
+			target.getBoundingClientRect().top -
+			body.getBoundingClientRect().top -
+			headers
+		body.scrollTo({ top: Math.ceil(top), behavior: 'instant' })
+	}
+	const { search, searchWrap } = sources
+	const find = el('button', 'icon-btn')
+	find.type = 'button'
+	find.title = m.common.search
+	find.setAttribute('aria-label', m.common.search)
+	find.setAttribute('aria-controls', search.id)
+	find.append(icon('search'))
+	find.addEventListener('click', () => {
+		sourcesSection.open = true
+		sourcesOpen = true
+		search.focus({ preventScroll: true })
+		scrollBelowHeaders(searchWrap, previewWrap)
+	})
+	done.before(find)
 	sourcesSection.addEventListener('toggle', () => {
 		if (sourcesSection.open === sourcesOpen) return
 		sourcesOpen = sourcesSection.open
@@ -519,14 +542,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		if (!sheet.isConnected || !sheet.open) return
 		if (settingsSection.open) {
 			sourceScrollTop = body.scrollTop
-			const headers =
-				sourcesHead.getBoundingClientRect().height + settingsHead.getBoundingClientRect().height
-			const top =
-				body.scrollTop +
-				prefs.getBoundingClientRect().top -
-				body.getBoundingClientRect().top -
-				headers
-			body.scrollTo({ top: Math.ceil(top), behavior: 'instant' })
+			scrollBelowHeaders(prefs, settingsHead)
 		} else {
 			body.scrollTo({ top: sourceScrollTop, behavior: 'instant' })
 		}
@@ -547,7 +563,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		sourceIntro,
 		tools,
 		previewWrap,
-		sources.searchWrap,
+		searchWrap,
 		renderGroupLegend(),
 		...sources.nodes
 	)
