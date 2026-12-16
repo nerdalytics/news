@@ -1,24 +1,23 @@
+import { type InferOutput, object } from 'valibot'
 import { safeUrl, utcDate } from '../format'
 import { getJson } from '../net'
 import { DAY } from '../time'
+import { feedRows, integer, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const SEARCH_URL = 'https://api.github.com/search/repositories'
 const WINDOW_DAYS = 7
 
-interface Repository {
-	id: number
-	full_name: string
-	html_url: string
-	description?: string | null
-	stargazers_count: number
-	language?: string | null
-	created_at?: string
-}
-
-export interface SearchResponse {
-	items: Repository[]
-}
+const repositorySchema = object({
+	id: integer,
+	full_name: text,
+	html_url: text,
+	description: optionalText,
+	stargazers_count: integer,
+	language: optionalText,
+	created_at: optionalText,
+})
+type Repository = InferOutput<typeof repositorySchema>
 
 export function searchUrl(now = new Date()): string {
 	const since = utcDate(new Date(now.getTime() - WINDOW_DAYS * DAY))
@@ -46,13 +45,14 @@ function toItem(repository: Repository): FeedItem | undefined {
 	return item
 }
 
-export function parse(response: SearchResponse): FeedItem[] {
-	return response.items.flatMap((repository) => toItem(repository) ?? []).slice(0, LIMIT)
+export function parse(input: unknown): FeedItem[] {
+	const repositories = feedRows(input, repositorySchema, 'items')
+	return repositories.flatMap((repository) => toItem(repository) ?? []).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<SearchResponse>(searchUrl(), ctx))
+		return parse(await getJson(searchUrl(), ctx))
 	},
 }
 

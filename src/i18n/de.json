@@ -103,7 +103,7 @@
 		"keywords": "Blockierte Begriffe",
 		"placeholder": "Ein Begriff pro Zeile",
 		"advanced": "Regulärer Ausdruck für Fortgeschrittene",
-		"descriptionAdvanced": "Der Ausdruck ersetzt die Begriffe. Lösche ihn, um wieder die Begriffe zu verwenden.",
+		"descriptionAdvanced": "Der Ausdruck ersetzt die Begriffe. Verwende die RE2-Syntax ohne Lookahead, Lookbehind oder Rückverweise.",
 		"optional": "Optionaler regulärer Ausdruck",
 		"matching": "Passende Einträge",
 		"validation": "Gib einen gültigen regulären Ausdruck ein oder leere das Feld, um deine Begriffe zu verwenden.",

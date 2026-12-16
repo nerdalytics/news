@@ -1,16 +1,19 @@
+import { type InferOutput, object } from 'valibot'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
+import { feedRows, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = `https://api.github.com/advisories?per_page=${LIMIT}`
 
-interface Advisory {
-	ghsa_id: string
-	summary: string
-	html_url: string
-	published_at?: string
-	severity?: string
-}
+const advisorySchema = object({
+	ghsa_id: text,
+	summary: text,
+	html_url: text,
+	published_at: optionalText,
+	severity: optionalText,
+})
+type Advisory = InferOutput<typeof advisorySchema>
 
 function toItem(advisory: Advisory): FeedItem | undefined {
 	const url = safeUrl(advisory.html_url)
@@ -21,13 +24,14 @@ function toItem(advisory: Advisory): FeedItem | undefined {
 	return item
 }
 
-export function parse(advisories: readonly Advisory[]): FeedItem[] {
+export function parse(input: unknown): FeedItem[] {
+	const advisories = feedRows(input, advisorySchema)
 	return advisories.flatMap((advisory) => toItem(advisory) ?? []).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<Advisory[]>(ENDPOINT, ctx))
+		return parse(await getJson(ENDPOINT, ctx))
 	},
 }
 

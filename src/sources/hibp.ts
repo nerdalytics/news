@@ -1,30 +1,28 @@
+import { object } from 'valibot'
 import { getJson } from '../net'
+import { feedRows, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const ENDPOINT = 'https://haveibeenpwned.com/api/v3/breaches'
 
-interface Breach {
-	Name: string
-	Title: string
-	AddedDate: string
-}
+const breachSchema = object({ Name: text, Title: text, AddedDate: text })
 
-export function parse(breaches: readonly Breach[]): FeedItem[] {
+export function parse(input: unknown): FeedItem[] {
+	const breaches = feedRows(input, breachSchema)
 	return breaches
-		.slice()
 		.sort((a, b) => Date.parse(b.AddedDate) - Date.parse(a.AddedDate))
 		.slice(0, LIMIT)
 		.map((breach) => ({
 			id: breach.Name,
 			title: breach.Title,
-			url: `https://haveibeenpwned.com/PwnedWebsites#${breach.Name}`,
+			url: `https://haveibeenpwned.com/PwnedWebsites#${encodeURIComponent(breach.Name)}`,
 			time: Date.parse(breach.AddedDate),
 		}))
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parse(await getJson<Breach[]>(ENDPOINT, ctx))
+		return parse(await getJson(ENDPOINT, ctx))
 	},
 }
 

@@ -5,10 +5,9 @@ afterEach(() => {
 })
 
 function stubJson(payload: unknown) {
-	const fetchMock = vi.fn(async (_url: string, _init: { headers?: Record<string, string> }) => ({
-		ok: true,
-		json: async () => payload,
-	}))
+	const fetchMock = vi.fn(async (_url: string, _init: { headers?: Record<string, string> }) =>
+		Response.json(payload)
+	)
 	vi.stubGlobal('fetch', fetchMock)
 	return fetchMock
 }

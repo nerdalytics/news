@@ -80,7 +80,33 @@ function templates(pages, report) {
 	}
 }
 
+const exact = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+const integrity = /^sha512-[A-Za-z0-9+/]{86}==$/
+const commit = /@[a-f0-9]{40}$/
+
+function dependencyPins({ node, npm, direct, locked, workflows }, report) {
+	if (!exact.test(node)) report('Pin Node in .node-version.')
+	if (!npm?.startsWith('npm@') || !exact.test(npm.slice(4))) report('Pin npm in packageManager.')
+	for (const [name, version, resolved] of direct) {
+		if (!exact.test(version) || version !== resolved)
+			report(`Pin the exact locked version of ${name}`)
+	}
+	for (const [name, version, hash] of locked) {
+		if (!exact.test(version) || !integrity.test(hash))
+			report(`Check version and integrity for ${name}`)
+	}
+	for (const { file, uses, node: nodeFile, version } of workflows) {
+		if (!commit.test(uses)) report(`Pin the full action commit in ${file} for ${uses}`)
+		if (
+			uses.startsWith('actions/setup-node@') &&
+			(nodeFile !== '.node-version' || version !== undefined)
+		)
+			report(`Use .node-version in ${file}`)
+	}
+}
+
 const checks = new Map([
+	['dependencyPins', dependencyPins],
 	['registry', registry],
 	['messages', messages],
 	['templates', templates],

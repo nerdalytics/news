@@ -1,8 +1,12 @@
+import { safeUrl } from '../format'
+
 function isIosHomeScreenApp(): boolean {
 	return (navigator as Navigator & { standalone?: boolean }).standalone === true
 }
 
-export function openInBrowser(url: string): void {
+export function openInBrowser(value: string): void {
+	const url = safeUrl(value)
+	if (!url) return
 	if (isIosHomeScreenApp()) location.assign(`x-safari-${url}`)
 	else window.open(url, '_blank', 'noopener')
 }

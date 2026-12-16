@@ -24,7 +24,7 @@ const badCopy = [
 	"const meta = {tagline: 'The latest news'}",
 ]
 const goodCopy = [
-	`node.innerHTML = '<svg aria-hidden="true"><path d="M1 1"/></svg>'`,
+	'node.append(icon(name))',
 	"el('a', 'external link', item.title)",
 	'input.placeholder = m.common.search',
 	"node.setAttribute('aria-label', message(m.feed.settings, {name: source.name}))",
@@ -33,7 +33,67 @@ const goodCopy = [
 	"node.className = 'primary'",
 	"node.append('→', source.name)",
 	"new Option(m.common.automatic, 'auto')",
-	"fetch('https://example.org/stories')",
+	"getText('https://example.org/stories', ctx, type)",
+]
+const inputImports = ["import {feedRows} from './schema'", "import {safeUrl} from '../format'"]
+const unchecked = [
+	'function parsePrivate(raw: any) { return raw.list } async function load() { return parsePrivate(await getJson(url, ctx)) }',
+	'const build = sessionStorage.getItem(key)',
+	'document.cookie = input',
+	'async function directXML() { return await getText(url, ctx) }',
+	"new DOMParser().parseFromString(raw, 'text/html')",
+	'async function shadowParser(parse) { return parse(await getJson(url, ctx)) }',
+	'const query = search.value.trim()',
+	'const chosen = select.value as Window',
+	'new URLSearchParams(location.search)',
+	'const path = window.location.pathname',
+	"const cookie = document['cookie']",
+	'function fakeCookie(parseCookies) { return parseCookies(document.cookie) }',
+	'const storage = window.localStorage.getItem(key)',
+	'export function parse(input: Response) { return input.items }',
+	'export const parsePosts = (input: unknown) => input as Posts',
+	'export function parseAgain(input: unknown) { const rows = feedRows(input, schema); return [rows, input] }',
+	'export function parseMissing(input: unknown) { return [] }',
+	'async function direct() { return await getJson<Story>(url, ctx) }',
+	'async function cast() { const data = await getJson(url, ctx); return data as Story }',
+	'const stored = storedJson(key); const copied = stored; const trusted = copied as Settings',
+	'const untyped = JSON.parse(text)',
+	'const raw = localStorage.getItem(key)',
+	'const cookies = document.cookie',
+	'fetch(endpoint)',
+	'response.json()',
+	'node.innerHTML = title',
+	"node['outerHTML'] = body",
+	'node.insertAdjacentHTML(position, input)',
+	'link.href = raw',
+	"link.setAttribute('href', raw)",
+	'window.open(raw)',
+	'location.assign(raw)',
+	'function shadow(safeUrl) { link.href = safeUrl(raw) }',
+	'function overwrite() { let url = safeUrl(raw); url = raw; link.href = url }',
+	'export function parseFake(input: unknown) { function feedRows() {} return feedRows(input, schema) }',
+]
+const checked = [
+	"import {getText} from '../net'",
+	"function parseAtom(xml:string) { return new DOMParser().parseFromString(xml,'application/xml') }",
+	'async function atom() { return parseAtom(await getText(endpoint, ctx, mime)) }',
+	"import {safeParse} from 'valibot'",
+	'export const parseSnapshot = (input:unknown) => safeParse(snapshot, input)',
+	"export function parseXML(xml:string) { return new DOMParser().parseFromString(xml,'application/xml') }",
+	"import {parseCookies} from '../cookies'",
+	"import {navigationQuery} from '../route'",
+	"import {searchText} from '../validation'",
+	'const query = searchText(search.value)',
+	'const params = new URLSearchParams(navigationQuery(location.search))',
+	"import {feedRows as decode} from './schema'",
+	"import {safeUrl as checkUrl} from '../format'",
+	"import {getJson} from '../net'",
+	"export const parse = (input:unknown) => decode(input,schema,'items')",
+	'async function fetchFeed() { return parse(await getJson(endpoint, ctx)) }',
+	'const url = checkUrl(raw); const copy = url; if (copy) link.href = copy',
+	'const values = parseCookies(document.cookie)',
+	'const parsed = storedJson(key); if (isRecord(parsed)) show(parsed)',
+	'node.textContent = text',
 ]
 const dir = mkdtempSync(join(tmpdir(), 'thenews-lint-'))
 function file(path, data) {
@@ -62,6 +122,8 @@ try {
 	config.vcs.enabled = false
 	file('biome.json', JSON.stringify(config))
 	cpSync('scripts/biome', join(dir, 'scripts/biome'), { recursive: true })
+	file('src/sources/checked.ts', checked.join('\n'))
+	file('src/sources/unchecked.ts', [...inputImports, ...unchecked].join('\n'))
 	file('src/ui/copy.ts', [...badCopy, ...goodCopy].join('\n'))
 	file(
 		'src/ui/view.tsx',
@@ -83,6 +145,13 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 		"const sources=[{id:'bad.id',mark:'X'},{id:'hn',tagline:m.taglines.github,fetch:'rss'}]"
 	)
 	const data = {
+		dependencyPins: {
+			node: '22',
+			npm: 'npm@latest',
+			direct: [['example', '^1.0.0', '1.0.1']],
+			locked: [['node_modules/example', '1.0.1', null]],
+			workflows: [{ file: 'sample.yml', uses: 'actions/setup-node@v7', version: '22' }],
+		},
 		registry: {
 			sources: [
 				{ id: 'hn', mark: 'H', group: 'news', language: 'en', hosted: true, cron: '0 */12 * * *' },
@@ -110,8 +179,18 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 		assert.equal(d.severity, 'error', d.message)
 		assert.doesNotMatch(d.message, /errored/)
 	}
+	const issues = errors.filter((d) => d.location.path.endsWith('/unchecked.ts'))
+	const flagged = new Set(issues.map((d) => d.location.start.line))
+	for (const [i, source] of unchecked.entries())
+		assert.ok(flagged.has(i + inputImports.length + 1), `Missing diagnostic for ${source}`)
+	assert.ok(
+		!errors.some((d) => d.location.path.endsWith('/checked.ts')),
+		'Validated inputs should pass'
+	)
 	const lines = errors
-		.filter((d) => d.location.path.endsWith('copy.ts'))
+		.filter(
+			(d) => d.location.path.endsWith('copy.ts') && d.message.startsWith('Move interface text')
+		)
 		.map((d) => d.location.start.line)
 	assert.deepEqual(
 		lines.sort((a, b) => a - b),
@@ -132,6 +211,12 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 		'alphanumeric source ID',
 		'm.taglines.hn',
 		'fetch label',
+		'Pin Node in .node-version',
+		'Pin npm in packageManager',
+		'Pin the exact locked version of example',
+		'Check version and integrity for node_modules/example',
+		'Pin the full action commit in sample.yml',
+		'Use .node-version in sample.yml',
 		'Duplicate badge',
 		'Duplicate source ID',
 		'Missing required source',
@@ -173,7 +258,7 @@ async function load(urls) { for(const url of urls) await fetch(url) }`
 	])
 		assert.ok(rules.includes(`lint/${rule}`), rule)
 	process.stdout.write(
-		`Verified ${badCopy.length} inline copy examples, JSX, project rules, accessibility, security, correctness and performance.\n`
+		`Verified ${badCopy.length} inline copy examples, ${unchecked.length} unsafe input examples, JSX, project rules, accessibility, security, correctness and performance.\n`
 	)
 } finally {
 	rmSync(dir, { recursive: true, force: true })

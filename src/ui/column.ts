@@ -2,7 +2,7 @@ import { ageStatus } from '../age-range'
 import { generatedAt } from '../availability'
 import { isKeywordBlocked } from '../blocklist'
 import { type Feed, isFresh, peek, refresh } from '../cache'
-import { count, hostOf, timeAgo } from '../format'
+import { count, hostOf, safeUrl, timeAgo } from '../format'
 import { isHidden } from '../hidden'
 import { m, message } from '../i18n'
 import { describeError } from '../net'
@@ -18,7 +18,8 @@ const LEGACY_BREACH_SUFFIX = / breach$/
 
 function externalLink(className: string, href: string, text: string): HTMLAnchorElement {
 	const link = el('a', className, text)
-	link.href = href
+	const url = safeUrl(href)
+	if (url) link.href = url
 	link.rel = 'noopener'
 	if (getSettings().newTab) link.target = '_blank'
 	return link
@@ -281,7 +282,8 @@ export class Column {
 		const title = el('h2', 'col-title')
 		title.id = `title-${this.source.id}`
 		const link = el('a', undefined, this.source.name)
-		link.href = this.source.home
+		const home = safeUrl(this.source.home)
+		if (home) link.href = home
 		link.rel = 'noopener'
 		if (getSettings().newTab) link.target = '_blank'
 		title.append(link)

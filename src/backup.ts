@@ -1,19 +1,23 @@
 import { validAgeRange } from './age-range'
-import { parseCookies, replaceCookie } from './cookies'
+import { compileBlocklist } from './blocklist'
+import { encodeCookie, parseCookies, replaceCookie } from './cookies'
+import { hasControls } from './feed-input.mjs'
 import { safeUrl } from './format'
 import { locale, m, message, plural } from './i18n'
 import {
 	COOKIE_NAMES,
 	DESC_MAX,
+	MAX_KEYWORDS,
 	parseBlocked,
 	parseSources,
 	parseSwipe,
 	serializeSwipe,
 } from './settings'
-import { KINDS, PERIODS, type StatsStore, totalsFor } from './stats'
-import { WINDOWS } from './temperature'
+import { PERIODS, parseStats, totalsFor, validBucket } from './stats'
+import { validHeat } from './temperature'
+import { isRecord, isSourceId, parseJson } from './validation'
 
-const SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/
+export const MAX_BACKUP_BYTES = 16 * 1024 * 1024
 const DISABLED_PREFIX_PATTERN = /^-/
 const DIGITS_PATTERN = /^\d+$/
 
@@ -26,8 +30,7 @@ const FAVORITES = 'thenews:favorites:v1'
 const BLOCKLISTS = 'thenews:blocklists:v1'
 const SEEN = 'thenews:seen:v1:'
 const fixedKeys = [STATS, HEAT, BLOCKLISTS, READ, HIDDEN, BLOCKED, FAVORITES]
-const isId = (id: string) => SOURCE_ID_PATTERN.test(id) && !Object.hasOwn(Object.prototype, id)
-const isSeen = (key: string) => key.startsWith(SEEN) && isId(key.slice(SEEN.length))
+const isSeen = (key: string) => key.startsWith(SEEN) && isSourceId(key.slice(SEEN.length))
 
 interface Snapshot {
 	preferences: Record<string, string | null>
@@ -49,57 +52,39 @@ function snapshot(): Snapshot {
 	}
 }
 
-function object(value: unknown): value is Record<string, unknown> {
-	return !!value && typeof value === 'object' && !Array.isArray(value)
-}
-
 function bySource(value: unknown, valid: (entry: Record<string, unknown>) => boolean): boolean {
 	return (
-		object(value) &&
-		Object.entries(value).every(([id, entry]) => isId(id) && object(entry) && valid(entry))
+		isRecord(value) &&
+		Object.entries(value).every(([id, entry]) => isSourceId(id) && isRecord(entry) && valid(entry))
 	)
-}
-
-function counter(value: unknown): boolean {
-	return typeof value === 'number' && Number.isFinite(value) && value >= 0
 }
 
 function validData(key: string, raw: unknown): boolean {
 	if (!fixedKeys.includes(key) && !isSeen(key)) return false
 	if (raw === null) return fixedKeys.includes(key)
 	if (typeof raw !== 'string') return false
-	const value: unknown = JSON.parse(raw)
+	const value: unknown = parseJson(raw)
 	switch (key) {
 		case STATS:
 			return bySource(value, (periods) =>
 				Object.entries(periods).every(
-					([period, bucket]) =>
-						PERIODS.some((p) => p === period) &&
-						object(bucket) &&
-						counter(bucket.at) &&
-						KINDS.every((k) => counter(bucket[k]))
+					([period, bucket]) => PERIODS.some((p) => p === period) && validBucket(bucket)
 				)
 			)
 		case HEAT:
-			return bySource(
-				value,
-				(heat) =>
-					counter(heat.at) &&
-					Array.isArray(heat.v) &&
-					heat.v.length === WINDOWS.length &&
-					heat.v.every(counter)
-			)
+			return bySource(value, validHeat)
 		case BLOCKLISTS:
 			return bySource(value, (rule) => {
 				if (
 					(rule.age !== undefined && !validAgeRange(rule.age)) ||
 					typeof rule.advanced !== 'string' ||
 					!Array.isArray(rule.keywords) ||
-					!rule.keywords.every((k) => typeof k === 'string') ||
+					!rule.keywords.every((k) => typeof k === 'string' && !hasControls(k)) ||
+					rule.keywords.join('\n').length > MAX_KEYWORDS ||
 					(rule.mode !== undefined && rule.mode !== 'dim' && rule.mode !== 'hide')
 				)
 					return false
-				return !rule.advanced || Boolean(new RegExp(rule.advanced, 'i'))
+				return !rule.advanced || compileBlocklist([], rule.advanced) !== null
 			})
 		case FAVORITES:
 		case BLOCKED:
@@ -112,12 +97,11 @@ function validData(key: string, raw: unknown): boolean {
 function validPreference(name: string, value: unknown): boolean {
 	if (!COOKIE_NAMES.includes(name)) return false
 	if (value === null) return true
-	if (typeof value !== 'string' || encodeURIComponent(value).length + name.length > 4096)
-		return false
+	if (typeof value !== 'string' || encodeCookie(name, value) === undefined) return false
 	switch (name) {
 		case 'thenews_sources': {
 			const ids = value.split('.').map((token) => token.replace(DISABLED_PREFIX_PATTERN, ''))
-			return ids.every(isId) && new Set(ids).size === ids.length
+			return ids.every(isSourceId) && new Set(ids).size === ids.length
 		}
 		case 'thenews_swipe':
 			return serializeSwipe(parseSwipe(value)) === value
@@ -135,9 +119,14 @@ function validPreference(name: string, value: unknown): boolean {
 }
 
 export function parseBackup(text: string): Backup {
-	const value: unknown = JSON.parse(text)
 	if (
-		object(value) &&
+		text.length > MAX_BACKUP_BYTES ||
+		new TextEncoder().encode(text).byteLength > MAX_BACKUP_BYTES
+	)
+		throw new Error('Invalid TheNews backup')
+	const value: unknown = parseJson(text)
+	if (
+		isRecord(value) &&
 		value.format === 'TheNews' &&
 		value.version === 1 &&
 		typeof value.created === 'string' &&
@@ -145,8 +134,8 @@ export function parseBackup(text: string): Backup {
 	) {
 		const { preferences, data } = value
 		if (
-			object(preferences) &&
-			object(data) &&
+			isRecord(preferences) &&
+			isRecord(data) &&
 			COOKIE_NAMES.every((k) => Object.hasOwn(preferences, k)) &&
 			fixedKeys.every((k) => Object.hasOwn(data, k)) &&
 			Object.entries(preferences).every(([key, v]) => validPreference(key, v)) &&
@@ -175,13 +164,13 @@ export function describeBackup(backup: Backup): string {
 	const sources = parseSources(backup.preferences.thenews_sources ?? undefined).filter(
 		(s) => s.enabled
 	)
-	const stats: StatsStore = JSON.parse(backup.data[STATS] ?? '{}')
+	const stats = parseStats(parseJson(backup.data[STATS] ?? '{}'))
 	const totals = totalsFor(stats, 'all')
-	const read = JSON.parse(backup.data[READ] ?? '[]')
+	const read = parseJson(backup.data[READ] ?? '[]')
 	return message(m.backup.summary, {
 		date,
 		sources: `${sources.length} ${plural.select(sources.length) === 'one' ? m.backup.enabledSource : m.backup.enabledSources}`,
-		links: read.length.toLocaleString(locale),
+		links: (Array.isArray(read) ? read.length : 0).toLocaleString(locale),
 		opens: totals.opens.toLocaleString(locale),
 		clicks: totals.clicks.toLocaleString(locale),
 	})

@@ -103,7 +103,7 @@
 		"keywords": "Blocklist keywords",
 		"placeholder": "One keyword or phrase per line",
 		"advanced": "Advanced regular expression",
-		"descriptionAdvanced": "This expression overrides your keywords. Clear it to use them again.",
+		"descriptionAdvanced": "This expression overrides your keywords. Use RE2 syntax. Lookahead, lookbehind and backreferences are unavailable.",
 		"optional": "Optional regular expression",
 		"matching": "Matching entries",
 		"validation": "Enter a valid regular expression, or clear this field to use your keywords.",

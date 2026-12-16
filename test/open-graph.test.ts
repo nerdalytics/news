@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { build } from 'vite'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
@@ -42,4 +43,23 @@ it.each(['', 'welcome/', 'app/'])('publishes a static link preview for /news/%s'
 	expect(png.toString('ascii', 1, 4)).toBe('PNG')
 	expect(Number(property('image:width'))).toBe(png.readUInt32BE(16))
 	expect(Number(property('image:height'))).toBe(png.readUInt32BE(20))
+})
+
+it.each(['', 'welcome/', 'app/'])('restricts scripts on the built /news/%s page', (route) => {
+	const head = pages.get(`${route}index.html`)!.head
+	const policy = head.querySelector<HTMLMetaElement>('meta[http-equiv="Content-Security-Policy"]')!
+	const sources = policy.content.split('; ').find((value) => value.startsWith('script-src'))
+	const scripts = [...head.querySelectorAll('script:not([src])')]
+	expect(scripts).toHaveLength(route === 'app/' ? 1 : 0)
+	const hashes = scripts.map(
+		(script) =>
+			`'sha256-${createHash('sha256')
+				.update(script.textContent ?? '')
+				.digest('base64')}'`
+	)
+	expect(sources).toBe(["script-src 'self'", ...hashes].join(' '))
+	expect(policy.compareDocumentPosition(head.querySelector('script')!)).toBe(
+		Node.DOCUMENT_POSITION_FOLLOWING
+	)
+	expect(head.querySelector<HTMLMetaElement>('meta[name=referrer]')?.content).toBe('no-referrer')
 })

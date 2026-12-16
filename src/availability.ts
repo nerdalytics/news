@@ -1,5 +1,6 @@
 import type { SourceMeta } from './sources/types'
 import { DAY } from './time'
+import { CLOCK_SKEW, isRecord, isSourceId, storedJson, timestamp } from './validation'
 
 const KEY = 'thenews:hosted:v1'
 export const HOSTED_MAX_AGE_MS = 3 * DAY
@@ -11,8 +12,13 @@ const listeners = new Set<Listener>()
 
 function load(): Record<string, number> {
 	try {
-		const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-		return stored && typeof stored === 'object' ? (stored as Record<string, number>) : {}
+		const stored: unknown = storedJson(KEY)
+		const values: Record<string, number> = {}
+		if (!isRecord(stored)) return values
+		for (const [id, at] of Object.entries(stored)) {
+			if (isSourceId(id) && timestamp(at)) values[id] = at
+		}
+		return values
 	} catch {
 		return {}
 	}
@@ -31,7 +37,7 @@ export function generatedAt(id: string): number | undefined {
 }
 
 export function isRecent(time: number, now = Date.now()): boolean {
-	return now - time < HOSTED_MAX_AGE_MS
+	return timestamp(time) && time <= now + CLOCK_SKEW && now - time < HOSTED_MAX_AGE_MS
 }
 
 export function isAvailable(source: SourceMeta, now = Date.now()): boolean {
@@ -42,7 +48,7 @@ export function isAvailable(source: SourceMeta, now = Date.now()): boolean {
 
 export function setGeneratedAt(id: string, time: number | undefined): void {
 	generated ??= load()
-	if (generated[id] === time) return
+	if (!isSourceId(id) || (time !== undefined && !timestamp(time)) || generated[id] === time) return
 	const before = isKnownAvailable(id)
 	if (time === undefined) delete generated[id]
 	else generated[id] = time

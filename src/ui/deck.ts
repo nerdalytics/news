@@ -1,3 +1,4 @@
+import { safeUrl } from '../format'
 import { hide } from '../hidden'
 import { m, message } from '../i18n'
 import { markRead, markUnread } from '../read'
@@ -242,7 +243,9 @@ export class Deck {
 		if (rise > 0) recordHeat(id, rise)
 	}
 
-	private navigate(url: string): void {
+	private navigate(value: string): void {
+		const url = safeUrl(value)
+		if (!url) return
 		if (getSettings().newTab) window.open(url, '_blank', 'noopener')
 		else location.assign(url)
 	}
@@ -530,8 +533,11 @@ export class Deck {
 	}
 
 	private writeHash(id: string): void {
-		if (location.hash.slice(1) !== id)
-			history.replaceState(null, '', id ? `#${id}` : location.pathname + location.search)
+		if (location.hash.slice(1) !== id) {
+			const url = new URL(location.href)
+			url.hash = id ?? ''
+			history.replaceState(history.state, '', url)
+		}
 	}
 
 	private onSettled(): void {

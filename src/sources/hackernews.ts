@@ -1,24 +1,23 @@
+import { type InferOutput, object } from 'valibot'
 import { safeUrl } from '../format'
 import { getJson } from '../net'
 import { SECOND } from '../time'
+import { feedRows, optionalCount, optionalText, text } from './schema'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types'
 
 const SEARCH_URL = 'https://hn.algolia.com/api/v1/search'
 const FIELDS = 'title,url,points,num_comments,created_at_i'
 const FRONT_PAGE_HITS = 30
 
-interface Hit {
-	objectID: string
-	title?: string | null
-	url?: string | null
-	points?: number | null
-	num_comments?: number | null
-	created_at_i?: number
-}
-
-export interface SearchResponse {
-	hits: Hit[]
-}
+const hitSchema = object({
+	objectID: text,
+	title: text,
+	url: optionalText,
+	points: optionalCount,
+	num_comments: optionalCount,
+	created_at_i: optionalCount,
+})
+type Hit = InferOutput<typeof hitSchema>
 
 export function frontPageUrl(): string {
 	const params = new URLSearchParams({
@@ -42,7 +41,7 @@ export function searchUrl(ids: readonly number[]): string {
 
 function toItem(hit: Hit): FeedItem | undefined {
 	if (!hit.title) return undefined
-	const discussion = `https://news.ycombinator.com/item?id=${hit.objectID}`
+	const discussion = `https://news.ycombinator.com/item?id=${encodeURIComponent(hit.objectID)}`
 	const item: FeedItem = {
 		id: hit.objectID,
 		title: hit.title,
@@ -54,8 +53,9 @@ function toItem(hit: Hit): FeedItem | undefined {
 	return item
 }
 
-export function parse(ids: readonly number[], response: SearchResponse): FeedItem[] {
-	const byId = new Map(response.hits.map((hit) => [hit.objectID, hit]))
+export function parse(ids: readonly number[], input: unknown): FeedItem[] {
+	const hits = feedRows(input, hitSchema, 'hits')
+	const byId = new Map(hits.map((hit) => [hit.objectID, hit]))
 	const items: FeedItem[] = []
 	for (const id of ids) {
 		const hit = byId.get(String(id))
@@ -65,13 +65,14 @@ export function parse(ids: readonly number[], response: SearchResponse): FeedIte
 	return items.slice(0, LIMIT)
 }
 
-export function parseFrontPage(response: SearchResponse): FeedItem[] {
-	return response.hits.flatMap((hit) => toItem(hit) ?? []).slice(0, LIMIT)
+export function parseFrontPage(input: unknown): FeedItem[] {
+	const hits = feedRows(input, hitSchema, 'hits')
+	return hits.flatMap((hit) => toItem(hit) ?? []).slice(0, LIMIT)
 }
 
 const adapter: SourceAdapter = {
 	async fetch(ctx) {
-		return parseFrontPage(await getJson<SearchResponse>(frontPageUrl(), ctx))
+		return parseFrontPage(await getJson(frontPageUrl(), ctx))
 	},
 }
 

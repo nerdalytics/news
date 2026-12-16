@@ -1,10 +1,16 @@
 import type { HtmlTagDescriptor } from 'vite'
 import en from '../src/i18n/en.json' with { type: 'json' }
 
+export function pageRoute(path: string) {
+	if (path === '/app/index.html' || path === '/app/') return 'app/'
+	if (path === '/welcome/index.html' || path === '/welcome/') return 'welcome/'
+	return ''
+}
+
 export function openGraph(path: string, repository: string): HtmlTagDescriptor[] {
 	const [owner, project] = repository.split('/')
 	const base = `https://${owner}.github.io/${project}/`
-	const route = new URL(path, base).pathname.replace(/^\/|index\.html$/g, '')
+	const route = pageRoute(path)
 	const reader = route === 'app/'
 	const properties = {
 		'og:type': 'website',

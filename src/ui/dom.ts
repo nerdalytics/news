@@ -1,3 +1,4 @@
+import { safeUrl } from '../format'
 import type { SourceMeta } from '../sources/types'
 
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -24,9 +25,10 @@ export function dialogCloseButton(
 }
 
 const STROKE =
-	'viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
+	'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
 
 export const ICONS = {
+	mark: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#f0652f"/><path d="M18 22h28M18 32h20M18 42h12" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>',
 	search: `<svg ${STROKE}><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>`,
 	arrowUpRight: `<svg ${STROKE}><path d="M5 19 19 5M6 5h13v13"/></svg>`,
 	grip: `<svg ${STROKE}><path d="M5 9h14M5 15h14"/></svg>`,
@@ -35,21 +37,34 @@ export const ICONS = {
 	filter: `<svg ${STROKE}><path d="M4 5h16l-6 7v5l-4 2v-7z"/></svg>`,
 } as const
 
+const templates = new Map<string, Element>()
+
+export function staticIcon(name: keyof typeof ICONS): Node {
+	const svg = ICONS[name]
+	let template = templates.get(svg)
+	if (!template) {
+		template = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement
+		templates.set(svg, template)
+	}
+	return document.importNode(template, true)
+}
+
 export function icon(name: keyof typeof ICONS): HTMLSpanElement {
 	const wrapper = el('span', 'icon')
-	wrapper.innerHTML = ICONS[name]
+	wrapper.append(staticIcon(name))
 	return wrapper
 }
 
 export function mountBadgeIcon(badge: HTMLElement, source: SourceMeta): void {
-	if (!source.icon) return
+	const url = safeUrl(source.icon)
+	if (!url) return
 	const image = new Image()
 	image.onload = () => {
 		image.className = source.iconMono ? 'badge-icon badge-icon-mono' : 'badge-icon'
 		image.alt = ''
 		badge.replaceChildren(image)
 	}
-	image.src = source.icon
+	image.src = url
 }
 
 export function popBadge(node: HTMLElement): void {

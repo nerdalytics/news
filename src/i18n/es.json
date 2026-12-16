@@ -103,7 +103,7 @@
 		"keywords": "Palabras bloqueadas",
 		"placeholder": "Una palabra o frase por línea",
 		"advanced": "Expresión regular avanzada",
-		"descriptionAdvanced": "La expresión sustituye a las palabras clave. Bórrala para volver a usarlas.",
+		"descriptionAdvanced": "La expresión sustituye a las palabras clave. Usa la sintaxis RE2 sin anticipaciones, retrospecciones ni referencias inversas.",
 		"optional": "Expresión regular opcional",
 		"matching": "Entradas coincidentes",
 		"validation": "Corrige la expresión regular o borra el campo para usar tus palabras clave.",

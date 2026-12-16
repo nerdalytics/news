@@ -1,5 +1,8 @@
+import DOMPurify from 'dompurify'
+import { webUrl } from './feed-input.mjs'
 import { locale, m, message, plural } from './i18n'
 import { DAY, HOUR, MINUTE, WEEK } from './time'
+import { plainText } from './validation'
 
 const WWW_PATTERN = /^www\./
 
@@ -45,13 +48,7 @@ export function count(value: number, noun: string): string {
 }
 
 export function safeUrl(value: unknown): string | undefined {
-	if (typeof value !== 'string') return undefined
-	try {
-		const url = new URL(value)
-		return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined
-	} catch {
-		return undefined
-	}
+	return webUrl(value)
 }
 
 export function hostOf(url: string): string {
@@ -85,17 +82,46 @@ function decodeEntity(match: string, body: string): string {
 		const code = Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10)
 		return code > 0 && code <= MAX_CODE_POINT ? String.fromCodePoint(code) : match
 	}
-	return NAMED_ENTITIES[body] ?? match
+	return Object.hasOwn(NAMED_ENTITIES, body) ? (NAMED_ENTITIES[body] ?? match) : match
 }
 
 export function decodeEntities(text: string): string {
 	return text.replace(/&(#\d+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);/g, decodeEntity)
 }
 
+const MAX_HTML_LENGTH = 64 * 1024
+const BLOCKS = [
+	'p',
+	'div',
+	'br',
+	'li',
+	'blockquote',
+	'h1',
+	'h2',
+	'h3',
+	'h4',
+	'h5',
+	'h6',
+	'td',
+	'th',
+	'pre',
+]
+
 export function htmlToText(html: string): string {
-	return decodeEntities(html.replace(/<[^>]*>/g, ' '))
-		.replace(/\s+/g, ' ')
-		.trim()
+	if (html.length > MAX_HTML_LENGTH) return ''
+	const fragment = DOMPurify.sanitize(html, {
+		ALLOWED_TAGS: BLOCKS,
+		ALLOWED_ATTR: [],
+		ALLOW_DATA_ATTR: false,
+		ALLOW_ARIA_ATTR: false,
+		RETURN_DOM_FRAGMENT: true,
+	})
+	if (!fragment) return ''
+	for (const block of fragment.querySelectorAll(BLOCKS.join(','))) {
+		block.before(' ')
+		block.after(' ')
+	}
+	return plainText(fragment.textContent ?? '')
 }
 
 export function utcDatePath(date: Date): string {

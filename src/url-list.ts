@@ -1,3 +1,6 @@
+import { safeUrl } from './format'
+import { storedJson } from './validation'
+
 export interface UrlList {
 	has(url: string): boolean
 	add(url: string): void
@@ -12,8 +15,15 @@ export function createUrlList(key: string, maxEntries: number): UrlList {
 
 	const load = (): Set<string> => {
 		try {
-			const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
-			return new Set(Array.isArray(stored) ? stored.filter((url) => typeof url === 'string') : [])
+			const stored: unknown = storedJson(key)
+			const recent = new Set<string>()
+			if (Array.isArray(stored)) {
+				for (let i = stored.length - 1; i >= 0 && recent.size < maxEntries; i--) {
+					const url = safeUrl(stored[i])
+					if (url) recent.add(url)
+				}
+			}
+			return new Set([...recent].reverse())
 		} catch {
 			return new Set()
 		}
@@ -32,15 +42,13 @@ export function createUrlList(key: string, maxEntries: number): UrlList {
 
 	return {
 		add(url) {
-			const entries = current()
-			entries.delete(url)
-			entries.add(url)
-			urls = new Set([...entries].slice(-maxEntries))
-			save(urls)
+			this.addAll([url])
 		},
 		addAll(added) {
 			const entries = current()
-			for (const url of added) {
+			for (const value of added) {
+				const url = safeUrl(value)
+				if (!url) continue
 				entries.delete(url)
 				entries.add(url)
 			}
@@ -51,10 +59,11 @@ export function createUrlList(key: string, maxEntries: number): UrlList {
 			urls = new Set()
 			save(urls)
 		},
-		delete(url) {
-			if (current().delete(url)) save(current())
+		delete(value) {
+			const url = safeUrl(value)
+			if (url && current().delete(url)) save(current())
 		},
-		has: (url) => current().has(url),
+		has: (url) => current().has(safeUrl(url) ?? ''),
 		size: () => current().size,
 	}
 }

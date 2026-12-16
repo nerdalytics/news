@@ -1,6 +1,9 @@
+import { type InferOutput, object } from 'valibot'
 import { safeUrl, utcDatePath } from '../format'
 import { getJson, HttpError, STATUS } from '../net'
 import { DAY } from '../time'
+import { isRecord } from '../validation'
+import { feedRows, integer, optionalText, text } from './schema'
 import { type FeedItem, type FetchContext, LIMIT, type SourceAdapter } from './types'
 
 const FEED_URL = 'https://api.wikimedia.org/feed/v1/wikipedia/en/featured'
@@ -8,17 +11,14 @@ const FEED_URL = 'https://api.wikimedia.org/feed/v1/wikipedia/en/featured'
 const YESTERDAY = 1
 const DAY_BEFORE = 2
 
-interface Article {
-	pageid: number
-	views: number
-	titles: { normalized: string }
-	description?: string
-	content_urls: { desktop: { page: string } }
-}
-
-export interface FeaturedResponse {
-	mostread?: { articles: Article[] }
-}
+const articleSchema = object({
+	pageid: integer,
+	views: integer,
+	titles: object({ normalized: text }),
+	description: optionalText,
+	content_urls: object({ desktop: object({ page: text }) }),
+})
+type Article = InferOutput<typeof articleSchema>
 
 function toItem(article: Article): FeedItem | undefined {
 	const url = safeUrl(article.content_urls.desktop.page)
@@ -33,15 +33,16 @@ function toItem(article: Article): FeedItem | undefined {
 	return item
 }
 
-export function parse(response: FeaturedResponse): FeedItem[] {
-	const articles = response.mostread?.articles ?? []
+export function parse(input: unknown): FeedItem[] {
+	if (isRecord(input) && !Object.hasOwn(input, 'mostread')) return []
+	const articles = feedRows(input, articleSchema, 'mostread', 'articles')
 	return articles.flatMap((article) => toItem(article) ?? []).slice(0, LIMIT)
 }
 
 async function mostRead(daysAgo: number, ctx: FetchContext): Promise<FeedItem[]> {
 	const day = new Date(Date.now() - daysAgo * DAY)
 	try {
-		return parse(await getJson<FeaturedResponse>(`${FEED_URL}/${utcDatePath(day)}`, ctx))
+		return parse(await getJson(`${FEED_URL}/${utcDatePath(day)}`, ctx))
 	} catch (error) {
 		if (error instanceof HttpError && error.status === STATUS.notFound) return []
 		throw error

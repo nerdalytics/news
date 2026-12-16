@@ -1,4 +1,6 @@
-import { getSettings } from './settings'
+import { RE2JS } from 're2js'
+import { hasControls } from './feed-input.mjs'
+import { getSettings, MAX_EXPRESSION, MAX_KEYWORDS, type SourceBlocklist } from './settings'
 
 const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g
 
@@ -10,20 +12,33 @@ export function keywordsToPattern(keywords: readonly string[]): string {
 	return keywords.map(escapeKeyword).join('|')
 }
 
-export function compileBlocklist(keywords: readonly string[], advanced: string): RegExp | null {
-	const source = advanced.trim() !== '' ? advanced : keywordsToPattern(keywords)
-	if (source === '') return null
+type Pattern = Pick<RegExp, 'test' | 'source' | 'flags'>
+
+export function compileBlocklist(keywords: readonly string[], advanced: string): Pattern | null {
+	if (advanced.length > MAX_EXPRESSION || hasControls(advanced)) return null
+	if (advanced.trim() === '') {
+		if (!keywords.length || keywords.join('\n').length > MAX_KEYWORDS) return null
+		const source = keywordsToPattern(keywords)
+		return source ? new RegExp(source, 'i') : null
+	}
 	try {
-		return new RegExp(source, 'i')
+		const compiled = RE2JS.compile(RE2JS.translateRegExp(advanced), RE2JS.CASE_INSENSITIVE)
+		return { source: advanced, flags: 'i', test: (input) => compiled.test(input) }
 	} catch {
 		return null
 	}
 }
 
-export function blocklistFor(sourceId: string): RegExp | null {
+const patterns = new WeakMap<SourceBlocklist, Pattern | null>()
+
+export function blocklistFor(sourceId: string): Pattern | null {
 	const blocklist = getSettings().blocklists[sourceId]
 	if (!blocklist) return null
-	return compileBlocklist(blocklist.keywords, blocklist.advanced)
+	const cached = patterns.get(blocklist)
+	if (cached !== undefined) return cached
+	const pattern = compileBlocklist(blocklist.keywords, blocklist.advanced)
+	patterns.set(blocklist, pattern)
+	return pattern
 }
 
 export function isKeywordBlocked(

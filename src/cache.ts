@@ -1,7 +1,9 @@
 import { adapterFor } from './sources/index'
+import { normalizeItems } from './sources/items'
 import type { FeedItem, SourceMeta } from './sources/types'
 import { recordRefresh } from './stats'
 import { DAY, MINUTE } from './time'
+import { CLOCK_SKEW, isRecord, storedJson, timestamp } from './validation'
 
 export interface Feed {
 	items: FeedItem[]
@@ -14,15 +16,14 @@ const MAX_AGE_MS = 7 * DAY
 const memory = new Map<string, Feed>()
 const inflight = new Map<string, Promise<Feed>>()
 
-function isFeed(value: unknown): value is Feed {
-	const feed = value as Feed | null
-	return typeof feed?.fetchedAt === 'number' && Array.isArray(feed.items)
-}
-
 function readStored(id: string): Feed | undefined {
 	try {
-		const feed: unknown = JSON.parse(localStorage.getItem(KEY_PREFIX + id) ?? 'null')
-		return isFeed(feed) ? feed : undefined
+		const feed: unknown = storedJson(KEY_PREFIX + id)
+		if (!isRecord(feed) || !timestamp(feed.fetchedAt) || !Array.isArray(feed.items))
+			return undefined
+		const items = normalizeItems(feed.items)
+		if (feed.items.length && !items.length) return undefined
+		return { items, fetchedAt: feed.fetchedAt }
 	} catch {
 		return undefined
 	}
@@ -36,7 +37,8 @@ function writeStored(id: string, feed: Feed): void {
 
 export function peek(id: string, now = Date.now()): Feed | undefined {
 	const feed = memory.get(id) ?? readStored(id)
-	if (!feed || now - feed.fetchedAt > MAX_AGE_MS) return undefined
+	if (!feed || feed.fetchedAt > now + CLOCK_SKEW || now - feed.fetchedAt > MAX_AGE_MS)
+		return undefined
 	memory.set(id, feed)
 	return feed
 }
@@ -46,7 +48,7 @@ export function isFresh(feed: Feed, source: SourceMeta, now = Date.now()): boole
 }
 
 async function fetchFeed(source: SourceMeta, priority: RequestPriority): Promise<Feed> {
-	const items = await adapterFor(source.id).fetch({ priority })
+	const items = normalizeItems(await adapterFor(source.id).fetch({ priority }))
 	const feed: Feed = { fetchedAt: Date.now(), items }
 	memory.set(source.id, feed)
 	writeStored(source.id, feed)

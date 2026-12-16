@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 // biome-ignore lint/correctness/noUnresolvedImports: jsdom exposes lib/api.js via the package main field.
 import { JSDOM } from 'jsdom'
 import { runnerImport } from 'vite'
+import { parse } from 'yaml'
 
 const cron = /^\s*-\s*cron:\s*["']([^"']+)["']/m
 const attributes = new Set([
@@ -70,7 +71,47 @@ const sources = SOURCES.map(({ id, mark, group, language, hosted, refreshHours, 
 		? cron.exec(readFileSync(`.github/workflows/source-${id}.yml`, 'utf8'))?.[1]
 		: undefined,
 }))
+const workflowFile = /\.ya?ml$/
+
+function dependencyPins() {
+	const manifest = JSON.parse(readFileSync('package.json', 'utf8'))
+	const { packages } = JSON.parse(readFileSync('package-lock.json', 'utf8'))
+	const workflows = []
+	for (const file of readdirSync('.github/workflows')) {
+		if (!workflowFile.test(file)) continue
+		const workflow = parse(readFileSync(`.github/workflows/${file}`, 'utf8'))
+		for (const job of Object.values(workflow.jobs)) {
+			for (const { uses, with: options } of [job, ...(job.steps ?? [])]) {
+				if (!uses || uses.startsWith('./')) continue
+				workflows.push({
+					file,
+					uses,
+					node: options?.['node-version-file'],
+					version: options?.['node-version'],
+				})
+			}
+		}
+	}
+	return {
+		node: readFileSync('.node-version', 'utf8').trim(),
+		npm: manifest.packageManager,
+		direct: ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'].flatMap(
+			(key) =>
+				Object.entries(manifest[key] ?? {}).map(([name, version]) => [
+					name,
+					version,
+					packages[`node_modules/${name}`]?.version,
+				])
+		),
+		locked: Object.entries(packages)
+			.filter(([name]) => name)
+			.map(([name, { version, integrity }]) => [name, version, integrity]),
+		workflows,
+	}
+}
+
 const data = {
+	dependencyPins: dependencyPins(),
 	registry: {
 		sources,
 		groups: GROUPS.map((group) => group.id),

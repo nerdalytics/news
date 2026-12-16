@@ -1,6 +1,6 @@
 import { m } from './i18n'
 import { SOURCES } from './sources/index'
-
+import { counter, isRecord, isSourceId, storedJson, timestamp } from './validation'
 export const WINDOWS = ['hour', 'day', 'week', 'month', 'quarter', 'year', 'all'] as const
 export type Window = (typeof WINDOWS)[number]
 
@@ -34,21 +34,23 @@ interface Heat {
 	v: number[]
 }
 
+export function validHeat(value: unknown): value is Heat {
+	return (
+		isRecord(value) &&
+		timestamp(value.at) &&
+		Array.isArray(value.v) &&
+		value.v.length === WINDOWS.length &&
+		value.v.every(counter)
+	)
+}
+
 function load(): Record<string, Heat> {
 	try {
-		const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}')
-		if (!stored || typeof stored !== 'object') return {}
+		const stored: unknown = storedJson(KEY)
+		if (!isRecord(stored)) return {}
 		const out: Record<string, Heat> = {}
-		for (const [id, value] of Object.entries(stored)) {
-			const heat = value as Partial<Heat>
-			if (
-				typeof heat.at === 'number' &&
-				Array.isArray(heat.v) &&
-				heat.v.length === WINDOWS.length &&
-				heat.v.every((n) => typeof n === 'number')
-			) {
-				out[id] = { at: heat.at, v: heat.v as number[] }
-			}
+		for (const [id, heat] of Object.entries(stored)) {
+			if (isSourceId(id) && validHeat(heat)) out[id] = { at: heat.at, v: heat.v }
 		}
 		return out
 	} catch {
@@ -78,7 +80,7 @@ export const HEAT = {
 } as const
 
 export function recordHeat(sourceId: string, amount: number, now: number = Date.now()): void {
-	if (amount === 0) return
+	if (!isSourceId(sourceId) || !Number.isFinite(amount) || amount === 0) return
 	const store = load()
 	const heat = store[sourceId] ?? { at: now, v: WINDOWS.map(() => 0) }
 	store[sourceId] = {

@@ -14,17 +14,6 @@
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="apple-mobile-web-app-title" content="TheNews" />
 		<link rel="manifest" href="/manifest.webmanifest" />
-		<script>
-			'use strict'
-			const themeCookie = /(?:^|; )thenews_theme=(light|dark)/
-			;(() => {
-				window.__splashT0 = performance.now()
-				try {
-					const stored = themeCookie.exec(document.cookie)
-					if (stored) document.documentElement.dataset.theme = stored[1]
-				} catch {}
-			})()
-		</script>
 		<style>
 			:root {
 				color-scheme: light dark;

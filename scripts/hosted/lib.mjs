@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { responseBytes, webUrl } from '../../src/feed-input.mjs'
 
 const XML_CHARSET_PATTERN = /<\?xml[^>]*encoding=["']([\w-]+)["']/i
 const HTTP_CHARSET_PATTERN = /charset=([\w-]+)/i
@@ -28,7 +29,8 @@ async function request(url, init = {}) {
 }
 
 export async function getJson(url, init) {
-	return (await request(url, { ...init, headers: { Accept: 'application/json', ...init?.headers } })).json()
+	const response = await request(url, { ...init, headers: { Accept: 'application/json', ...init?.headers } })
+	return JSON.parse(new TextDecoder().decode(await responseBytes(response)))
 }
 
 function xmlEncoding(buffer) {
@@ -38,7 +40,7 @@ function xmlEncoding(buffer) {
 
 export async function getText(url, init) {
 	const response = await request(url, init)
-	const buffer = await response.arrayBuffer()
+	const buffer = await responseBytes(response)
 	const charset =
 		HTTP_CHARSET_PATTERN.exec(response.headers.get('content-type') ?? '')?.[1] ??
 		xmlEncoding(buffer)
@@ -52,17 +54,8 @@ export async function fetchFeed(endpoint) {
 	return parseFeed(feed)
 }
 
-function isHttpUrl(value) {
-	try {
-		const { protocol } = new URL(value)
-		return protocol === 'https:' || protocol === 'http:'
-	} catch {
-		return false
-	}
-}
-
 export function validate(items) {
-	const valid = items.filter((item) => typeof item?.title === 'string' && item.title && isHttpUrl(item.url))
+	const valid = items.filter((item) => typeof item?.title === 'string' && item.title.trim() && webUrl(item.url))
 	if (valid.length < MIN_ITEMS) {
 		throw new Error(`Only ${valid.length} usable entries, expected at least ${MIN_ITEMS}`)
 	}
@@ -80,9 +73,11 @@ const ENTITIES = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' }
 
 export function decodeXml(text) {
 	return text.replace(/&(#\d+|#x[0-9a-fA-F]+|[a-z]+);/g, (match, body) => {
-		if (body.startsWith('#x')) return String.fromCodePoint(Number.parseInt(body.slice(2), 16))
-		if (body.startsWith('#')) return String.fromCodePoint(Number.parseInt(body.slice(1), 10))
-		return ENTITIES[body] ?? match
+		if (body.startsWith('#')) {
+			const code = body.startsWith('#x') ? Number.parseInt(body.slice(2),16) : Number.parseInt(body.slice(1),10)
+			return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
+		}
+		return Object.hasOwn(ENTITIES, body) ? ENTITIES[body] : match
 	})
 }
 

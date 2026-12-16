@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { parse as parseRepositories } from '../src/sources/github'
+import { parse as parseStories } from '../src/sources/hackernews'
+import { parse as parseModels } from '../src/sources/huggingface'
+import { parse as parsePosts } from '../src/sources/lemmy'
+import { parse as parseLinks } from '../src/sources/mastodon'
+import { parse as parseQuestions } from '../src/sources/stackoverflow'
+import { parse as parsePages } from '../src/sources/wikipedia'
+
+describe('public JSON feed parsers', () => {
+	it('checks nested data before sorting, formatting or reading fields', () => {
+		const good = { post: { id: 5, name: 'Update' }, counts: { comments: 1, score: 2 } }
+		expect(
+			parsePosts({ posts: [null, {}, { post: 5 }, { ...good, counts: null }, good] }).map(
+				(item) => item.id
+			)
+		).toEqual(['5'])
+		const page = {
+			pageid: 1,
+			views: 7,
+			titles: { normalized: 'Article' },
+			content_urls: { desktop: { page: 'https://example.org/article' } },
+		}
+		expect(
+			parsePages({ mostread: { articles: [{ ...page, content_urls: {} }, page] } }).map(
+				(item) => item.title
+			)
+		).toEqual(['Article'])
+	})
+	it('checks JSON types before building paths, decoding text and computing scores', () => {
+		const url = 'https://example.org/'
+		expect(parseModels([{ id: 4 }, { id: 'valid/model' }]).map((item) => item.title)).toEqual([
+			'valid/model',
+		])
+		const question = { question_id: 1, link: url, score: 1, answer_count: 2, title: 'A &amp; B' }
+		expect(
+			parseQuestions({ items: [{ ...question, title: 5 }, question] }).map((item) => item.title)
+		).toEqual(['A & B'])
+		expect(parseLinks([{ url, title: 'Story', history: [null] }])[0]?.score?.value).toBe(0)
+	})
+	it('rejects malformed envelopes and keeps valid siblings in a response', () => {
+		expect(() => parseRepositories({ items: 'no list' })).toThrow()
+		const repo = {
+			id: 1,
+			full_name: 'one/report',
+			html_url: 'https://example.org/report',
+			stargazers_count: 10,
+		}
+		expect(
+			parseRepositories({ items: [false, null, { ...repo, full_name: {} }, repo] }).map(
+				(item) => item.id
+			)
+		).toEqual(['1'])
+		expect(
+			parseStories([42], { hits: [{}, null, { objectID: '42', title: 'News' }] }).map(
+				(item) => item.id
+			)
+		).toEqual(['42'])
+	})
+})

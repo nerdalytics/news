@@ -1,6 +1,8 @@
+import { responseBytes } from './feed-input.mjs'
 import { locale, m, message } from './i18n'
 import type { FetchContext } from './sources/types'
 import { SECOND } from './time'
+import { parseJson, timestamp } from './validation'
 
 const TIMEOUT_MS = 12 * SECOND
 
@@ -18,15 +20,17 @@ export class HttpError extends Error {
 
 export function retryAtFrom(headers: Headers, now = Date.now()): number | undefined {
 	const retryAfter = Number(headers.get('retry-after'))
-	if (retryAfter > 0) return now + retryAfter * SECOND
+	if (retryAfter > 0 && timestamp(now + retryAfter * SECOND)) return now + retryAfter * SECOND
 	const reset = Number(headers.get('x-ratelimit-reset'))
-	if (reset > 0 && headers.get('x-ratelimit-remaining') === '0') return reset * SECOND
+	if (reset > 0 && timestamp(reset * SECOND) && headers.get('x-ratelimit-remaining') === '0')
+		return reset * SECOND
 	return undefined
 }
 
 async function request(url: string, ctx: FetchContext, accept: string): Promise<Response> {
 	const response = await fetch(url, {
 		credentials: 'omit',
+		referrerPolicy: 'no-referrer',
 		headers: { Accept: accept },
 		priority: ctx.priority,
 		signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -35,14 +39,13 @@ async function request(url: string, ctx: FetchContext, accept: string): Promise<
 	return response
 }
 
-export async function getJson<T>(url: string, ctx: FetchContext): Promise<T> {
-	const response = await request(url, ctx, 'application/json')
-	return (await response.json()) as T
+export async function getJson(url: string, ctx: FetchContext): Promise<unknown> {
+	return parseJson(await getText(url, ctx, 'application/json'))
 }
 
 export async function getText(url: string, ctx: FetchContext, accept: string): Promise<string> {
 	const response = await request(url, ctx, accept)
-	return response.text()
+	return new TextDecoder().decode(await responseBytes(response))
 }
 
 function rateLimitMessage(retryAt: number | undefined): string {
