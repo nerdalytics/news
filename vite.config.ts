@@ -1,15 +1,16 @@
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import type { HtmlTagDescriptor } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { localizeHtml } from './scripts/localize-html.ts'
-import { openGraph } from './scripts/open-graph.ts'
+import { openGraph, pageRoute } from './scripts/open-graph.ts'
 
 const buildId = process.env.GITHUB_SHA?.slice(0, 12) ?? `local-${Date.now()}`
 const repository = process.env.GITHUB_REPOSITORY ?? 'nerdalytics/news'
 
-const SPLASH_SCRIPT = /<script>([\s\S]*?)<\/script>/
+const readerTheme = readFileSync('app/theme.js', 'utf8').replaceAll('\r\n', '\n')
 
-function securityPolicy(html: string) {
-	const splash = SPLASH_SCRIPT.exec(html)?.[1]
+function securityPolicy(splash: string): HtmlTagDescriptor[] {
 	const hash = splash ? ` 'sha256-${createHash('sha256').update(splash).digest('base64')}'` : ''
 	const content = [
 		"default-src 'none'",
@@ -40,17 +41,13 @@ export default defineConfig({
 	},
 	plugins: [
 		{
-			name: 'english-html',
-			transformIndexHtml(html, { path }) {
-				return { html: localizeHtml(html), tags: openGraph(path, repository) }
-			},
-		},
-		{
-			name: 'security-policy',
-			apply: 'build',
-			transformIndexHtml: {
-				order: 'post',
-				handler: securityPolicy,
+			name: 'page-head',
+			transformIndexHtml(html, { path, server }) {
+				const splash = pageRoute(path) === 'app/' ? readerTheme : ''
+				const tags: HtmlTagDescriptor[] = server ? [] : securityPolicy(splash)
+				if (splash) tags.push({ tag: 'script', children: splash })
+				tags.push(...openGraph(path, repository))
+				return { html: localizeHtml(html), tags }
 			},
 		},
 		{
