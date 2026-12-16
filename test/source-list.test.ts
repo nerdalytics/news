@@ -276,6 +276,41 @@ describe('grouped and searchable list', () => {
 		expect(headers.map((h) => h.hidden)).toEqual([false])
 	})
 
+	it.each([
+		'gt',
+		'gth',
+		'gh',
+		'githbu',
+		'githib',
+		'githhub',
+		'git-hub',
+		'starred repos',
+		'reops starrd',
+		'starrd reops',
+	])('finds the same source by typo, punctuation or description with %s', (query) => {
+		const { source } = tracked()
+		source.search.value = query
+		source.search.dispatchEvent(new Event('input'))
+		expect(source.visible().map((entry) => entry.id)).toEqual(['github'])
+	})
+
+	it.each(['hckrnws', 'HackerNews', 'news'])('finds Hacker News with %s', (query) => {
+		const { source } = tracked()
+		source.search.value = query
+		source.search.dispatchEvent(new Event('input'))
+		expect(source.visible().map((entry) => entry.id)).toEqual(['hn'])
+	})
+
+	it('requires every search term and treats short terms literally', () => {
+		const { source } = tracked(false)
+		for (const query of ['hacker starred', 'hn github', 'hx', '!!!']) {
+			source.search.value = query
+			source.search.dispatchEvent(new Event('input'))
+			expect(source.visible()).toEqual([])
+			expect(source.bulk.disabled).toBe(true)
+		}
+	})
+
 	it('shows everything again when the query clears', () => {
 		const { source } = tracked()
 		source.search.value = 'gthb'

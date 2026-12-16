@@ -85,6 +85,38 @@ it('offers the GitHub suggestion form below the catalogue without sharing picks 
 	expect(document.querySelector<HTMLAnchorElement>('#continue')?.hash).toBe('#pick=hn')
 })
 
+it('matches abbreviations, transpositions and missing accents while keeping catalogue filters', () => {
+	const search = document.querySelector<HTMLInputElement>('.tools input')!
+	const find = (value: string) => {
+		search.value = value
+		search.dispatchEvent(new Event('input'))
+		return document.querySelector('.catalogue')!.textContent
+	}
+	expect(find('gthb')).toContain('GitHub')
+	expect(find('GITHBU')).toContain('GitHub')
+	expect(find('dev.to')).toContain('DEV')
+	expect(find('  grAfficA ')).toContain('Gràffica')
+	expect(find('graffcia')).toContain('Gràffica')
+	expect(find('digital rights')).toContain('netzpolitik.org')
+	expect(find('righst digtal')).toContain('netzpolitik.org')
+	expect(find('onlien hiese')).toContain('heise online')
+	expect(find('hiese onlien')).toEqual(find('onlien hiese'))
+	expect(find('hiese onlien')).not.toContain('heise Security')
+	expect(find('HACKER   nwes')).toContain('Hacker News')
+	expect(find('hiese')).not.toContain('Schneier')
+	expect(find('hn')).not.toContain('WIRED')
+	expect(find('hn')).not.toContain('Huntress')
+	expect(find('???')).toBe('')
+	tap('.language-options [value=de]')
+	expect(find('graffcia')).toBe('')
+	expect(find('hiese')).toContain('heise online')
+	const category = document.querySelector<HTMLSelectElement>('.tools select')!
+	category.value = 'security'
+	category.dispatchEvent(new Event('change'))
+	expect(find('hiese')).toContain('heise Security')
+	expect(find('hiese')).not.toContain('heise online')
+})
+
 it('lets readers choose heise online and heise Security independently', () => {
 	const search = document.querySelector<HTMLInputElement>('.tools input')!
 	const category = document.querySelector<HTMLSelectElement>('.tools select')!

@@ -1,9 +1,10 @@
 import { languageOverride, m, message } from '../i18n'
+import { sourceSearch } from '../source-search'
 import { SOURCES } from '../sources/index'
 import { GROUPS, LANGUAGES } from '../sources/types'
 import { el, icon, prefersReducedMotion } from '../ui/dom'
 import { interfaceLanguage, takeLanguageDraft } from '../ui/interface-language'
-import { createLanguageFilter, searchText } from '../ui/language-filter'
+import { createLanguageFilter } from '../ui/language-filter'
 import { enableReorder } from '../ui/reorder'
 import { sourceSuggestion } from '../ui/source-suggestion'
 import { pageCopy } from './copy'
@@ -153,12 +154,12 @@ function catalogue(): void {
 		more.textContent = expanded ? m.welcome.fewer : m.welcome.more
 	}
 	const render = () => {
-		const term = searchText(search.value)
+		const query = sourceSearch(search.value)
 		matches = SOURCES.filter(
 			(s) =>
 				languages.matches(s.language) &&
 				(!category.value || s.group === category.value) &&
-				searchText(`${s.name} ${s.id} ${s.tagline}`).includes(term)
+				query.matches(s)
 		)
 		grid.replaceChildren(
 			...matches.slice(0, expanded ? matches.length : batch).map((source) => {

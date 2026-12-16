@@ -2,10 +2,6 @@ import { m, message } from '../i18n'
 import { LANGUAGES, type Language } from '../sources/types'
 import { el } from './dom'
 
-export function searchText(text: string): string {
-	return text.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-}
-
 export function createLanguageFilter(onChange: () => void) {
 	const element = el('details', 'language-filter')
 	const summary = el('summary', undefined, m.filters.languages)

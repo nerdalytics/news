@@ -308,6 +308,46 @@ describe('start fresh', () => {
 })
 
 describe('focusSource', () => {
+	it('opens search from the header even when Sources is collapsed and filters without changing picks', () => {
+		openManageDialog('github')
+		const sources = sheet().querySelector<HTMLDetailsElement>('.sheet-section')!
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		body.scrollTo = vi.fn()
+		vi.spyOn(sources.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
+			new DOMRect(0, 0, 400, 56)
+		)
+		vi.spyOn(sources.querySelector('.strip-preview')!, 'getBoundingClientRect').mockReturnValue(
+			new DOMRect(0, 0, 400, 104)
+		)
+		vi.spyOn(sources.querySelector('.src-search-wrap')!, 'getBoundingClientRect').mockReturnValue(
+			new DOMRect(0, 380, 400, 150)
+		)
+		sources.open = false
+		const button = sheet().querySelector<HTMLButtonElement>(
+			'.sheet-head [aria-label="Search sources"]'
+		)!
+		button.click()
+		const search = sheet().querySelector<HTMLInputElement>('.src-search')!
+		expect(sources.open).toBe(true)
+		expect(document.activeElement).toBe(search)
+		expect(body.scrollTo).toHaveBeenCalledWith({ top: 220, behavior: 'instant' })
+		expect(button.getAttribute('aria-controls')).toBe(search.id)
+		search.value = 'githbu'
+		search.dispatchEvent(new Event('input'))
+		expect(row('github').hidden).toBe(false)
+		expect(row('hn').hidden).toBe(true)
+		button.click()
+		expect(search.value).toBe('githbu')
+		search.value = ''
+		search.dispatchEvent(new Event('input'))
+		expect(row('hn').hidden).toBe(false)
+		expect(
+			getSettings()
+				.sources.filter((source) => source.enabled)
+				.map((source) => source.id)
+		).toEqual(['hn'])
+	})
+
 	it('highlights and scrolls to the requested row, cleared on the next pointerdown', () => {
 		openManageDialog('hn')
 		expect(row('hn').classList.contains('is-highlighted')).toBe(true)
