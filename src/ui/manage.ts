@@ -12,7 +12,7 @@ import {
 } from '../settings'
 import { sourceById } from '../sources/index'
 import { GROUPS } from '../sources/types'
-import { anyHeat, temperature, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
+import { anyHeat, temperatures, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
 import { blockedModeSelect } from './blocked-mode-select'
 import { dialogCloseButton, el, enableOutsideDismiss, icon, mountBadgeIcon } from './dom'
 import { openDomainListDialog } from './domain-list-dialog'
@@ -360,7 +360,7 @@ function renderTemperatureBar(save: SaveSources): HTMLElement {
 	select.setAttribute('aria-describedby', 'temperature-hint')
 	for (const window of WINDOWS) select.append(new Option(WINDOW_LABELS[window], window))
 	select.value = activeWindow
-	const hint = el('p', 'temp-hint', temperatureHint())
+	const hint = el('p', 'temp-hint')
 	hint.id = 'temperature-hint'
 	select.addEventListener('change', () => {
 		const next = WINDOWS.find((value) => value === select.value)
@@ -372,8 +372,9 @@ function renderTemperatureBar(save: SaveSources): HTMLElement {
 	const sort = el('button', 'link-btn temp-sort', m.common.sort)
 	sort.type = 'button'
 	sort.addEventListener('click', () => {
+		const heat = temperatures(activeWindow)
 		const sorted = (sources?.visible() ?? []).sort(
-			(a, b) => temperature(b.id, activeWindow) - temperature(a.id, activeWindow)
+			(a, b) => (heat.get(b.id) ?? 0) - (heat.get(a.id) ?? 0)
 		)
 		save(sorted, m.order.sorted, m.order.alreadySorted)
 		sources?.render(listedSources(), activeWindow)

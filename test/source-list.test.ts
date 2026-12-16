@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setBlocklist, updateSettings } from '../src/settings'
-import { recordHeat } from '../src/temperature'
+import { recordHeat, temperature } from '../src/temperature'
 import { HOUR } from '../src/time'
 import { createSourceList } from '../src/ui/source-list'
 
@@ -390,6 +390,26 @@ describe('grouped and searchable list', () => {
 		source.search.dispatchEvent(new Event('input', { bubbles: true }))
 		expect(handle.disabled).toBe(false)
 		expect(explanation.hidden).toBe(true)
+	})
+
+	it('reads heat once per render and persists bulk changes together', () => {
+		const source = list()
+		const reads = vi.spyOn(Storage.prototype, 'getItem')
+		const writes = vi.spyOn(Storage.prototype, 'setItem')
+		try {
+			source.render([...settings, { id: 'devto', enabled: false }])
+			const key = 'thenews:heat:v1'
+			expect(reads.mock.calls.filter(([name]) => name === key)).toHaveLength(1)
+			source.setAll(true)
+			source.setAll(true)
+			expect(writes.mock.calls.filter(([name]) => name === key)).toHaveLength(1)
+			expect(temperature('hn', 'all')).toBe(0)
+			expect(temperature('github', 'all')).toBe(1)
+			expect(temperature('devto', 'all')).toBe(1)
+		} finally {
+			reads.mockRestore()
+			writes.mockRestore()
+		}
 	})
 
 	it('setAll enables every row and reports once', () => {

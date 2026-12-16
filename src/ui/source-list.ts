@@ -4,7 +4,14 @@ import { getBlocklist, type SourceSetting } from '../settings'
 import { sourceSearch } from '../source-search'
 import { sourceById } from '../sources/index'
 import { GROUPS, type GroupId, groupColor, LANGUAGES, type SourceMeta } from '../sources/types'
-import { HEAT, hasHeat, recordHeat, temperature, WINDOW_LABELS, type Window } from '../temperature'
+import {
+	HEAT,
+	recordHeat,
+	recordHeatFor,
+	temperatures,
+	WINDOW_LABELS,
+	type Window,
+} from '../temperature'
 import { MAX_SEARCH_LENGTH } from '../validation'
 import { openBlocklistDialog } from './blocklist-dialog'
 import { el, icon, mountBadgeIcon } from './dom'
@@ -87,7 +94,6 @@ function renderRow(
 	gauge.id = `${prefix}-${source.id}-temperature`
 	gauge.setAttribute('role', 'img')
 	check.setAttribute('aria-describedby', `${description.id} ${gauge.id}`)
-	gauge.classList.toggle('is-cold', !hasHeat(source.id))
 	gauge.append(thermo(fraction))
 	main.append(check, badge, text, gauge)
 
@@ -209,14 +215,16 @@ export function createSourceList(options: SourceListOptions): SourceList {
 	search.addEventListener('input', applyFilter)
 
 	const setAll = (enabled: boolean): void => {
+		const changed: string[] = []
 		for (const row of rowsOf()) {
 			if (row.hidden) continue
 			const check = row.querySelector<HTMLInputElement>('.check')
 			const id = row.dataset.id
 			if (!check || !id || check.checked === enabled) continue
 			check.checked = enabled
-			recordHeat(id, enabled ? HEAT.enable : HEAT.disable)
+			changed.push(id)
 		}
+		recordHeatFor(changed, enabled ? HEAT.enable : HEAT.disable)
 		syncBulk()
 		options.onChange(read())
 	}
@@ -319,10 +327,14 @@ export function createSourceList(options: SourceListOptions): SourceList {
 				pendingRefresh = true
 				return
 			}
-			const temps = new Map(sources.map((setting) => [setting.id, temperature(setting.id, window)]))
-			const max = Math.max(0, ...temps.values())
+			const temps = temperatures(window)
+			const max = Math.max(0, ...sources.map(({ id }) => temps.get(id) ?? 0))
 			const existing = new Map(rowsOf().map((row) => [row.dataset.id, row]))
 			const sequence: HTMLElement[] = []
+			const cooling =
+				window === 'all'
+					? m.time.forever.toLocaleLowerCase(locale)
+					: message(m.time.halfLife, { duration: WINDOW_LABELS[window] })
 			const pushRow = (setting: SourceSetting): void => {
 				const source = sourceById(setting.id)
 				if (!source) return
@@ -331,22 +343,16 @@ export function createSourceList(options: SourceListOptions): SourceList {
 				if (row) {
 					const check = row.querySelector<HTMLInputElement>('.check')
 					if (check) check.checked = setting.enabled
-					const gauge = row.querySelector<HTMLElement>('.src-thermo')
-					gauge?.classList.toggle('is-cold', !hasHeat(setting.id))
-					gauge?.querySelector<SVGElement>('.thermo')?.style.setProperty('--heat', String(fraction))
+					row.querySelector<SVGElement>('.thermo')?.style.setProperty('--heat', String(fraction))
 					existing.delete(setting.id)
 				} else row = renderRow(source, setting.enabled, fraction, options.grouped, prefix)
 				const heat = temps.get(setting.id) ?? 0
-				const cooling =
-					window === 'all'
-						? m.time.forever.toLocaleLowerCase(locale)
-						: message(m.time.halfLife, { duration: WINDOW_LABELS[window] })
-				row
-					.querySelector('.src-thermo')
-					?.setAttribute(
-						'aria-label',
-						message(m.time.temperature, { value: decimal.format(heat), cooling })
-					)
+				const gauge = row.querySelector<HTMLElement>('.src-thermo')
+				gauge?.classList.toggle('is-cold', !temps.has(setting.id))
+				gauge?.setAttribute(
+					'aria-label',
+					message(m.time.temperature, { value: decimal.format(heat), cooling })
+				)
 				const filter = row.querySelector<HTMLButtonElement>('.src-filter')
 				if (filter) updateFilter(filter, source)
 				sequence.push(row)
