@@ -98,13 +98,14 @@
 				<div>
 					<h2 id="privacy-title">{{welcome.privacy}}</h2>
 					<p>{{welcome.storage}}</p>
+					<p>{{welcome.readingHelp}}</p>
 					<p>{{welcome.transfer}}</p>
 				</div>
 				<figure class="activity">
-					<figcaption><span>{{stats.opens}}</span> <small>{{welcome.sampleActivity}}</small></figcaption>
+					<figcaption><span>{{welcome.readingDays}}</span> <small>{{welcome.sampleActivity}}</small></figcaption>
 					<div class="chart"></div>
 					<fieldset class="segments" aria-label="{{welcome.sampleStats}}">
-						<button type="button" aria-pressed="true">{{stats.today}}</button><button type="button" aria-pressed="false">{{stats.week}}</button><button type="button" aria-pressed="false">{{stats.month}}</button><button type="button" aria-pressed="false">{{stats.total}}</button>
+						<button type="button" aria-pressed="true">{{welcome.readingDays}}</button><button type="button" aria-pressed="false">{{stats.opens}}</button>
 					</fieldset>
 				</figure>
 			</section>

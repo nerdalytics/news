@@ -98,9 +98,9 @@ function segments(group: HTMLElement, change: (i: number) => void): void {
 function activity(): void {
 	const chart = node('.chart')
 	const counts = [
-		[8, 39, 108, 390],
-		[4, 24, 90, 246],
-		[3, 12, 56, 201],
+		[23, 108],
+		[8, 32],
+		[0, 9],
 	]
 	const bars = example.map((source) => {
 		const row = el('div')
@@ -111,6 +111,7 @@ function activity(): void {
 		return { bar, count }
 	})
 	segments(node('.activity .segments'), (i) => {
+		node('.activity figcaption span').textContent = i === 0 ? m.welcome.readingDays : m.stats.opens
 		const values = counts.map((row) => row[i] ?? 0)
 		bars.forEach(({ bar, count }, j) => {
 			const value = values[j] ?? 0
