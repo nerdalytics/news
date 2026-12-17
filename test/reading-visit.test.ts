@@ -87,9 +87,15 @@ it('cancels the timer and stops observing the page after disposal', async () => 
 	const dialog = document.createElement('dialog')
 	document.body.append(dialog)
 	visit.dispose()
+	vi.advanceTimersByTime(15_000)
+	expect(read).not.toHaveBeenCalled()
 	dialog.open = true
 	await Promise.resolve()
+	dialog.open = false
+	await Promise.resolve()
 	dialog.remove()
+	vi.advanceTimersByTime(15_000)
+	expect(read).not.toHaveBeenCalled()
 	document.dispatchEvent(new Event('visibilitychange'))
 	vi.advanceTimersByTime(20_000)
 	expect(read).not.toHaveBeenCalled()

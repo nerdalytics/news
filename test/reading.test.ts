@@ -176,6 +176,18 @@ it('batches updates, tolerates invalid input and keeps tracking with blocked sto
 	expect(log.report(['hn']).entries[0]?.days).toBe(1)
 })
 
+it('counts an uninterrupted visit after fifteen seconds without any interaction', () => {
+	const read = vi.fn()
+	const visit = new ReadingVisit(read)
+	visit.select('hn')
+	visit.visible('hn', true)
+	const opened = performance.now()
+	vi.advanceTimersToNextTimer()
+	expect(read).toHaveBeenCalledExactlyOnceWith('hn')
+	expect(performance.now() - opened).toBe(15_000)
+	visit.dispose()
+})
+
 it('counts only a foreground visit with articles and discounts quick switches and dialogs', async () => {
 	const read = vi.fn()
 	const visit = new ReadingVisit(read)
@@ -258,7 +270,9 @@ it('stops the clock in background tabs and measures a new visit after resuming',
 	vi.advanceTimersByTime(60_000)
 	expect(read).not.toHaveBeenCalled()
 	switchTab('visible')
-	vi.advanceTimersByTime(15_000)
+	vi.advanceTimersByTime(14_999)
+	expect(read).not.toHaveBeenCalled()
+	vi.advanceTimersByTime(1)
 	expect(read).toHaveBeenCalledOnce()
 	switchTab('hidden')
 	vi.setSystemTime(now + DAY)

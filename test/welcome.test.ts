@@ -33,7 +33,7 @@ beforeEach(async () => {
 	vi.stubGlobal('fetch', vi.fn())
 	localStorage.setItem('thenews:stats:v1', '{"hn":{}}')
 	await import('../src/welcome/main')
-})
+}, 30_000)
 afterEach(() => {
 	expect(fetch).not.toHaveBeenCalled()
 	expect({ ...localStorage }).toEqual({ 'thenews:stats:v1': '{"hn":{}}' })

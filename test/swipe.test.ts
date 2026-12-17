@@ -206,7 +206,19 @@ it('does not start a gesture on a placeholder or leave a settling state after a 
 	const { root, row, pointer, capture, onAction } = feed({ left: 'read' })
 	delete row.dataset.url
 	pointer('pointercancel')
-	pointer('pointerdown')
+	expect(root.dataset.settling).toBeUndefined()
+	const errors: string[] = []
+	const recordError = (event: ErrorEvent) => {
+		errors.push(event.message)
+		event.preventDefault()
+	}
+	window.addEventListener('error', recordError)
+	try {
+		pointer('pointerdown')
+	} finally {
+		window.removeEventListener('error', recordError)
+	}
+	expect(errors).toEqual([])
 	pointer('pointermove', -120)
 	pointer('pointerup')
 	expect(capture).not.toHaveBeenCalled()
@@ -242,12 +254,14 @@ it.each([
 	expect(root.style.getPropertyValue('--dx')).toBe('0px')
 })
 
-it('lets a tap through after an earlier swipe has settled', () => {
+it('does not extend tap suppression when a late cancellation follows a release', () => {
 	const { pointer, click, onAction } = feed({ left: 'read' })
 	pointer('pointerdown')
 	pointer('pointermove', -80)
 	pointer('pointerup')
-	vi.advanceTimersByTime(400)
+	vi.advanceTimersByTime(100)
+	pointer('pointercancel')
+	vi.advanceTimersByTime(300)
 	pointer('pointerdown')
 	pointer('pointerup')
 	expect(onAction).toHaveBeenCalledOnce()
