@@ -4,16 +4,16 @@ import {
 	escapeKeyword,
 	isKeywordBlocked,
 	keywordsToPattern,
-} from '../src/blocklist'
+} from '../src/blocklist.ts'
 import {
 	getBlocklist,
 	getSettings,
 	parseBlocklists,
 	setBlocklist,
 	updateSettings,
-} from '../src/settings'
-import { HOUR } from '../src/time'
-import { parseKeywords } from '../src/ui/blocklist-dialog'
+} from '../src/settings.ts'
+import { HOUR } from '../src/time.ts'
+import { parseKeywords } from '../src/ui/blocklist-dialog.ts'
 
 beforeEach(() => {
 	localStorage.clear()

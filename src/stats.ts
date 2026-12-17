@@ -1,5 +1,5 @@
-import { m } from './i18n'
-import { counter, isRecord, isSourceId, storedJson, timestamp } from './validation'
+import { m } from './i18n/index.ts'
+import { counter, isRecord, isSourceId, storedJson, timestamp } from './validation.ts'
 
 export const PERIODS = ['day', 'week', 'month', 'year', 'all'] as const
 export type Period = (typeof PERIODS)[number]

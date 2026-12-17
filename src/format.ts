@@ -1,8 +1,8 @@
 import DOMPurify from 'dompurify'
 import { webUrl } from './feed-input.mjs'
-import { locale, m, plural } from './i18n'
-import { DAY, HOUR, MINUTE, WEEK } from './time'
-import { plainText } from './validation'
+import { locale, m, plural } from './i18n/index.ts'
+import { DAY, HOUR, MINUTE, WEEK } from './time.ts'
+import { plainText } from './validation.ts'
 
 const WWW_PATTERN = /^www\./
 

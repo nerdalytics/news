@@ -27,16 +27,20 @@ for (const [file, source] of Object.entries(report.files)) {
 }
 
 console.log('Tests that reached surviving mutations with no kills attributed in this run')
-if (!report.config.disableBail) console.log('Stryker stopped at the first failure. Recheck with --disableBail before judging a test.')
+if (!report.config.disableBail)
+	console.log(
+		'Stryker stopped at the first failure. Recheck with --disableBail before judging a test.'
+	)
 for (const [file, suite] of Object.entries(report.testFiles)) {
-	const candidates = suite.tests.filter(test => survivors.has(test.id) && !killed.has(test.id))
-	const groups = Map.groupBy(candidates, test => test.location?.start.line ?? test.name)
+	const candidates = suite.tests.filter((test) => survivors.has(test.id) && !killed.has(test.id))
+	const groups = Map.groupBy(candidates, (test) => test.location?.start.line ?? test.name)
 	for (const [line, tests] of groups) {
 		const label = tests.length === 1 ? tests[0].name : `${tests.length} parameterized cases`
-		const sites = new Set(tests.flatMap(test => [...survivors.get(test.id)]))
+		const sites = new Set(tests.flatMap((test) => [...survivors.get(test.id)]))
 		console.log(`${file}:${line} ${label}\n  ${[...sites].join(', ')}`)
 	}
 }
 
 console.log('Lines with uncovered mutations')
-for (const [file, lines] of missed) console.log(`${file}  ${[...lines].sort((a,b) => a-b).join(', ')}`)
+for (const [file, lines] of missed)
+	console.log(`${file}  ${[...lines].sort((a, b) => a - b).join(', ')}`)

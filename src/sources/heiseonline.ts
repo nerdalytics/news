@@ -1,6 +1,6 @@
-import { htmlToText, safeUrl } from '../format'
-import { getText } from '../net'
-import { type FeedItem, LIMIT, type SourceAdapter } from './types'
+import { htmlToText, safeUrl } from '../format.ts'
+import { getText } from '../net.ts'
+import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
 const ENDPOINT = 'https://www.heise.de/rss/heise-atom.xml'
 

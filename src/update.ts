@@ -1,7 +1,7 @@
 import { responseBytes } from './feed-input.mjs'
-import { projectRoot } from './project'
-import { MINUTE } from './time'
-import { isRecord, parseJson } from './validation'
+import { projectRoot } from './project.ts'
+import { MINUTE } from './time.ts'
+import { isRecord, parseJson } from './validation.ts'
 
 const MAX_VERSION_BYTES = 1024
 const BUILD_ID = /^(?:[0-9a-f]{12}|local-\d{13})$/

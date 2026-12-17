@@ -1,8 +1,8 @@
 import { type } from 'arktype'
-import { htmlToText, safeUrl } from '../format'
-import { getJson } from '../net'
-import { feedRows, feedValue, integer, optionalText, text } from './schema'
-import { type FeedItem, LIMIT, type SourceAdapter } from './types'
+import { htmlToText, safeUrl } from '../format.ts'
+import { getJson } from '../net.ts'
+import { feedRows, feedValue, integer, optionalText, text } from './schema.ts'
+import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
 const rendered = type({ '+': 'delete', rendered: text })
 const postId = type([integer, '|', text])

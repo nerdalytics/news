@@ -1,6 +1,6 @@
-import type { SourceMeta } from './sources/types'
-import { DAY } from './time'
-import { CLOCK_SKEW, isRecord, isSourceId, storedJson, timestamp } from './validation'
+import type { SourceMeta } from './sources/types.ts'
+import { DAY } from './time.ts'
+import { CLOCK_SKEW, isRecord, isSourceId, storedJson, timestamp } from './validation.ts'
 
 const KEY = 'thenews:hosted:v1'
 export const HOSTED_MAX_AGE_MS = 3 * DAY

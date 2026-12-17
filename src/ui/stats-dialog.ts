@@ -1,11 +1,11 @@
-import { decimal, language, locale, m, message } from '../i18n'
-import { MAX_SEARCH_LENGTH, searchText } from '../validation'
+import { decimal, language, locale, m, message } from '../i18n/index.ts'
+import { MAX_SEARCH_LENGTH, searchText } from '../validation.ts'
 import './stats.css'
-import { hiddenCount, showAllHidden } from '../hidden'
-import { readCount } from '../read'
-import { getSettings, updateSettings } from '../settings'
-import { SOURCES } from '../sources/index'
-import { GROUPS, type SourceMeta } from '../sources/types'
+import { hiddenCount, showAllHidden } from '../hidden.ts'
+import { readCount } from '../read.ts'
+import { getSettings, updateSettings } from '../settings.ts'
+import { SOURCES } from '../sources/index.ts'
+import { GROUPS, type SourceMeta } from '../sources/types.ts'
 import {
 	type Bucket,
 	bucketFor,
@@ -16,11 +16,11 @@ import {
 	readStats,
 	type StatsStore,
 	totalsFor,
-} from '../stats'
-import { cadenceFactor, temperatures } from '../temperature'
-import { dialogCloseButton, el, enableOutsideDismiss, mountBadgeIcon } from './dom'
-import { type DomainListKind, openDomainListDialog } from './domain-list-dialog'
-import { frequencySection } from './frequency'
+} from '../stats.ts'
+import { cadenceFactor, temperatures } from '../temperature.ts'
+import { dialogCloseButton, el, enableOutsideDismiss, mountBadgeIcon } from './dom.ts'
+import { type DomainListKind, openDomainListDialog } from './domain-list-dialog.ts'
+import { frequencySection } from './frequency.ts'
 
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
 const PERIOD_SHORT_LABELS: Record<Period, string> = {

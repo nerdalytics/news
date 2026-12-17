@@ -1,6 +1,6 @@
-import { el, icon, prefersReducedMotion } from './dom'
-import { PULL_COMMIT_PX, pullCommits, pullDistance, SLOP_PX } from './gestures'
-import { SPIN_MS, TICK_MS } from './motion'
+import { el, icon, prefersReducedMotion } from './dom.ts'
+import { PULL_COMMIT_PX, pullCommits, pullDistance, SLOP_PX } from './gestures.ts'
+import { SPIN_MS, TICK_MS } from './motion.ts'
 
 const PULL_DEG_PER_PX = 4
 const FULL_TURN_DEG = 360

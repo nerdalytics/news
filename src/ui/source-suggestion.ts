@@ -1,6 +1,6 @@
-import { safeUrl } from '../format'
-import { m } from '../i18n'
-import { el, icon } from './dom'
+import { safeUrl } from '../format.ts'
+import { m } from '../i18n/index.ts'
+import { el, icon } from './dom.ts'
 
 export function sourceSuggestion(): HTMLAnchorElement {
 	const link = el('a', 'source-suggestion', m.common.suggestSource)

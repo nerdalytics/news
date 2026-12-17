@@ -1,4 +1,4 @@
-import { m } from '../i18n'
+import { m } from '../i18n/index.ts'
 export const SWIPE_ACTIONS = [
 	'read',
 	'unread',

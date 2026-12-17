@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-import { localizeHtml } from '../scripts/localize-html'
+import { localizeHtml } from '../scripts/localize-html.ts'
 
 const html = localizeHtml(readFileSync('welcome/index.html', 'utf8'))
 let redraw: () => void
@@ -32,7 +32,7 @@ beforeEach(async () => {
 	)
 	vi.stubGlobal('fetch', vi.fn())
 	localStorage.setItem('thenews:stats:v1', '{"hn":{}}')
-	await import('../src/welcome/main')
+	await import('../src/welcome/main.ts')
 }, 30_000)
 afterEach(() => {
 	expect(fetch).not.toHaveBeenCalled()
@@ -259,7 +259,7 @@ it('shows localized samples and passes the temporary UI language and draft picks
 	vi.resetModules()
 	history.replaceState({ languageDraft: 'hn,unknown' }, '', '/news/welcome/?lang=es')
 	document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML
-	await import('../src/welcome/main')
+	await import('../src/welcome/main.ts')
 	expect(document.documentElement.lang).toBe('es')
 	expect(document.querySelector('.intro h1 em')?.textContent).toBe('tus sitios favoritos?')
 	expect(document.querySelector('input')?.placeholder).toBe('Buscar fuentes')

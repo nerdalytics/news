@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PULL_COMMIT_PX, PULL_MAX_PX, PULL_RESISTANCE } from '../src/ui/gestures'
-import { SPIN_MS } from '../src/ui/motion'
-import { enablePullToRefresh } from '../src/ui/pull'
+import { PULL_COMMIT_PX, PULL_MAX_PX, PULL_RESISTANCE } from '../src/ui/gestures.ts'
+import { SPIN_MS } from '../src/ui/motion.ts'
+import { enablePullToRefresh } from '../src/ui/pull.ts'
 
 const PULL_DEG_PER_PX = 4
 

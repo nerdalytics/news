@@ -1,4 +1,4 @@
-import { MINUTE } from './time'
+import { MINUTE } from './time.ts'
 
 export const MAX_SEARCH_LENGTH = 256
 export const CLOCK_SKEW = 5 * MINUTE

@@ -1,7 +1,7 @@
-import { readCookie } from '../cookies'
-import { navigationQuery } from '../route'
+import { readCookie } from '../cookies.ts'
+import { navigationQuery } from '../route.ts'
 import en from './en.json' with { type: 'json' }
-import { isLanguage, type Language, languageNames } from './languages'
+import { isLanguage, type Language, languageNames } from './languages.ts'
 
 export const languageCookie = 'thenews_language'
 export { isLanguage, type Language, languageNames }

@@ -1,4 +1,4 @@
-import { languageNames, m } from '../i18n'
+import { languageNames, m } from '../i18n/index.ts'
 export interface Count {
 	value: number
 	label: string

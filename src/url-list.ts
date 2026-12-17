@@ -1,5 +1,5 @@
-import { safeUrl } from './format'
-import { storedJson } from './validation'
+import { safeUrl } from './format.ts'
+import { storedJson } from './validation.ts'
 
 export interface UrlList {
 	has(url: string): boolean

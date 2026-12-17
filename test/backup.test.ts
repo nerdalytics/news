@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { describeBackup, exportBackup, parseBackup, restoreBackup } from '../src/backup'
-import { deleteCookie, readCookie, replaceCookie, writeCookie } from '../src/cookies'
-import { COOKIE_NAMES } from '../src/settings'
-import { recordClick } from '../src/stats'
-import { recordRead } from '../src/temperature'
-import { HOUR, WEEK } from '../src/time'
+import { describeBackup, exportBackup, parseBackup, restoreBackup } from '../src/backup.ts'
+import { deleteCookie, readCookie, replaceCookie, writeCookie } from '../src/cookies.ts'
+import { COOKIE_NAMES } from '../src/settings.ts'
+import { recordClick } from '../src/stats.ts'
+import { recordRead } from '../src/temperature.ts'
+import { HOUR, WEEK } from '../src/time.ts'
 
 function clear(): void {
 	localStorage.clear()
@@ -172,7 +172,7 @@ describe('personal backups', () => {
 })
 
 it('includes pending reading days, validates bitsets and accepts backups from before tracking', async () => {
-	const { reading, READING_KEY } = await import('../src/reading')
+	const { reading, READING_KEY } = await import('../src/reading.ts')
 	replaceCookie('thenews_sources', 'hn')
 	const old = parseBackup(exportBackup())
 	delete old.data[READING_KEY]

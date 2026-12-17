@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { SourceMeta } from '../src/sources/types'
-import { mountBadgeIcon } from '../src/ui/dom'
+import type { SourceMeta } from '../src/sources/types.ts'
+import { mountBadgeIcon } from '../src/ui/dom.ts'
 
 let mode: 'load' | 'error' = 'load'
 const realSrc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')

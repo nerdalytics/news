@@ -35,7 +35,10 @@ const goodCopy = [
 	"new Option(m.common.automatic, 'auto')",
 	"getText('https://example.org/stories', ctx, type)",
 ]
-const inputImports = ["import {feedRows} from './schema'", "import {safeUrl} from '../format'"]
+const inputImports = [
+	"import {feedRows} from './schema.ts'",
+	"import {safeUrl} from '../format.ts'",
+]
 const unchecked = [
 	'function parsePrivate(raw: any) { return raw.list } async function load() { return parsePrivate(await getJson(url, ctx)) }',
 	'const build = sessionStorage.getItem(key)',
@@ -75,20 +78,20 @@ const unchecked = [
 	'export function parseFake(input: unknown) { function feedRows() {} return feedRows(input, schema) }',
 ]
 const checked = [
-	"import {getText} from '../net'",
+	"import {getText} from '../net.ts'",
 	"function parseAtom(xml:string) { return new DOMParser().parseFromString(xml,'application/xml') }",
 	'async function atom() { return parseAtom(await getText(endpoint, ctx, mime)) }',
-	"import {feedValue} from './schema'",
+	"import {feedValue} from './schema.ts'",
 	'export const parseSnapshot = (input:unknown) => feedValue(input, snapshot)',
 	"export function parseXML(xml:string) { return new DOMParser().parseFromString(xml,'application/xml') }",
-	"import {parseCookies} from '../cookies'",
-	"import {navigationQuery} from '../route'",
-	"import {searchText} from '../validation'",
+	"import {parseCookies} from '../cookies.ts'",
+	"import {navigationQuery} from '../route.ts'",
+	"import {searchText} from '../validation.ts'",
 	'const query = searchText(search.value)',
 	'const params = new URLSearchParams(navigationQuery(location.search))',
-	"import {feedRows as decode} from './schema'",
-	"import {safeUrl as checkUrl} from '../format'",
-	"import {getJson} from '../net'",
+	"import {feedRows as decode} from './schema.ts'",
+	"import {safeUrl as checkUrl} from '../format.ts'",
+	"import {getJson} from '../net.ts'",
 	"export const parse = (input:unknown) => decode(input,schema,'items')",
 	'async function fetchFeed() { return parse(await getJson(endpoint, ctx)) }',
 	'const url = checkUrl(raw); const copy = url; if (copy) link.href = copy',

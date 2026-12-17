@@ -1,8 +1,8 @@
-import { parseCookies } from './cookies'
+import { parseCookies } from './cookies.ts'
 import { MAX_URL_LENGTH } from './feed-input.mjs'
-import { isLanguage } from './i18n/languages'
-import { validPath } from './project'
-import { isSourceId } from './validation'
+import { isLanguage } from './i18n/languages.ts'
+import { validPath } from './project.ts'
+import { isSourceId } from './validation.ts'
 
 const READER_COOKIE_PATTERN =
 	/^thenews_(sources|newtab|swipe|theme|layout|desclines|status|blockedmode)$/

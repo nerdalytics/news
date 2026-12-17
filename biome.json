@@ -45,9 +45,7 @@
 			"preset": "recommended",
 			"a11y": "error",
 			"correctness": {
-				"preset": "all",
-				"useQwikValidLexicalScope": "off",
-				"useImportExtensions": "off"
+				"preset": "all"
 			},
 			"performance": "error",
 			"security": {
@@ -61,10 +59,7 @@
 			},
 			"suspicious": {
 				"preset": "all",
-				"useBaseline": "off",
-				"noBitwiseOperators": "error",
-				"noEmptyBlockStatements": "off",
-				"noUnnecessaryConditions": "off"
+				"noBitwiseOperators": "error"
 			},
 			"nursery": {
 				"noAccidentalBitwiseOperators": "error",
@@ -106,44 +101,14 @@
 	},
 	"overrides": [
 		{
-			"includes": ["scripts/**", "test/**", "vite.config.ts"],
+			"includes": ["test/**"],
 			"linter": {
 				"rules": {
 					"correctness": {
+						"useQwikValidLexicalScope": "off",
 						"noNodejsModules": "off",
 						"noProcessGlobal": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["scripts/*.mjs", "scripts/hosted/**/*.mjs"],
-			"formatter": {
-				"enabled": false
-			},
-			"linter": {
-				"rules": {
-					"suspicious": {
-						"noConsole": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["scripts/biome/*.js"],
-			"linter": {
-				"rules": {
-					"correctness": {
-						"noUndeclaredDependencies": "off",
-						"noUnresolvedImports": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["**/test/**", "**/*.test.ts"],
-			"linter": {
-				"rules": {
+					},
 					"style": {
 						"noNonNullAssertion": "off"
 					},
@@ -153,57 +118,16 @@
 						"useTopLevelRegex": "off"
 					},
 					"suspicious": {
+						"noEmptyBlockStatements": "off",
+						"noUnnecessaryConditions": "off",
 						"noMisplacedAssertion": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["**/*.css"],
-			"linter": {
-				"rules": {
-					"complexity": {
-						"noImportantStyles": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["scripts/biome/verify.mjs"],
-			"linter": {
-				"rules": {
-					"suspicious": {
-						"noMisplacedAssertion": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["test/**", "scripts/biome/verify.mjs"],
-			"linter": {
-				"rules": {
+					},
 					"security": {
 						"preset": "all",
 						"noSecrets": {
 							"level": "error",
 							"options": {
 								"entropyThreshold": 50
-							}
-						}
-					}
-				}
-			}
-		},
-		{
-			"includes": ["src/sources/index.ts"],
-			"linter": {
-				"rules": {
-					"security": {
-						"preset": "all",
-						"noSecrets": {
-							"level": "error",
-							"options": {
-								"entropyThreshold": 56
 							}
 						}
 					}
@@ -246,7 +170,7 @@
 	],
 	"html": {
 		"formatter": {
-			"enabled": false
+			"enabled": true
 		},
 		"linter": {
 			"enabled": true

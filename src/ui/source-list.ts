@@ -1,9 +1,9 @@
-import { compileBlocklist } from '../blocklist'
-import { decimal, m, message } from '../i18n'
-import { getBlocklist, type SourceSetting } from '../settings'
-import { sourceSearch } from '../source-search'
-import { sourceById } from '../sources/index'
-import { GROUPS, type GroupId, groupColor, LANGUAGES, type SourceMeta } from '../sources/types'
+import { compileBlocklist } from '../blocklist.ts'
+import { decimal, m, message } from '../i18n/index.ts'
+import { getBlocklist, type SourceSetting } from '../settings.ts'
+import { sourceSearch } from '../source-search.ts'
+import { sourceById } from '../sources/index.ts'
+import { GROUPS, type GroupId, groupColor, LANGUAGES, type SourceMeta } from '../sources/types.ts'
 import {
 	HEAT,
 	recordHeat,
@@ -11,16 +11,16 @@ import {
 	temperatures,
 	WINDOW_LABELS,
 	type Window,
-} from '../temperature'
-import { MAX_SEARCH_LENGTH } from '../validation'
-import { openBlocklistDialog } from './blocklist-dialog'
-import { el, icon, mountBadgeIcon } from './dom'
-import { SLOP_PX } from './gestures'
-import { createLanguageFilter } from './language-filter'
-import { enableReorder } from './reorder'
-import { sourceArtwork } from './source-artwork'
-import { sourceSuggestion } from './source-suggestion'
-import { thermo } from './thermo'
+} from '../temperature.ts'
+import { MAX_SEARCH_LENGTH } from '../validation.ts'
+import { openBlocklistDialog } from './blocklist-dialog.ts'
+import { el, icon, mountBadgeIcon } from './dom.ts'
+import { SLOP_PX } from './gestures.ts'
+import { createLanguageFilter } from './language-filter.ts'
+import { enableReorder } from './reorder.ts'
+import { sourceArtwork } from './source-artwork.ts'
+import { sourceSuggestion } from './source-suggestion.ts'
+import { thermo } from './thermo.ts'
 
 interface SourceListOptions {
 	grouped: boolean

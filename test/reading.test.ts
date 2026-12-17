@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { READING_KEY, ReadingHistory, validHistory } from '../src/reading'
-import { recordClick, recordOpen, recordRefresh, recordScroll } from '../src/stats'
-import { DAY, MINUTE } from '../src/time'
-import { ReadingVisit } from '../src/ui/reading-visit'
+import { READING_KEY, ReadingHistory, validHistory } from '../src/reading.ts'
+import { recordClick, recordOpen, recordRefresh, recordScroll } from '../src/stats.ts'
+import { DAY, MINUTE } from '../src/time.ts'
+import { ReadingVisit } from '../src/ui/reading-visit.ts'
 
 const now = new Date(2026, 11, 11, 12).getTime()
 beforeEach(() => {

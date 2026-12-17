@@ -1,7 +1,7 @@
 import { MAX_URL_LENGTH } from '../feed-input.mjs'
-import { safeUrl } from '../format'
-import { counter, isRecord, plainText, timestamp } from '../validation'
-import { type FeedItem, LIMIT } from './types'
+import { safeUrl } from '../format.ts'
+import { counter, isRecord, plainText, timestamp } from '../validation.ts'
+import { type FeedItem, LIMIT } from './types.ts'
 
 const MAX_TITLE = 1024
 const MAX_DESCRIPTION = 8192

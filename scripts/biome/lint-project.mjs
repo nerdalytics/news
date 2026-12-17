@@ -1,6 +1,5 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-// biome-ignore lint/correctness/noUnresolvedImports: jsdom exposes lib/api.js via the package main field.
 import { JSDOM } from 'jsdom'
 import { runnerImport } from 'vite'
 import { parse } from 'yaml'

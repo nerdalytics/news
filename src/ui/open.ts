@@ -1,4 +1,4 @@
-import { safeUrl } from '../format'
+import { safeUrl } from '../format.ts'
 
 function isIosHomeScreenApp(): boolean {
 	return (navigator as Navigator & { standalone?: boolean }).standalone === true

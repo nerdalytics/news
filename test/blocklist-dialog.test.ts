@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getBlocklist, getSettings, setBlocklist, updateSettings } from '../src/settings'
-import { DAY, HOUR, MINUTE, WEEK } from '../src/time'
-import { openBlocklistDialog } from '../src/ui/blocklist-dialog'
-import { invokeClose } from './dialog-command'
+import { getBlocklist, getSettings, setBlocklist, updateSettings } from '../src/settings.ts'
+import { DAY, HOUR, MINUTE, WEEK } from '../src/time.ts'
+import { openBlocklistDialog } from '../src/ui/blocklist-dialog.ts'
+import { invokeClose } from './dialog-command.ts'
 
-vi.mock('../src/cache', () => ({
+vi.mock('../src/cache.ts', () => ({
 	peek: () => ({
 		items: [
 			{ title: 'Rust release', url: 'https://rust.example/release', time: Date.now() - HOUR },

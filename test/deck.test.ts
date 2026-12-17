@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { hiddenCount, isHidden } from '../src/hidden'
-import { isRead } from '../src/read'
-import { reading } from '../src/reading'
+import { hiddenCount, isHidden } from '../src/hidden.ts'
+import { isRead } from '../src/read.ts'
+import { reading } from '../src/reading.ts'
 import {
 	DESC_MAX,
 	isBlocked,
@@ -9,12 +9,12 @@ import {
 	setBlocked,
 	setFavorite,
 	updateSettings,
-} from '../src/settings'
-import { recordRead, temperature } from '../src/temperature'
-import { Deck } from '../src/ui/deck'
-import { openInBrowser } from '../src/ui/open'
+} from '../src/settings.ts'
+import { recordRead, temperature } from '../src/temperature.ts'
+import { Deck } from '../src/ui/deck.ts'
+import { openInBrowser } from '../src/ui/open.ts'
 
-vi.mock('../src/ui/column', () => ({
+vi.mock('../src/ui/column.ts', () => ({
 	Column: class {
 		el: HTMLElement
 		constructor(
@@ -69,7 +69,7 @@ vi.mock('../src/ui/column', () => ({
 		}
 	},
 }))
-vi.mock('../src/ui/open', () => ({ openInBrowser: vi.fn() }))
+vi.mock('../src/ui/open.ts', () => ({ openInBrowser: vi.fn() }))
 
 function makeDeck() {
 	const deckEl = document.createElement('main')

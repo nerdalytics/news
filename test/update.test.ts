@@ -1,7 +1,7 @@
 import { setImmediate } from 'node:timers/promises'
 import { afterEach, expect, it, vi } from 'vitest'
-import { MINUTE } from '../src/time'
-import { watchForUpdates } from '../src/update'
+import { MINUTE } from '../src/time.ts'
+import { watchForUpdates } from '../src/update.ts'
 
 afterEach(() => {
 	vi.restoreAllMocks()

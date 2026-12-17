@@ -1,9 +1,9 @@
-import { adapterFor } from './sources/index'
-import { normalizeItems } from './sources/items'
-import type { FeedItem, SourceMeta } from './sources/types'
-import { recordRefresh } from './stats'
-import { DAY, MINUTE } from './time'
-import { CLOCK_SKEW, isRecord, storedJson, timestamp } from './validation'
+import { adapterFor } from './sources/index.ts'
+import { normalizeItems } from './sources/items.ts'
+import type { FeedItem, SourceMeta } from './sources/types.ts'
+import { recordRefresh } from './stats.ts'
+import { DAY, MINUTE } from './time.ts'
+import { CLOCK_SKEW, isRecord, storedJson, timestamp } from './validation.ts'
 
 export interface Feed {
 	items: FeedItem[]

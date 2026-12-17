@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { enableReorder } from '../src/ui/reorder'
-import { createSourceList } from '../src/ui/source-list'
+import { enableReorder } from '../src/ui/reorder.ts'
+import { createSourceList } from '../src/ui/source-list.ts'
 
 const ROW_HEIGHT = 100
 

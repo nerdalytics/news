@@ -1,8 +1,8 @@
-import { readCookie, replaceCookie } from '../cookies'
+import { readCookie, replaceCookie } from '../cookies.ts'
 import { MAX_URL_LENGTH } from '../feed-input.mjs'
-import { isLanguage, languageCookie, languageNames, m, selected } from '../i18n'
-import { navigationQuery } from '../route'
-import { el } from './dom'
+import { isLanguage, languageCookie, languageNames, m, selected } from '../i18n/index.ts'
+import { navigationQuery } from '../route.ts'
+import { el } from './dom.ts'
 
 export function interfaceLanguage(draft?: () => string): HTMLLabelElement {
 	const label = el('label', 'interface-language')

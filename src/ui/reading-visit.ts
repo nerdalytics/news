@@ -1,4 +1,4 @@
-import { SECOND } from '../time'
+import { SECOND } from '../time.ts'
 
 const WITH_SCROLL = 5 * SECOND
 const WITHOUT_SCROLL = 15 * SECOND

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { AGE_STEPS, ageStatus, validAgeRange } from '../src/age-range'
-import { DAY, HOUR, WEEK } from '../src/time'
+import { AGE_STEPS, ageStatus, validAgeRange } from '../src/age-range.ts'
+import { DAY, HOUR, WEEK } from '../src/time.ts'
 
 it('accepts each adjacent slider window and rejects unsupported or empty filters', () => {
 	const minutes = [0, 15, 30, 60, 120, 180, 240, 360, 480, 720, 1080]

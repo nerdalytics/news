@@ -1,4 +1,4 @@
-import { createUrlList } from './url-list'
+import { createUrlList } from './url-list.ts'
 
 const MAX_ENTRIES = 500
 

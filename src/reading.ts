@@ -1,5 +1,5 @@
-import { DAY, SECOND } from './time'
-import { CLOCK_SKEW, isRecord, isSourceId, storedJson, timestamp } from './validation'
+import { DAY, SECOND } from './time.ts'
+import { CLOCK_SKEW, isRecord, isSourceId, storedJson, timestamp } from './validation.ts'
 
 export const READING_KEY = 'thenews:reading:v1'
 export const REPORT_DAYS = 30
@@ -42,7 +42,6 @@ export function validHistory(value: unknown): value is History {
 			row.last <= ceiling &&
 			typeof row.days === 'string' &&
 			BITS.test(row.days) &&
-			// biome-ignore lint/suspicious/noBitwiseOperators: The low bit marks the last recorded reading day.
 			(row.last === 0 ? row.days === '0' : (BigInt(`0x${row.days}`) & 1n) === 1n)
 	)
 }
@@ -63,7 +62,6 @@ function day(time: number): number {
 function bits(row: Reading, today: number, length: number): bigint {
 	const shift = today - day(row.last)
 	if (shift < 0 || shift >= length) return 0n
-	// biome-ignore lint/suspicious/noBitwiseOperators: Align the stored day mask with today before trimming it to the report window.
 	return BigInt.asUintN(length, BigInt(`0x${row.days}`) << BigInt(shift))
 }
 
@@ -87,9 +85,9 @@ export class ReadingHistory {
 			current.published = Math.max(remote.published, current.published)
 			const last = Math.max(remote.last, current.last)
 			const today = day(last)
-			current.days =
-				// biome-ignore lint/suspicious/noBitwiseOperators: Combine days from both tabs, counting overlapping days once.
-				(bits(current, today, HISTORY_DAYS) | bits(remote, today, HISTORY_DAYS)).toString(16)
+			current.days = (
+				bits(current, today, HISTORY_DAYS) | bits(remote, today, HISTORY_DAYS)
+			).toString(16)
 			current.last = last
 		}
 	}
@@ -139,7 +137,6 @@ export class ReadingHistory {
 		const row = this.data?.sources[id]
 		if (!row?.since) return
 		const now = Date.now()
-		// biome-ignore lint/suspicious/noBitwiseOperators: Set today’s bit without losing earlier reading days.
 		row.days = (bits(row, day(now), HISTORY_DAYS) | 1n).toString(16)
 		row.last = now
 		this.save()

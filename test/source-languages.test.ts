@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parseSources, serializeSources } from '../src/settings'
-import { adapterFor, SOURCES } from '../src/sources/index'
-import { PUBLICATIONS } from '../src/sources/publications'
-import { LIMIT } from '../src/sources/types'
-import { parse } from '../src/sources/wordpress'
+import { parseSources, serializeSources } from '../src/settings.ts'
+import { adapterFor, SOURCES } from '../src/sources/index.ts'
+import { PUBLICATIONS } from '../src/sources/publications.ts'
+import { LIMIT } from '../src/sources/types.ts'
+import { parse } from '../src/sources/wordpress.ts'
 
 afterEach(() => vi.unstubAllGlobals())
 

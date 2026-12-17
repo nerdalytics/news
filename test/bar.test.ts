@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { autoHideBar } from '../src/ui/bar'
+import { autoHideBar } from '../src/ui/bar.ts'
 
 afterEach(() => {
 	vi.useRealTimers()

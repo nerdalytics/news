@@ -15,7 +15,9 @@ function measured() {
 	const { files } = read('reports/mutation/mutation.json')
 	const { mutationScore, pending, totalInvalid, timeout } = calculateMetrics(files).metrics
 	if (pending || totalInvalid || timeout) {
-		throw new Error('Resolve incomplete, invalid or timed-out mutations before updating the baseline.')
+		throw new Error(
+			'Resolve incomplete, invalid or timed-out mutations before updating the baseline.'
+		)
 	}
 	const { total } = read('coverage/coverage-summary.json')
 	const coverage = Object.fromEntries(metrics.map((name) => [name, total[name].pct]))

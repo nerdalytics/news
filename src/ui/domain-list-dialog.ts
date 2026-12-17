@@ -1,6 +1,6 @@
-import { m, message } from '../i18n'
-import { getSettings, setBlocked, setFavorite } from '../settings'
-import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
+import { m, message } from '../i18n/index.ts'
+import { getSettings, setBlocked, setFavorite } from '../settings.ts'
+import { dialogCloseButton, el, enableOutsideDismiss } from './dom.ts'
 
 export type DomainListKind = 'favorites' | 'blocked'
 

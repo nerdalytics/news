@@ -1,8 +1,8 @@
 import { type } from 'arktype'
-import { safeUrl } from '../format'
-import { getJson } from '../net'
-import { feedRows, integer, optionalCount, optionalText, text } from './schema'
-import { type FeedItem, LIMIT, type SourceAdapter } from './types'
+import { safeUrl } from '../format.ts'
+import { getJson } from '../net.ts'
+import { feedRows, integer, optionalCount, optionalText, text } from './schema.ts'
+import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
 const TOP_DAYS = 1
 const ENDPOINT = `https://dev.to/api/articles?top=${TOP_DAYS}&per_page=${LIMIT}`

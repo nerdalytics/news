@@ -1,4 +1,4 @@
-import { el } from './dom'
+import { el } from './dom.ts'
 import {
 	movesSource,
 	SWIPE_MAX_PX,
@@ -7,7 +7,7 @@ import {
 	startsSwipe,
 	swipeAction,
 	swipeTrack,
-} from './gestures'
+} from './gestures.ts'
 
 interface SwipeOptions {
 	root: HTMLElement

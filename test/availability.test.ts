@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { sourceById } from '../src/sources/index'
+import { sourceById } from '../src/sources/index.ts'
 
 const HOUR = 60 * 60 * 1000
 const lobsters = sourceById('lobsters')!
 const github = sourceById('github')!
 
-function load(): Promise<typeof import('../src/availability')> {
+function load(): Promise<typeof import('../src/availability.ts')> {
 	vi.resetModules()
-	return import('../src/availability')
+	return import('../src/availability.ts')
 }
 
 describe('availability of sources', () => {

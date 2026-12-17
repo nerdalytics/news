@@ -1,7 +1,7 @@
-import { getJson } from '../net'
-import { parse, searchUrl } from './hackernews'
-import { feedRows, integer } from './schema'
-import type { SourceAdapter } from './types'
+import { getJson } from '../net.ts'
+import { parse, searchUrl } from './hackernews.ts'
+import { feedRows, integer } from './schema.ts'
+import type { SourceAdapter } from './types.ts'
 
 const SHOW_URL = 'https://hacker-news.firebaseio.com/v0/showstories.json'
 const CANDIDATES = 30

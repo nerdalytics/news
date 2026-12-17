@@ -1,5 +1,5 @@
-import { navigationQuery, readerHash } from './route'
-import { sourceById } from './sources/index'
+import { navigationQuery, readerHash } from './route.ts'
+import { sourceById } from './sources/index.ts'
 
 export type Platform = 'apple' | 'android'
 

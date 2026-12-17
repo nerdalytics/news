@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { parse as parseRepositories } from '../src/sources/github'
-import { parse as parseStories } from '../src/sources/hackernews'
-import { parse as parseModels } from '../src/sources/huggingface'
-import { parse as parsePosts } from '../src/sources/lemmy'
-import { parse as parseLinks } from '../src/sources/mastodon'
-import { parse as parseQuestions } from '../src/sources/stackoverflow'
-import { parse as parsePages } from '../src/sources/wikipedia'
-import { parse as parseWordPress } from '../src/sources/wordpress'
+import { parse as parseRepositories } from '../src/sources/github.ts'
+import { parse as parseStories } from '../src/sources/hackernews.ts'
+import { parse as parseModels } from '../src/sources/huggingface.ts'
+import { parse as parsePosts } from '../src/sources/lemmy.ts'
+import { parse as parseLinks } from '../src/sources/mastodon.ts'
+import { parse as parseQuestions } from '../src/sources/stackoverflow.ts'
+import { parse as parsePages } from '../src/sources/wikipedia.ts'
+import { parse as parseWordPress } from '../src/sources/wordpress.ts'
 
 describe('public JSON feed parsers', () => {
 	it('checks nested data before sorting, formatting or reading fields', () => {

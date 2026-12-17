@@ -40,11 +40,12 @@ function remainingTime() {
 }
 
 async function request(url, init = {}) {
-	const send = () => fetch(url, {
-		...init,
-		headers: { 'User-Agent': userAgent(), ...init.headers },
-		signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remainingTime())),
-	})
+	const send = () =>
+		fetch(url, {
+			...init,
+			headers: { 'User-Agent': userAgent(), ...init.headers },
+			signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remainingTime())),
+		})
 	const response = await send()
 	if (response.ok) return response
 
@@ -68,7 +69,10 @@ async function request(url, init = {}) {
 }
 
 export async function getJson(url, init) {
-	const response = await request(url, { ...init, headers: { Accept: 'application/json', ...init?.headers } })
+	const response = await request(url, {
+		...init,
+		headers: { Accept: 'application/json', ...init?.headers },
+	})
 	return JSON.parse(new TextDecoder().decode(await responseBytes(response)))
 }
 
@@ -93,7 +97,9 @@ export async function fetchFeed(endpoint) {
 }
 
 export function validate(items) {
-	const valid = items.filter((item) => typeof item?.title === 'string' && item.title.trim() && webUrl(item.url))
+	const valid = items.filter(
+		(item) => typeof item?.title === 'string' && item.title.trim() && webUrl(item.url)
+	)
 	if (valid.length < MIN_ITEMS) {
 		throw new Error(`Only ${valid.length} usable entries, expected at least ${MIN_ITEMS}`)
 	}
@@ -112,7 +118,9 @@ const ENTITIES = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' }
 export function decodeXml(text) {
 	return text.replace(/&(#\d+|#x[0-9a-fA-F]+|[a-z]+);/g, (match, body) => {
 		if (body.startsWith('#')) {
-			const code = body.startsWith('#x') ? Number.parseInt(body.slice(2),16) : Number.parseInt(body.slice(1),10)
+			const code = body.startsWith('#x')
+				? Number.parseInt(body.slice(2), 16)
+				: Number.parseInt(body.slice(1), 10)
 			return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
 		}
 		return Object.hasOwn(ENTITIES, body) ? ENTITIES[body] : match
@@ -129,15 +137,16 @@ function xmlTag(block, name) {
 }
 
 function atomLink(block) {
-	const alternate =
-		ALTERNATE_LINK_PATTERN.exec(block) ??
-		REVERSED_LINK_PATTERN.exec(block)
+	const alternate = ALTERNATE_LINK_PATTERN.exec(block) ?? REVERSED_LINK_PATTERN.exec(block)
 	const any = LINK_HREF_PATTERN.exec(block)
 	return decodeXml((alternate ?? any)?.[1] ?? '')
 }
 
 function stripHtml(text) {
-	return text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+	return text
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim()
 }
 
 export function parseFeed(xml) {

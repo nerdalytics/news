@@ -7,7 +7,7 @@ import {
 	readCookie,
 	replaceCookie,
 	writeCookie,
-} from '../src/cookies'
+} from '../src/cookies.ts'
 
 afterEach(() => {
 	vi.restoreAllMocks()

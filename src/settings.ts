@@ -1,16 +1,16 @@
-import { type AgeRange, validAgeRange } from './age-range'
-import { onCookieChange, readCookie, writeCookie } from './cookies'
+import { type AgeRange, validAgeRange } from './age-range.ts'
+import { onCookieChange, readCookie, writeCookie } from './cookies.ts'
 import { hasControls } from './feed-input.mjs'
-import { SOURCES } from './sources/index'
-import type { SourceMeta } from './sources/types'
+import { SOURCES } from './sources/index.ts'
+import type { SourceMeta } from './sources/types.ts'
 import {
 	SWIPE_ACTIONS,
 	SWIPE_SLOTS,
 	type SwipeAction,
 	type SwipeSettings,
 	type SwipeSlot,
-} from './ui/gestures'
-import { isRecord, isSourceId, plainText, storedJson } from './validation'
+} from './ui/gestures.ts'
+import { isRecord, isSourceId, plainText, storedJson } from './validation.ts'
 
 export type Theme = 'auto' | 'light' | 'dark'
 

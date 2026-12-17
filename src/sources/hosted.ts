@@ -1,10 +1,10 @@
 import { type } from 'arktype'
-import { isRecent, setGeneratedAt } from '../availability'
-import { getJson, HttpError, STATUS } from '../net'
-import { timestamp } from '../validation'
-import { normalizeItems } from './items'
-import { feedValue } from './schema'
-import type { FeedItem, SourceAdapter } from './types'
+import { isRecent, setGeneratedAt } from '../availability.ts'
+import { getJson, HttpError, STATUS } from '../net.ts'
+import { timestamp } from '../validation.ts'
+import { normalizeItems } from './items.ts'
+import { feedValue } from './schema.ts'
+import type { FeedItem, SourceAdapter } from './types.ts'
 
 export function hostedUrl(id: string): string {
 	return `https://raw.githubusercontent.com/${__REPOSITORY__}/data-${id}/feed.json`

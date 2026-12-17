@@ -1,6 +1,6 @@
-import { m } from '../i18n'
-import type { BlockedMode } from '../settings'
-import { el } from './dom'
+import { m } from '../i18n/index.ts'
+import type { BlockedMode } from '../settings.ts'
+import { el } from './dom.ts'
 
 export function blockedModeSelect(mode: BlockedMode): HTMLSelectElement {
 	const select = el('select', 'select')

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-function load(): Promise<typeof import('../src/hidden')> {
+function load(): Promise<typeof import('../src/hidden.ts')> {
 	vi.resetModules()
-	return import('../src/hidden')
+	return import('../src/hidden.ts')
 }
 
 describe('hidden entries', () => {

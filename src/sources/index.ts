@@ -1,24 +1,24 @@
-import { m } from '../i18n'
-import devto from './devto'
-import ghadvisories from './ghadvisories'
-import github from './github'
-import hackernews from './hackernews'
-import heiseonline from './heiseonline'
-import hibp from './hibp'
-import { hostedAdapter } from './hosted'
-import huggingface from './huggingface'
-import launchllama from './launchllama'
-import lemmy, { community } from './lemmy'
-import mastodon from './mastodon'
-import nick from './nicklaunches'
-import { PUBLICATIONS } from './publications'
-import showhn from './showhn'
-import stackoverflow from './stackoverflow'
-import tnw from './thenextweb'
-import type { SourceAdapter, SourceMeta } from './types'
-import uneed from './uneed'
-import wikipedia from './wikipedia'
-import { wordpress } from './wordpress'
+import { m } from '../i18n/index.ts'
+import devto from './devto.ts'
+import ghadvisories from './ghadvisories.ts'
+import github from './github.ts'
+import hackernews from './hackernews.ts'
+import heiseonline from './heiseonline.ts'
+import hibp from './hibp.ts'
+import { hostedAdapter } from './hosted.ts'
+import huggingface from './huggingface.ts'
+import launchllama from './launchllama.ts'
+import lemmy, { community } from './lemmy.ts'
+import mastodon from './mastodon.ts'
+import nick from './nicklaunches.ts'
+import { PUBLICATIONS } from './publications.ts'
+import showhn from './showhn.ts'
+import stackoverflow from './stackoverflow.ts'
+import tnw from './thenextweb.ts'
+import type { SourceAdapter, SourceMeta } from './types.ts'
+import uneed from './uneed.ts'
+import wikipedia from './wikipedia.ts'
+import { wordpress } from './wordpress.ts'
 
 export const SOURCES: readonly SourceMeta[] = [
 	{
@@ -1246,7 +1246,6 @@ export const SOURCES: readonly SourceMeta[] = [
 		tagline: m.taglines.hibp,
 		mark: 'HP',
 		badge: ['#1d4ed8', '#ffffff'],
-		// biome-ignore lint/security/noSecrets: Public favicon URL with a version hash.
 		icon: 'https://haveibeenpwned.com/Images/Icons/favicon.svg?v=z-8HjKBWqZbhiAiXHSUrBaHwh5bx7W9WurlQVgYeIcs',
 		iconMono: true,
 		accent: ['#1e40af', '#60a5fa'],

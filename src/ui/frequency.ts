@@ -1,9 +1,9 @@
-import { isAvailable } from '../availability'
-import { locale, m, message } from '../i18n'
-import { reading } from '../reading'
-import { enabledIds, getSettings, updateSettings } from '../settings'
-import { sourceById } from '../sources/index'
-import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
+import { isAvailable } from '../availability.ts'
+import { locale, m, message } from '../i18n/index.ts'
+import { reading } from '../reading.ts'
+import { enabledIds, getSettings, updateSettings } from '../settings.ts'
+import { sourceById } from '../sources/index.ts'
+import { dialogCloseButton, el, enableOutsideDismiss } from './dom.ts'
 
 type Entry = ReturnType<typeof reading.report>['entries'][number]
 const labels = m.frequency

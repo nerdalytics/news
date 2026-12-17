@@ -1,10 +1,10 @@
 import { type } from 'arktype'
-import { safeUrl, utcDatePath } from '../format'
-import { getJson, HttpError, STATUS } from '../net'
-import { DAY } from '../time'
-import { isRecord } from '../validation'
-import { feedRows, integer, optionalText, text } from './schema'
-import { type FeedItem, type FetchContext, LIMIT, type SourceAdapter } from './types'
+import { safeUrl, utcDatePath } from '../format.ts'
+import { getJson, HttpError, STATUS } from '../net.ts'
+import { DAY } from '../time.ts'
+import { isRecord } from '../validation.ts'
+import { feedRows, integer, optionalText, text } from './schema.ts'
+import { type FeedItem, type FetchContext, LIMIT, type SourceAdapter } from './types.ts'
 
 const FEED_URL = 'https://api.wikimedia.org/feed/v1/wikipedia/en/featured'
 

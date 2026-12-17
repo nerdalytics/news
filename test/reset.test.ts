@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { readCookie, writeCookie } from '../src/cookies'
-import { startFresh } from '../src/reset'
+import { readCookie, writeCookie } from '../src/cookies.ts'
+import { startFresh } from '../src/reset.ts'
 
 describe('startFresh', () => {
 	beforeEach(() => {

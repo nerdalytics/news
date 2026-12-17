@@ -1,5 +1,5 @@
-import { m } from '../i18n'
-import type { SourceMeta } from './types'
+import { m } from '../i18n/index.ts'
+import type { SourceMeta } from './types.ts'
 
 type Publication = Omit<SourceMeta, 'badge' | 'comments' | 'fetch' | 'ttl'>
 

@@ -1,16 +1,16 @@
 <!doctype html>
 <html lang="en">
 	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<meta name="color-scheme" content="light dark" />
-		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ee" />
-		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171917" />
-		<meta name="description" content="{{description}}" />
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<meta name="color-scheme" content="light dark">
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ee">
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171917">
+		<meta name="description" content="{{description}}">
 		<title>TheNews</title>
-		<link rel="icon" href="/favicon.svg" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<link rel="stylesheet" href="/src/welcome/welcome.css" />
+		<link rel="icon" href="/favicon.svg">
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+		<link rel="stylesheet" href="/src/welcome/welcome.css">
 		<script type="module" src="/src/welcome/main.ts"></script>
 	</head>
 	<body>
@@ -18,7 +18,9 @@
 			<a href="#top" class="brand">TheNews</a>
 			<nav aria-label="{{welcome.main}}">
 				<a href="#sources">{{common.sources}}</a>
-				<a href="../app/" class="pill" aria-label="{{welcome.openApp}}"><span>{{welcome.open}}</span></a>
+				<a href="../app/" class="pill" aria-label="{{welcome.openApp}}"
+					><span>{{welcome.open}}</span></a
+				>
 			</nav>
 		</header>
 		<main id="top">
@@ -28,8 +30,19 @@
 					<p>{{welcome.intro}}</p>
 					<a class="primary" href="../app/"><span>{{welcome.openApp}}</span></a>
 					<div class="devices">
-						<a href="../app/#install-apple"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 5h4M11 19h2"/></svg><span>{{welcome.apple}}</span></a>
-						<a href="../app/#install-android"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17a10 10 0 0 1 20 0zM5 4l3 4m11-4-3 4"/><circle cx="8" cy="13" r=".7"/><circle cx="16" cy="13" r=".7"/></svg><span>{{welcome.android}}</span></a>
+						<a href="../app/#install-apple"
+							><svg viewBox="0 0 24 24" aria-hidden="true">
+								<rect x="5.5" y="2" width="13" height="20" rx="3" />
+								<path d="M10 5h4M11 19h2" />
+							</svg><span>{{welcome.apple}}</span></a
+						>
+						<a href="../app/#install-android"
+							><svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M2 17a10 10 0 0 1 20 0zM5 4l3 4m11-4-3 4" />
+								<circle cx="8" cy="13" r=".7" />
+								<circle cx="16" cy="13" r=".7" />
+							</svg><span>{{welcome.android}}</span></a
+						>
 					</div>
 					<small>{{welcome.browser}}</small>
 				</div>
@@ -45,7 +58,9 @@
 							</div>
 						</div>
 					</div>
-					<figcaption><span>{{welcome.tap}}</span> <span>·</span> <span>{{welcome.samples}}</span></figcaption>
+					<figcaption>
+						<span>{{welcome.tap}}</span> <span>·</span> <span>{{welcome.samples}}</span>
+					</figcaption>
 				</figure>
 			</section>
 			<section class="wrap section" aria-labelledby="features-title">
@@ -84,8 +99,10 @@
 				<h2 id="browse-title">{{welcome.browse}}</h2>
 				<p>{{welcome.picks}}</p>
 				<div class="tools">
-					<input type="search" aria-label="{{common.search}}" />
-					<select aria-label="{{welcome.category}}"><option value="">{{welcome.allCategories}}</option></select>
+					<input type="search" aria-label="{{common.search}}">
+					<select aria-label="{{welcome.category}}">
+						<option value="">{{welcome.allCategories}}</option>
+					</select>
 				</div>
 				<div class="pick-actions">
 					<span id="results" role="status"></span>
@@ -102,10 +119,13 @@
 					<p>{{welcome.transfer}}</p>
 				</div>
 				<figure class="activity">
-					<figcaption><span>{{welcome.readingDays}}</span> <small>{{welcome.sampleActivity}}</small></figcaption>
+					<figcaption>
+						<span>{{welcome.readingDays}}</span> <small>{{welcome.sampleActivity}}</small>
+					</figcaption>
 					<div class="chart"></div>
 					<fieldset class="segments" aria-label="{{welcome.sampleStats}}">
-						<button type="button" aria-pressed="true">{{welcome.readingDays}}</button><button type="button" aria-pressed="false">{{stats.opens}}</button>
+						<button type="button" aria-pressed="true">{{welcome.readingDays}}</button
+						><button type="button" aria-pressed="false">{{stats.opens}}</button>
 					</fieldset>
 				</figure>
 			</section>

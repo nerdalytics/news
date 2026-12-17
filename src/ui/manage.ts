@@ -1,6 +1,6 @@
-import { isAvailable, onAvailabilityChange } from '../availability'
-import { checkHosted } from '../hosted-check'
-import { m, message } from '../i18n'
+import { isAvailable, onAvailabilityChange } from '../availability.ts'
+import { checkHosted } from '../hosted-check.ts'
+import { m, message } from '../i18n/index.ts'
 import {
 	DESC_MAX,
 	getSettings,
@@ -9,17 +9,17 @@ import {
 	type SourceSetting,
 	type Theme,
 	updateSettings,
-} from '../settings'
-import { sourceById } from '../sources/index'
-import { GROUPS } from '../sources/types'
-import { anyHeat, temperatures, WINDOW_LABELS, WINDOWS, type Window } from '../temperature'
-import { blockedModeSelect } from './blocked-mode-select'
-import { dialogCloseButton, el, enableOutsideDismiss, icon, mountBadgeIcon } from './dom'
-import { openDomainListDialog } from './domain-list-dialog'
-import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures'
-import { interfaceLanguage } from './interface-language'
-import { createSourceList, type SourceList } from './source-list'
-import { openStatsDialog } from './stats-dialog'
+} from '../settings.ts'
+import { sourceById } from '../sources/index.ts'
+import { GROUPS } from '../sources/types.ts'
+import { anyHeat, temperatures, WINDOW_LABELS, WINDOWS, type Window } from '../temperature.ts'
+import { blockedModeSelect } from './blocked-mode-select.ts'
+import { dialogCloseButton, el, enableOutsideDismiss, icon, mountBadgeIcon } from './dom.ts'
+import { openDomainListDialog } from './domain-list-dialog.ts'
+import { SWIPE_ACTIONS, SWIPE_DESCRIPTIONS, type SwipeSlot } from './gestures.ts'
+import { interfaceLanguage } from './interface-language.ts'
+import { createSourceList, type SourceList } from './source-list.ts'
+import { openStatsDialog } from './stats-dialog.ts'
 
 const THEMES: ReadonlyArray<readonly [value: Theme, label: string]> = [
 	['auto', m.settings.auto],
@@ -141,7 +141,7 @@ function renderStatsSection(): HTMLElement {
 	}
 	const backup = el('button', 'settings-link', m.backup.title)
 	backup.type = 'button'
-	backup.onclick = async () => (await import('./backup-dialog')).openBackupDialog()
+	backup.onclick = async () => (await import('./backup-dialog.ts')).openBackupDialog()
 	section.append(
 		el('h3', undefined, m.common.data),
 		el('p', 'pref-description', m.settings.dataHelp),
@@ -243,7 +243,7 @@ function renderReset(): HTMLElement {
 	button.addEventListener('click', async () => {
 		if (armed) {
 			clearTimeout(timer)
-			const { startFresh } = await import('../reset')
+			const { startFresh } = await import('../reset.ts')
 			await startFresh()
 			return
 		}

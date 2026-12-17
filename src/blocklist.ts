@@ -1,6 +1,6 @@
 import { RE2JS } from 're2js'
 import { hasControls } from './feed-input.mjs'
-import { getSettings, MAX_EXPRESSION, MAX_KEYWORDS, type SourceBlocklist } from './settings'
+import { getSettings, MAX_EXPRESSION, MAX_KEYWORDS, type SourceBlocklist } from './settings.ts'
 
 const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g
 

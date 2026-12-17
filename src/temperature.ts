@@ -1,6 +1,6 @@
-import { m } from './i18n'
-import { SOURCES } from './sources/index'
-import { counter, isRecord, isSourceId, storedJson, timestamp } from './validation'
+import { m } from './i18n/index.ts'
+import { SOURCES } from './sources/index.ts'
+import { counter, isRecord, isSourceId, storedJson, timestamp } from './validation.ts'
 export const WINDOWS = ['hour', 'day', 'week', 'month', 'quarter', 'year', 'all'] as const
 export type Window = (typeof WINDOWS)[number]
 

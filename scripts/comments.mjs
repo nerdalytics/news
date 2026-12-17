@@ -1,14 +1,19 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { extname, join, matchesGlob } from 'node:path'
 
 const LETTER_PATTERN = /[A-Za-z]/
 const IDENTIFIER_CHAR_PATTERN = /[A-Za-z0-9_$]/
 const WHITESPACE_PATTERN = /\s/
 
-const ROOTS = ['src', 'scripts', 'test', '.github']
-const EXTRA = ['vite.config.ts', 'index.html']
+const ROOTS = ['app', 'src', 'scripts', 'test', 'welcome', '.github']
 const SKIP = new Set(['node_modules', 'dist', '.git'])
-const EXTENSIONS = ['.ts', '.mjs', '.js', '.css', '.html', '.yml', '.yaml']
+const EXTENSIONS = ['.ts', '.tsx', '.mjs', '.js', '.jsx', '.json', '.css', '.html', '.yml', '.yaml']
+const ACTION_VERSION = /^# v\d+\.\d+\.\d+$/
+const SUPPRESSION = /^(?:\/\/|\/\*|<!--)\s*biome-ignore(?:-all|-start|-end)?\s+[^:]+:\s*\S/
+
+export function isExempt(path, text) {
+	return ACTION_VERSION.test(text) || (matchesGlob(path, 'test/**') && SUPPRESSION.test(text))
+}
 
 function walk(dir, out) {
 	for (const name of readdirSync(dir)) {
@@ -292,7 +297,14 @@ function scanHtml(src, comments) {
 			}
 			const endLine = line
 			j = j < n ? j + 3 : j
-			comments.push({ startLine, endLine, startOffset: i, endOffset: j, type: 'block', text: src.slice(i, j) })
+			comments.push({
+				startLine,
+				endLine,
+				startOffset: i,
+				endOffset: j,
+				type: 'block',
+				text: src.slice(i, j),
+			})
 			i = j
 			continue
 		}
@@ -306,7 +318,11 @@ function scanInline(src, comments) {
 	const regions = []
 	for (const match of src.matchAll(INLINE)) {
 		const body = match[2]
-		regions.push({ kind: match[1].toLowerCase(), body, index: match.index + match[0].indexOf(body) })
+		regions.push({
+			kind: match[1].toLowerCase(),
+			body,
+			index: match.index + match[0].indexOf(body),
+		})
 	}
 	for (const region of regions) {
 		const found = []
@@ -379,9 +395,10 @@ export function commentLines(comments) {
 }
 
 export function files() {
-	const out = []
+	const out = readdirSync('.').filter(
+		(path) => EXTENSIONS.includes(extname(path)) && statSync(path).isFile()
+	)
 	for (const root of ROOTS) walk(root, out)
-	for (const extra of EXTRA) if (statSync(extra).isFile()) out.push(extra)
 	return out.sort((a, b) => a.localeCompare(b))
 }
 
@@ -394,7 +411,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 		const lines = commentLines(comments)
 		total += lines
 		if (json) inventory.push({ path, lines, comments })
-		else if (comments.length) console.log(`${String(lines).padStart(4)}  ${path}  (${comments.length})`)
+		else if (comments.length)
+			console.log(`${String(lines).padStart(4)}  ${path}  (${comments.length})`)
 	}
 	if (json) console.log(JSON.stringify({ total, inventory }, null, 2))
 	else console.log(`\nTOTAL comment lines: ${total}`)

@@ -1,8 +1,8 @@
-import { deleteCookie } from './cookies'
-import { languageCookie } from './i18n'
-import { currentPage } from './project'
-import { reading } from './reading'
-import { COOKIE_NAMES } from './settings'
+import { deleteCookie } from './cookies.ts'
+import { languageCookie } from './i18n/index.ts'
+import { currentPage } from './project.ts'
+import { reading } from './reading.ts'
+import { COOKIE_NAMES } from './settings.ts'
 
 const STORAGE_PREFIX = 'thenews:'
 
