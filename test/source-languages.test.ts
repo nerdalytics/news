@@ -84,6 +84,38 @@ describe('browser Atom feeds', () => {
 		])
 	})
 
+	it.each([
+		['computerbasetests', 'rss/artikel.xml'],
+		['computerbasesmartphones', 'news/smartphones/index.atom'],
+	])('loads %s from its own Atom endpoint', async (id, path) => {
+		const fetch = request(
+			feed(
+				'<entry><title>Test</title><link href="https://www.computerbase.de/artikel/42/"/></entry>'
+			)
+		)
+		const items = await adapterFor(id).fetch({ priority: 'low' })
+		expect(fetch).toHaveBeenCalledExactlyOnceWith(
+			`https://www.computerbase.de/${path}`,
+			expect.anything()
+		)
+		expect(items[0]?.title).toBe('Test')
+	})
+	it('keeps the first version of each download in feed order before applying the limit', async () => {
+		const entry = (id: number, path: number) =>
+			`<entry><id>release-${id}</id><title>Tool ${id}</title><link href="https://www.computerbase.de/downloads/${path}/"/></entry>`
+		const fetch = request(
+			feed(entry(42, 0) + Array.from({ length: LIMIT }, (_, i) => entry(i, i)).join(''))
+		)
+		const items = await adapterFor('computerbasedownloads').fetch({ priority: 'low' })
+		expect(fetch).toHaveBeenCalledExactlyOnceWith(
+			'https://www.computerbase.de/rss/downloads.xml',
+			expect.anything()
+		)
+		expect(items).toHaveLength(LIMIT)
+		expect(items[0]?.id).toBe('release-42')
+		expect(new Set(items.map((item) => item.url)).size).toBe(LIMIT)
+	})
+
 	it('fetches the heise online main feed directly and reads German Atom headlines and summaries', async () => {
 		const fetch = request(
 			feed(`<entry>

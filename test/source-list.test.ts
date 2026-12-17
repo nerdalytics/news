@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setBlocklist, updateSettings } from '../src/settings.ts'
+import { parseSources, setBlocklist, updateSettings } from '../src/settings.ts'
 import { recordHeat, temperature } from '../src/temperature.ts'
 import { HOUR } from '../src/time.ts'
 import { createSourceList } from '../src/ui/source-list.ts'
@@ -290,6 +290,33 @@ describe('grouped and searchable list', () => {
 		const headers = [...source.nodes[0].querySelectorAll<HTMLElement>('.src-group')]
 		expect(headers.map((h) => h.dataset.group)).toEqual(['aggregators'])
 		expect(headers[0]?.textContent).toContain('News aggregators and communities')
+	})
+
+	it('lets readers select the five ComputerBase feeds independently after an upgrade', () => {
+		const { source } = tracked(false)
+		source.render(parseSources('computerbase.-github'))
+		source.search.value = 'computerbase'
+		source.search.dispatchEvent(new Event('input'))
+		const ids = [
+			'computerbase',
+			'computerbasetests',
+			'computerbasedownloads',
+			'computerbaseforum',
+			'computerbasesmartphones',
+		]
+		expect(source.visible().map((entry) => entry.id)).toEqual(ids)
+		const enabled = () =>
+			source
+				.read()
+				.filter((entry) => entry.enabled)
+				.map((entry) => entry.id)
+		expect(enabled()).toEqual(['computerbase'])
+		for (const id of ids.slice(1)) {
+			source.nodes[0].querySelector<HTMLInputElement>(`.src[data-id="${id}"] .check`)!.click()
+		}
+		expect(enabled()).toEqual(ids)
+		source.nodes[0].querySelector<HTMLInputElement>('.src[data-id="computerbase"] .check')!.click()
+		expect(enabled()).toEqual(ids.slice(1))
 	})
 
 	it('fuzzy filters rows and hides empty group headers', () => {

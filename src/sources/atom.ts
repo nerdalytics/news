@@ -7,7 +7,7 @@ function plainText(field: Element | null): string {
 	return field?.getAttribute('type') === 'html' ? htmlToText(text) : text
 }
 
-function parse(xml: string): FeedItem[] {
+function parse(xml: string, uniqueByUrl: boolean): FeedItem[] {
 	const feed = new DOMParser().parseFromString(xml, 'application/xml')
 	if (feed.documentElement.localName !== 'feed' || feed.querySelector('parsererror'))
 		throw new Error('Invalid Atom feed')
@@ -19,8 +19,9 @@ function parse(xml: string): FeedItem[] {
 		const title = plainText(entry.querySelector('title'))
 		if (!url || !title) continue
 		const id = entry.querySelector('id')?.textContent?.trim() || url
-		if (seen.has(id)) continue
-		seen.add(id)
+		const key = uniqueByUrl ? url : id
+		if (seen.has(key)) continue
+		seen.add(key)
 		const item: FeedItem = { id, title, url }
 		const description = plainText(entry.querySelector('summary'))
 		if (description) item.description = description
@@ -33,10 +34,13 @@ function parse(xml: string): FeedItem[] {
 	return items
 }
 
-export function atom(endpoint: string): SourceAdapter {
+export function atom(endpoint: string, { uniqueByUrl = false } = {}): SourceAdapter {
 	return {
 		async fetch(ctx) {
-			return parse(await getText(endpoint, ctx, 'application/atom+xml, application/xml;q=0.9'))
+			return parse(
+				await getText(endpoint, ctx, 'application/atom+xml, application/xml;q=0.9'),
+				uniqueByUrl
+			)
 		},
 	}
 }

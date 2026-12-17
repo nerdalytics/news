@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const PROBES = [
+	['computerbaseforum', 'https://www.computerbase.de/forum/forums/-/index.rss'],
 	['huggingnews', 'https://huggingnews.com/feed.xml'],
 	['awwwards', 'http://feeds.feedburner.com/awwwards-sites-of-the-day'],
 	['booooooom', 'https://www.booooooom.com/feed/'],
