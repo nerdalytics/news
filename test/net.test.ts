@@ -8,6 +8,17 @@ describe('retryAtFrom', () => {
 		expect(retryAtFrom(new Headers({ 'retry-after': '30' }), now)).toBe(now + 30_000)
 	})
 
+	it('prefers a valid Retry-After delay when the rate limit reset disagrees', () => {
+		const headers = new Headers({
+			'retry-after': '1800',
+			'x-ratelimit-remaining': '0',
+			'x-ratelimit-reset': '3600',
+		})
+		expect(retryAtFrom(headers, now)).toBe(now + 1_800_000)
+		headers.set('retry-after', '1e100')
+		expect(retryAtFrom(headers, now)).toBe(3_600_000)
+	})
+
 	it('reads the GitHub rate limit reset when no requests remain', () => {
 		const headers = new Headers({ 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '2000' })
 		expect(retryAtFrom(headers, now)).toBe(2_000_000)

@@ -142,6 +142,7 @@ it('separates the BetaList tagline and removes only tracking parameters from alt
 	expect(items[2]?.url).toBe('')
 	expect(items[1]).toMatchObject({
 		title: 'Standalone',
+		id: '',
 		description: undefined,
 		url: 'https://example.org/',
 	})

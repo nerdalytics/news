@@ -70,8 +70,8 @@ describe('hosted feed parser', () => {
 				<link href="https://example.org/self" rel="self"/>
 				<link type="text/html" href="https://example.org/story" title="Article" rel="alternate"/>
 				<published>2026-12-01</published><updated>2026-12-02</updated>
-				<content><![CDATA[<em>More</em>   news]]></content>
-			</entry><entry><title>Two</title><link href="https://example.org/b"/></entry>
+				<content><![CDATA[<em>More</em><strong>news</strong>]]></content>
+			</entry><entry><title>Two</title><link type="text/html" href="https://example.org/b"/></entry>
 		</feed>`
 		const url = 'https://example.org/story'
 		expect(parseFeed(xml)).toEqual([
@@ -109,7 +109,7 @@ describe('published feeds', () => {
 
 	it('keeps the previous feed intact if its replacement fails validation', async () => {
 		const dir = await mkdtemp(join(tmpdir(), 'news-'))
-		const file = join(dir, 'nested', 'feed.json')
+		const file = join(dir, 'feeds', 'example', 'feed.json')
 		try {
 			const before = Date.now()
 			const feed = await writeFeed(file, 'example', items)
