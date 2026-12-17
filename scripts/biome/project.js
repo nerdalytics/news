@@ -105,7 +105,15 @@ function dependencyPins({ node, npm, direct, locked, workflows }, report) {
 	}
 }
 
+function sourceJobs(entries, report) {
+	for (const { file, id, count, uses, source } of entries) {
+		if (count !== 1 || uses !== './.github/workflows/hosted-source.yml' || source !== id)
+			report(`Delegate ${file} to hosted-source.yml with source ${id} as its only job.`)
+	}
+}
+
 const checks = new Map([
+	['sourceJobs', sourceJobs],
 	['dependencyPins', dependencyPins],
 	['registry', registry],
 	['messages', messages],

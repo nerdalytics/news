@@ -214,6 +214,10 @@
 	},
 	"plugins": [
 		{
+			"path": "./scripts/biome/hosted.js",
+			"includes": ["scripts/hosted/sources/**/*.{mjs,js,ts}"]
+		},
+		{
 			"path": "./scripts/biome/inputs.js",
 			"includes": ["src/**/*.{ts,tsx,js,jsx,mjs}"]
 		},

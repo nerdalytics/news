@@ -6,7 +6,23 @@ import { JSDOM } from 'jsdom'
 import { runnerImport } from 'vite'
 import { parse } from 'yaml'
 
-const cron = /^\s*-\s*cron:\s*["']([^"']+)["']/m
+const sourceFile = /^source-(.+)\.ya?ml$/
+const sourceJobs = []
+const schedules = new Map()
+for (const file of readdirSync('.github/workflows')) {
+	const id = sourceFile.exec(file)?.[1]
+	if (!id) continue
+	const workflow = parse(readFileSync(`.github/workflows/${file}`, 'utf8'))
+	schedules.set(id, workflow.on?.schedule?.[0]?.cron)
+	const jobs = Object.values(workflow.jobs ?? {})
+	sourceJobs.push({
+		file,
+		id,
+		count: jobs.length,
+		uses: jobs[0]?.uses,
+		source: jobs[0]?.with?.source,
+	})
+}
 const attributes = new Set([
 	'aria-label',
 	'aria-description',
@@ -67,9 +83,7 @@ const sources = SOURCES.map(({ id, mark, group, language, hosted, refreshHours, 
 	hosted,
 	refreshHours,
 	fetch,
-	cron: hosted
-		? cron.exec(readFileSync(`.github/workflows/source-${id}.yml`, 'utf8'))?.[1]
-		: undefined,
+	cron: schedules.get(id),
 }))
 const workflowFile = /\.ya?ml$/
 
@@ -111,6 +125,7 @@ function dependencyPins() {
 }
 
 const data = {
+	sourceJobs,
 	dependencyPins: dependencyPins(),
 	registry: {
 		sources,
