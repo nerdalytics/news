@@ -28,9 +28,9 @@ At the local address Vite prints, open `/app/` for the reader or `/welcome/` for
 
 `npm test` runs Vitest without coverage. `npm run ci` runs the focused mutation check before enforcing coverage across the reader, hosted feeds and build helpers.
 
-- `npm run test:mutation` checks age filters, reading history, swipes, hosted feed handling, BetaList and Product Hunt. CI requires an 80% mutation score. Add `-- --incremental` for repeated local runs.
+- `npm run test:mutation` checks age filters, reading history and visit timing, gestures, browser requests, hosted feed handling, BetaList and Product Hunt. CI requires a 90% mutation score. Add `-- --incremental` for repeated local runs.
 - `npm run test:mutation:all` audits the reader and hosted sources on demand. To narrow the audit, append `-- --mutate src/net.ts`.
 - `npm run test:review` lists uncovered mutations and tests that reached survivors without a credited kill in the latest report. Rerun mutation testing with `-- --disableBail` before judging a test. Another test may have failed first. Check whether the surviving change affects observable behavior before adding an assertion.
-- `npm run test:coverage` requires 94% lines, 90% statements, 85% functions and 83% branches. Files without tests count too.
+- `npm run test:coverage` requires 97% lines, 95% statements, 95% functions and 87% branches. Files without tests count too.
 
 Open `reports/mutation/mutation.html` and `coverage/index.html` locally or download the `test-reports` artifact from GitHub Actions.

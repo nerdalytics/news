@@ -70,7 +70,7 @@ export default defineConfig({
 			include: ['src/**/*.{ts,mjs}', 'scripts/hosted/**/*.mjs', 'app/theme.js', 'scripts/*.ts'],
 			exclude: ['**/*.d.ts'],
 			reporter: ['text', 'json-summary', 'html'],
-			thresholds: { lines: 94, statements: 90, branches: 83, functions: 85 },
+			thresholds: { lines: 97, statements: 95, branches: 87, functions: 95 },
 		},
 		include: ['test/**/*.test.ts'],
 	},
