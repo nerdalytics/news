@@ -296,6 +296,18 @@ describe('reading days and source review', () => {
 		expect(getSettings().sources).toEqual(initial)
 		expect(summary().textContent?.replaceAll('\u00a0', ' ')).toContain('Unused sources · 2')
 	})
+	it('keeps every source enabled if all suggestions were read while review was open', () => {
+		activeWindow()
+		const before = enabledIds()
+		const review = openReview()
+		reading.read('github')
+		reading.read('devto')
+		review.querySelector<HTMLButtonElement>('.primary-btn')!.click()
+		expect(enabledIds()).toEqual(before)
+		expect(summary().textContent).toContain('You read 3 of 5')
+		expect(summary().querySelector('button')).toBeNull()
+		expect(document.activeElement).toBe(summary().querySelector('h3'))
+	})
 	it('allows cancellation and checks the selection again before disabling', () => {
 		activeWindow()
 		const before = enabledIds()

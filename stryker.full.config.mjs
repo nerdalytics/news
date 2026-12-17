@@ -1,4 +1,4 @@
-import config from './stryker.config.json' with { type: 'json' }
+import config from './stryker.config.mjs'
 
 export default {
 	...config,
