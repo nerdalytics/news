@@ -145,7 +145,35 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 		'src/sources/index.ts',
 		"const sources=[{id:'bad.id',mark:'X'},{id:'hn',tagline:m.taglines.github,fetch:'rss'}]"
 	)
+	const hosted = 'scripts/hosted/sources'
+	const shared = "import {getJson as read} from '../lib.mjs'; export default () => read(url)"
+	file(`${hosted}/valid.mjs`, shared)
+	const invalid = [
+		'fetch(url)',
+		'globalThis.fetch(url)',
+		'const {fetch: send} = globalThis',
+		'const {fetch} = globalThis',
+		"globalThis['fetch'](url)",
+		"import http from 'node:http'",
+		"import 'https'",
+		"require('node:https')",
+		"import('node:http')",
+	]
+	for (const [index, code] of invalid.entries())
+		file(`${hosted}/bad${index}.mjs`, `${shared}\n${code}`)
+	file(
+		`${hosted}/fake.mjs`,
+		"import {getJson} from './other.mjs'; export default () => getJson(url)"
+	)
+	file(`${hosted}/unused.mjs`, "import {getJson} from '../lib.mjs'; export default () => []")
+	const job = { id: 'hn', source: 'hn', count: 1, uses: './.github/workflows/hosted-source.yml' }
 	const data = {
+		sourceJobs: [
+			{ ...job, file: 'valid.yml' },
+			{ ...job, file: 'wrong.yml', source: 'other' },
+			{ ...job, file: 'extra.yml', count: 2 },
+			{ ...job, file: 'inline.yml', uses: null },
+		],
 		dependencyPins: {
 			node: '22',
 			npm: 'npm@latest',
@@ -174,12 +202,18 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 			.map(([k, v]) => `const ${k} = ${JSON.stringify(v)}`)
 			.join('\n')
 	)
-	const errors = lint('--only=plugin', 'src', 'test', 'scripts/biome-data-test')
+	const errors = lint('--only=plugin', hosted, 'src', 'test', 'scripts/biome-data-test')
 	for (const d of errors) {
 		assert.equal(d.category, 'plugin', d.message)
 		assert.equal(d.severity, 'error', d.message)
 		assert.doesNotMatch(d.message, /errored/)
 	}
+	const flaggedFiles = errors.map((d) => d.location.path.split('/').pop())
+	for (const [index, code] of invalid.entries())
+		assert.ok(flaggedFiles.includes(`bad${index}.mjs`), code)
+	for (const name of ['fake.mjs', 'unused.mjs']) assert.ok(flaggedFiles.includes(name), name)
+	assert.ok(!flaggedFiles.includes('valid.mjs'))
+	assert.ok(!errors.some((d) => d.message.includes('Delegate valid.yml')))
 	const issues = errors.filter((d) => d.location.path.endsWith('/unchecked.ts'))
 	const flagged = new Set(issues.map((d) => d.location.start.line))
 	for (const [i, source] of unchecked.entries())
@@ -201,6 +235,9 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 	assert.equal(errors.filter((d) => d.location.path.endsWith('view.tsx')).length, 4)
 	const messages = errors.map((d) => d.message)
 	for (const expected of [
+		'Delegate wrong.yml',
+		'Delegate extra.yml',
+		'Delegate inline.yml',
 		'thermo-fill height',
 		'thermo-fill y',
 		'thermo-fill fill',

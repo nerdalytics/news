@@ -18,14 +18,54 @@ function userAgent() {
 	return repository ? `feed-fetcher (+https://github.com/${repository})` : 'feed-fetcher'
 }
 
+const MAX_RETRY_WAIT_MS = 120_000
+const SECONDS_PATTERN = /^\d+$/
+const RETRY_STATUSES = new Set([403, 429, 503])
+
+function retryDelay(value) {
+	if (!value) return null
+	if (SECONDS_PATTERN.test(value)) return Number(value) * 1000
+	const date = new Date(value)
+	if (date.toUTCString() !== value || !Number.isFinite(date.getTime())) return null
+	return Math.max(0, date.getTime() - Date.now())
+}
+
+function remainingTime() {
+	const deadline = process.env.HOSTED_FETCH_DEADLINE_MS
+	if (deadline === undefined) return Infinity
+	const remaining = Number(deadline) - Date.now()
+	if (!Number.isSafeInteger(remaining) || remaining <= 0) {
+		throw new Error('Hosted source fetch deadline reached or invalid')
+	}
+	return remaining
+}
+
 async function request(url, init = {}) {
-	const response = await fetch(url, {
+	const send = () => fetch(url, {
 		...init,
 		headers: { 'User-Agent': userAgent(), ...init.headers },
-		signal: AbortSignal.timeout(TIMEOUT_MS),
+		signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remainingTime())),
 	})
-	if (!response.ok) throw new Error(`${new URL(url).host} answered HTTP ${response.status}`)
-	return response
+	const response = await send()
+	if (response.ok) return response
+
+	const message = `${new URL(url).host} answered HTTP ${response.status}`
+	const delay = retryDelay(response.headers.get('retry-after'))
+	await response.body?.cancel()
+	if (!RETRY_STATUSES.has(response.status) || delay === null) {
+		throw new Error(message)
+	}
+	if (delay > MAX_RETRY_WAIT_MS || delay + TIMEOUT_MS > remainingTime()) {
+		throw new Error(`${message}, Retry-After exceeds the job's retry budget`)
+	}
+	console.warn(`${message}, retrying once after ${delay} ms`)
+	await new Promise((resolve) => {
+		setTimeout(resolve, delay)
+	})
+	const retry = await send()
+	if (retry.ok) return retry
+	await retry.body?.cancel()
+	throw new Error(`${new URL(url).host} answered HTTP ${retry.status} after retry`)
 }
 
 export async function getJson(url, init) {
