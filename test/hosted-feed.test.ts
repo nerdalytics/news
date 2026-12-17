@@ -95,6 +95,8 @@ describe('hosted source retries', () => {
 
 	afterEach(() => {
 		vi.useRealTimers()
+		vi.unstubAllEnvs()
+		vi.restoreAllMocks()
 		vi.unstubAllGlobals()
 	})
 
@@ -131,6 +133,44 @@ describe('hosted source retries', () => {
 		await expect(getText(url)).rejects.toThrow(`HTTP ${status}`)
 		expect(fetch).toHaveBeenCalledTimes(1)
 	})
+
+	it('shares the time spent waiting across both Smol Launch requests', async () => {
+		const { default: load } = await import('../scripts/hosted/sources/smollaunch.mjs')
+		vi.useFakeTimers()
+		vi.stubEnv('HOSTED_FETCH_DEADLINE_MS', String(Date.now() + 240_000))
+		const fetch = vi
+			.fn()
+			.mockResolvedValueOnce(failure(429, '120'))
+			.mockResolvedValueOnce(
+				Response.json({ launch_periods: [{ status: 'active', slug: 'today' }] })
+			)
+			.mockResolvedValueOnce(failure(503, '110'))
+		vi.stubGlobal('fetch', fetch)
+		const result = expect(load()).rejects.toThrow('retry budget')
+		await vi.advanceTimersByTimeAsync(120_000)
+		await result
+		expect(fetch).toHaveBeenCalledTimes(3)
+	})
+
+	it('shortens the request timeout to the remaining workflow budget', async () => {
+		vi.useFakeTimers()
+		vi.stubEnv('HOSTED_FETCH_DEADLINE_MS', String(Date.now() + 3500))
+		const timeout = vi.spyOn(AbortSignal, 'timeout')
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('ok')))
+		await expect(getText(url)).resolves.toBe('ok')
+		expect(timeout).toHaveBeenCalledWith(3500)
+	})
+
+	it.each(['0', 'invalid'])(
+		'rejects expired or invalid deadline %s before fetching',
+		async (deadline) => {
+			vi.stubEnv('HOSTED_FETCH_DEADLINE_MS', deadline)
+			const fetch = vi.fn()
+			vi.stubGlobal('fetch', fetch)
+			await expect(getText(url)).rejects.toThrow('deadline')
+			expect(fetch).not.toHaveBeenCalled()
+		}
+	)
 
 	it('stops after one retry and preserves the query body', async () => {
 		const fetch = vi

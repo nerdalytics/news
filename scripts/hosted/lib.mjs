@@ -30,11 +30,21 @@ function retryDelay(value) {
 	return Math.max(0, date.getTime() - Date.now())
 }
 
+function remainingTime() {
+	const deadline = process.env.HOSTED_FETCH_DEADLINE_MS
+	if (deadline === undefined) return Infinity
+	const remaining = Number(deadline) - Date.now()
+	if (!Number.isSafeInteger(remaining) || remaining <= 0) {
+		throw new Error('Hosted source fetch deadline reached or invalid')
+	}
+	return remaining
+}
+
 async function request(url, init = {}) {
 	const send = () => fetch(url, {
 		...init,
 		headers: { 'User-Agent': userAgent(), ...init.headers },
-		signal: AbortSignal.timeout(TIMEOUT_MS),
+		signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remainingTime())),
 	})
 	const response = await send()
 	if (response.ok) return response
@@ -45,7 +55,7 @@ async function request(url, init = {}) {
 	if (!RETRY_STATUSES.has(response.status) || delay === null) {
 		throw new Error(message)
 	}
-	if (delay > MAX_RETRY_WAIT_MS) {
+	if (delay > MAX_RETRY_WAIT_MS || delay + TIMEOUT_MS > remainingTime()) {
 		throw new Error(`${message}, Retry-After exceeds the job's retry budget`)
 	}
 	console.warn(`${message}, retrying once after ${delay} ms`)
