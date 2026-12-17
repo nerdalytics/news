@@ -16,9 +16,24 @@ import { createUrlList } from '../src/url-list'
 
 afterEach(() => {
 	vi.restoreAllMocks()
+	vi.unstubAllGlobals()
 	localStorage.clear()
 	document.head.replaceChildren()
 	history.replaceState(null, '', '/')
+})
+
+it('opens an article in Safari from an iOS home screen and in an isolated tab otherwise', () => {
+	const assign = vi.fn()
+	const open = vi.spyOn(window, 'open').mockReturnValue(null)
+	vi.stubGlobal('location', { ...location, assign })
+	const url = 'https://example.org/a?b=1#c'
+	vi.stubGlobal('navigator', { standalone: true })
+	openInBrowser(url)
+	expect(assign).toHaveBeenCalledExactlyOnceWith(`x-safari-${url}`)
+	expect(open).not.toHaveBeenCalled()
+	vi.stubGlobal('navigator', { standalone: false })
+	openInBrowser(url)
+	expect(open).toHaveBeenCalledExactlyOnceWith(url, '_blank', 'noopener')
 })
 
 it('extracts plain feed text once and preserves boundaries between paragraphs', () => {

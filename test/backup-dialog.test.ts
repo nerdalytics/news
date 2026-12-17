@@ -31,8 +31,52 @@ function importer() {
 		input.dispatchEvent(new Event('change'))
 		await vi.waitFor(() => expect(choose.disabled).toBe(false))
 	}
-	return { select, status, restore }
+	return { select, status, restore, input, choose, sheet }
 }
+
+it('opens the file picker, handles cancellation and removes the closed dialog', () => {
+	const { input, choose, sheet, restore } = importer()
+	const pick = vi.spyOn(input, 'click').mockImplementation(() => {})
+	choose.click()
+	expect(pick).toHaveBeenCalledOnce()
+	input.dispatchEvent(new Event('change'))
+	expect(choose.disabled).toBe(false)
+	expect(restore.hidden).toBe(true)
+	sheet.dispatchEvent(new Event('close'))
+	expect(sheet.isConnected).toBe(false)
+})
+
+it('warns about an export failure and withdraws a pending restore', async () => {
+	const { select, sheet, status, restore } = importer()
+	await select(new File([exportBackup()], 'saved.json'))
+	expect(restore.hidden).toBe(false)
+	localStorage.setItem('thenews:read:v1', 'invalid')
+	sheet.querySelector<HTMLButtonElement>('.primary-btn')!.click()
+	expect(status.textContent).toBe(m.backup.exportError)
+	expect(restore.hidden).toBe(true)
+})
+
+it.each(['rollback', 'interrupted'] as const)(
+	'reports a storage failure during import (%s)',
+	async (mode) => {
+		const replace = vi.fn()
+		vi.stubGlobal('location', { ...location, replace })
+		const { select, status, restore } = importer()
+		localStorage.setItem('thenews:read:v1', '["https://example.org/new"]')
+		await select(new File([exportBackup()], 'saved.json'))
+		localStorage.setItem('thenews:read:v1', '["https://example.org/old"]')
+		const full = () => {
+			throw new Error('Storage full')
+		}
+		const write = vi.spyOn(Storage.prototype, 'setItem')
+		if (mode === 'rollback') write.mockImplementationOnce(full)
+		else write.mockImplementation(full)
+		restore.click()
+		expect(status.textContent).toBe(mode === 'rollback' ? m.backup.failed : m.backup.interrupted)
+		expect(restore.hidden).toBe(true)
+		expect(replace).not.toHaveBeenCalled()
+	}
+)
 
 it('previews a backup without writing and reloads only after confirmation', async () => {
 	const replace = vi.fn()

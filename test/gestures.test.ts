@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parseSwipe } from '../src/settings'
 import {
 	BAR_BOTTOM_ZONE_PX,
 	BAR_TOLERANCE_PX,
@@ -12,6 +13,9 @@ import {
 	pullCommits,
 	pullDistance,
 	SLOP_PX,
+	SWIPE_ACTIONS,
+	SWIPE_DESCRIPTIONS,
+	SWIPE_LABELS,
 	SWIPE_LONG_PX,
 	SWIPE_SHORT_PX,
 	type SwipeSettings,
@@ -68,7 +72,24 @@ describe('swipe', () => {
 		expect(startsSwipe(SLOP_PX + 1, 0)).toBe(true)
 		expect(startsSwipe(-30, 5)).toBe(true)
 		expect(startsSwipe(30, 25)).toBe(false)
+		expect(startsSwipe(30, -20)).toBe(false)
+		expect(startsSwipe(-31, -20)).toBe(true)
 		expect(startsSwipe(5, 60)).toBe(false)
+	})
+
+	it('restores short and long swipes in both directions and labels each choice', () => {
+		const settings = parseSwipe('left_next.right_previous.leftlong_hide.rightlong_browser')
+		expect([-64, 64, -160, 160].map((dx) => swipeAction(dx, settings))).toEqual([
+			'next',
+			'previous',
+			'hide',
+			'browser',
+		])
+		for (const action of SWIPE_ACTIONS) {
+			expect(SWIPE_DESCRIPTIONS[action]).toMatch(/\S/)
+			expect(SWIPE_LABELS[action]).toMatch(/\S/)
+			expect(swipeAction(-64, parseSwipe(`left_${action}`))).toBe(action)
+		}
 	})
 
 	it('switches the source with the next and previous actions', () => {
@@ -95,6 +116,9 @@ describe('swipe', () => {
 	})
 
 	it('decides once per direction what the gesture moves', () => {
+		expect(swipeTrack(30, { right: 'previous' })).toEqual({ kind: 'source', at: SWIPE_SHORT_PX })
+		expect(swipeTrack(30, { rightLong: 'hide' })).toEqual({ kind: 'row' })
+		expect(swipeTrack(-30, { left: 'read' })).toEqual({ kind: 'row' })
 		expect(swipeTrack(-30, { left: 'read', leftLong: 'next' })).toEqual({
 			kind: 'source',
 			at: SWIPE_LONG_PX,

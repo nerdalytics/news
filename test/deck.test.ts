@@ -913,6 +913,34 @@ describe('source unseen indicator', () => {
 })
 
 describe('tab badge pop', () => {
+	it.each([true, false])(
+		'returns to the top when reselecting a tab with reduced motion %s',
+		(reduced) => {
+			vi.stubGlobal('matchMedia', () => ({ matches: reduced }))
+			const { deck, tabsEl } = makeDeck()
+			deck.sync(['hn', 'github'])
+			vi.mocked(window.scrollTo).mockClear()
+			tabsEl.querySelector<HTMLElement>('[aria-current=true]')!.click()
+			expect(scrollTo).toHaveBeenCalledExactlyOnceWith({
+				behavior: reduced ? 'instant' : 'smooth',
+				top: 0,
+			})
+			expect(location.hash).toBe('#hn')
+		}
+	)
+
+	it('scrolls just far enough to reveal a selected tab beyond the right edge', () => {
+		const { deck, tabsEl } = makeDeck()
+		deck.sync(['hn', 'github'])
+		const tab = tabsEl.querySelector<HTMLElement>('[data-id=github]')!
+		Object.defineProperty(tabsEl, 'clientWidth', { value: 320 })
+		Object.defineProperty(tab, 'offsetLeft', { value: 310 })
+		Object.defineProperty(tab, 'offsetWidth', { value: 50 })
+		tabsEl.scrollTo = vi.fn()
+		deck.select('github')
+		expect(tabsEl.scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 52 })
+	})
+
 	it('pops on tap and clears when the animation ends', () => {
 		const { deck, tabsEl } = makeDeck()
 		deck.sync(['hn', 'github'])

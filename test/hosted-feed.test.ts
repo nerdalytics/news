@@ -184,6 +184,7 @@ describe('hosted source retries', () => {
 	] as const)('waits for Retry-After on HTTP %i', async (status, value) => {
 		vi.useFakeTimers()
 		vi.setSystemTime(new Date('2026-12-17T08:00:00Z'))
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 		const fetch = vi
 			.fn()
 			.mockResolvedValueOnce(failure(status, value))
@@ -191,6 +192,9 @@ describe('hosted source retries', () => {
 		vi.stubGlobal('fetch', fetch)
 		const result = getText(url)
 		await vi.advanceTimersByTimeAsync(1999)
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining(`example.com answered HTTP ${status}, retrying once after 2000 ms`)
+		)
 		expect(fetch).toHaveBeenCalledTimes(1)
 		await vi.advanceTimersByTimeAsync(1)
 		expect(await result).toBe('ok')

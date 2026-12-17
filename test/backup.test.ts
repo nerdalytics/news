@@ -115,6 +115,44 @@ describe('personal backups', () => {
 		expect({ ...localStorage }).toEqual(saved)
 	})
 
+	it('restores display preferences and site lists and refuses invalid values before overwriting them', () => {
+		const backup = parseBackup(exportBackup())
+		Object.assign(backup.preferences, {
+			thenews_theme: 'dark',
+			thenews_layout: 'columns',
+			thenews_blockedmode: 'hide',
+			thenews_desclines: '4',
+			thenews_newtab: '1',
+			thenews_status: '0',
+		})
+		const blocked = 'thenews:blocked:v1'
+		const favorites = 'thenews:favorites:v1'
+		backup.data[blocked] = '["example.org"]'
+		backup.data[favorites] = '["news.example.org"]'
+		restoreBackup(JSON.stringify(backup))
+		const current = document.cookie
+		expect(readCookie('thenews_theme')).toBe('dark')
+		expect(readCookie('thenews_desclines')).toBe('4')
+		expect(localStorage.getItem(favorites)).toBe(backup.data[favorites])
+		for (const [key, value] of Object.entries({
+			thenews_theme: 'blue',
+			thenews_layout: 'list',
+			thenews_blockedmode: 'remove',
+			thenews_desclines: '5',
+			thenews_newtab: 'yes',
+			thenews_status: '2',
+		})) {
+			const preferences = { ...backup.preferences, [key]: value }
+			expect(() => restoreBackup(JSON.stringify({ ...backup, preferences }))).toThrow()
+		}
+		for (const invalid of ['["example.org","example.org"]', '["not a host"]', '{}']) {
+			const data = { ...backup.data, [blocked]: invalid }
+			expect(() => restoreBackup(JSON.stringify({ ...backup, data }))).toThrow()
+		}
+		expect(document.cookie).toBe(current)
+		expect(localStorage.getItem(blocked)).toBe(backup.data[blocked])
+	})
+
 	it('rolls back a partial import on quota failure', () => {
 		const text = exportBackup()
 		clear()
