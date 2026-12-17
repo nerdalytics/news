@@ -50,7 +50,7 @@ describe('source languages', () => {
 	})
 })
 
-describe('heise online', () => {
+describe('browser Atom feeds', () => {
 	const feed = (entries: string) => `<feed xmlns="http://www.w3.org/2005/Atom">${entries}</feed>`
 	const request = (xml: string) => {
 		const fetch = vi.fn(async () => new Response(xml))
@@ -58,7 +58,33 @@ describe('heise online', () => {
 		return fetch
 	}
 
-	it('fetches the main feed directly and reads German Atom headlines and summaries', async () => {
+	it('reads ComputerBase news and reviews from the general feed and strips preview images', async () => {
+		const fetch = request(
+			feed(`<entry>
+<title>Grafikkarten im Test</title>
+<link rel="alternate" type="text/html" href="https://www.computerbase.de/test/42/"/>
+<id>tag:computerbase.de,2026:artikel-42</id>
+<published>2026-12-17T20:00:00+01:00</published>
+<summary type="html"><![CDATA[<img src="https://pics.computerbase.de/42.jpg"><p>Fünf Modelle im Vergleich.</p>]]></summary>
+</entry>`)
+		)
+		const items = await adapterFor('computerbase').fetch({ priority: 'low' })
+		expect(fetch).toHaveBeenCalledExactlyOnceWith(
+			'https://www.computerbase.de/rss/news.xml',
+			expect.objectContaining({ credentials: 'omit', priority: 'low' })
+		)
+		expect(items).toEqual([
+			{
+				id: 'tag:computerbase.de,2026:artikel-42',
+				title: 'Grafikkarten im Test',
+				url: 'https://www.computerbase.de/test/42/',
+				time: Date.UTC(2026, 11, 17, 19),
+				description: 'Fünf Modelle im Vergleich.',
+			},
+		])
+	})
+
+	it('fetches the heise online main feed directly and reads German Atom headlines and summaries', async () => {
 		const fetch = request(
 			feed(`<entry>
 				<id>http://heise.de/-42</id>

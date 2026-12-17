@@ -1,9 +1,9 @@
 import { m } from '../i18n/index.ts'
+import { atom } from './atom.ts'
 import devto from './devto.ts'
 import ghadvisories from './ghadvisories.ts'
 import github from './github.ts'
 import hackernews from './hackernews.ts'
-import heiseonline from './heiseonline.ts'
 import hibp from './hibp.ts'
 import { hostedAdapter } from './hosted.ts'
 import huggingface from './huggingface.ts'
@@ -142,6 +142,22 @@ export const SOURCES: readonly SourceMeta[] = [
 		home: 'https://stackoverflow.com/?tab=week',
 		comments: true,
 		fetch: 'browser',
+		ttl: 30,
+	},
+	{
+		id: 'huggingnews',
+		group: 'news',
+		language: 'en',
+		name: 'HuggingNews',
+		tagline: m.taglines.huggingnews,
+		mark: 'HN',
+		badge: ['#ffd21e', '#1a1a1a'],
+		icon: 'https://huggingnews.com/favicon.svg',
+		accent: ['#a16207', '#ffd21e'],
+		home: 'https://huggingnews.com/',
+		comments: false,
+		fetch: 'rss',
+		hosted: true,
 		ttl: 30,
 	},
 	{
@@ -1270,6 +1286,21 @@ export const SOURCES: readonly SourceMeta[] = [
 		ttl: 30,
 	},
 	{
+		id: 'computerbase',
+		group: 'news',
+		language: 'de',
+		name: 'ComputerBase',
+		tagline: m.taglines.computerbase,
+		mark: 'Cb',
+		badge: ['#2c5b9c', '#ffffff'],
+		icon: 'https://www.computerbase.de/favicon.svg',
+		accent: ['#2c5b9c', '#93c5fd'],
+		home: 'https://www.computerbase.de/',
+		comments: false,
+		fetch: 'browser',
+		ttl: 15,
+	},
+	{
 		id: 'heiseonline',
 		group: 'news',
 		language: 'de',
@@ -1590,7 +1621,8 @@ const ADAPTERS: Record<string, SourceAdapter> = {
 	devto,
 	ghadvisories,
 	github,
-	heiseonline,
+	computerbase: atom('https://www.computerbase.de/rss/news.xml'),
+	heiseonline: atom('https://www.heise.de/rss/heise-atom.xml'),
 	hibp,
 	hn: hackernews,
 	huggingface,
