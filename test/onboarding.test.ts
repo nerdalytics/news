@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { replaceCookie } from '../src/cookies'
-import { getSettings } from '../src/settings'
+import { replaceCookie } from '../src/cookies.ts'
+import { getSettings } from '../src/settings.ts'
 
 beforeEach(() => {
 	localStorage.clear()
@@ -25,7 +25,7 @@ afterEach(() => {
 
 describe('onboarding', () => {
 	it('offers an enable-all button that switches every offered source on', async () => {
-		const { showOnboarding } = await import('../src/ui/onboarding')
+		const { showOnboarding } = await import('../src/ui/onboarding.ts')
 		showOnboarding()
 		const bulk = document.querySelector<HTMLButtonElement>('.onboarding .bulk-toggle')
 		expect(bulk?.textContent).toBe('Enable all')
@@ -37,7 +37,7 @@ describe('onboarding', () => {
 		const start = document.querySelector<HTMLButtonElement>('.onboarding .primary-btn')
 		expect(start?.disabled).toBe(false)
 		start?.click()
-		const { sourceById } = await import('../src/sources/index')
+		const { sourceById } = await import('../src/sources/index.ts')
 		const offered = getSettings().sources.filter((setting) => {
 			const source = sourceById(setting.id)
 			return source !== undefined && !source.hosted
@@ -48,7 +48,7 @@ describe('onboarding', () => {
 })
 
 it('stages catalogue choices until the reader confirms and ignores unknown sources', async () => {
-	const { showOnboarding } = await import('../src/ui/onboarding')
+	const { showOnboarding } = await import('../src/ui/onboarding.ts')
 	const before = document.cookie
 	showOnboarding(['hn', 'fake-id', 'github'])
 	const dialog = document.querySelector('.onboarding')!
@@ -58,8 +58,8 @@ it('stages catalogue choices until the reader confirms and ignores unknown sourc
 })
 
 it('only enables matches and keeps a hidden welcome pick when starting to read', async () => {
-	const { showOnboarding } = await import('../src/ui/onboarding')
-	const settings = await import('../src/settings')
+	const { showOnboarding } = await import('../src/ui/onboarding.ts')
+	const settings = await import('../src/settings.ts')
 	showOnboarding(['hn'])
 	const dialog = document.querySelector('.onboarding')!
 	dialog.querySelector<HTMLButtonElement>('.language-options [value=fr]')!.click()
@@ -76,7 +76,7 @@ it('only enables matches and keeps a hidden welcome pick when starting to read',
 		.getSettings()
 		.sources.filter((s) => s.enabled)
 		.map((s) => s.id)
-	const { SOURCES } = await import('../src/sources/index')
+	const { SOURCES } = await import('../src/sources/index.ts')
 	expect(enabled.sort((a, b) => a.localeCompare(b))).toEqual(
 		['hn', ...SOURCES.filter((s) => s.language === 'fr' && !s.hosted).map((s) => s.id)].sort(
 			(a, b) => a.localeCompare(b)

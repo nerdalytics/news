@@ -8,7 +8,7 @@ import {
 	sortByTemperature,
 	temperature,
 	temperatures,
-} from '../src/temperature'
+} from '../src/temperature.ts'
 
 const HOUR = 3_600_000
 

@@ -1,14 +1,14 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { extract, files } from './comments.mjs'
+import { argv, exit, stderr, stdout } from 'node:process'
+import { extract, files, isExempt } from './comments.mjs'
 
-const EXEMPT = /biome-ignore|^# v\d+\.\d+\.\d+$/
 const BUDGET_FILE = 'comment-budget'
 
 const offenders = []
 let count = 0
 for (const path of files()) {
 	for (const c of extract(path)) {
-		if (EXEMPT.test(c.text)) continue
+		if (isExempt(path, c.text)) continue
 		count++
 		offenders.push(`${path}:${c.startLine}`)
 	}
@@ -16,16 +16,16 @@ for (const path of files()) {
 
 const budget = Number.parseInt(readFileSync(BUDGET_FILE, 'utf8').trim(), 10)
 
-if (process.argv.includes('--write-budget')) {
+if (argv.includes('--write-budget')) {
 	writeFileSync(BUDGET_FILE, `${count}\n`)
-	console.log(`comment budget ratcheted to ${count}`)
+	stdout.write(`comment budget ratcheted to ${count}\n`)
 } else if (count > budget) {
-	console.error(`${count} comments exceed the budget of ${budget}.`)
-	console.error(
-		'Delete tautologies and stale notes; only architectural decisions belong in adr/. Functional biome-ignore comments are exempt.'
+	stderr.write(`${count} comments exceed the budget of ${budget}.\n`)
+	stderr.write(
+		'Remove comments or record architectural decisions in adr/. Biome suppressions are allowed only under test/.\n'
 	)
-	for (const o of offenders) console.error(`  ${o}`)
-	process.exit(1)
+	for (const o of offenders) stderr.write(`  ${o}\n`)
+	exit(1)
 } else {
-	console.log(`${count} comments within budget ${budget}`)
+	stdout.write(`${count} comments within budget ${budget}\n`)
 }

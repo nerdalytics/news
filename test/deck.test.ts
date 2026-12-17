@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { hiddenCount, isHidden } from '../src/hidden'
-import { isRead } from '../src/read'
-import { reading } from '../src/reading'
+import { hiddenCount, isHidden } from '../src/hidden.ts'
+import { isRead } from '../src/read.ts'
+import { reading } from '../src/reading.ts'
 import {
 	DESC_MAX,
 	isBlocked,
@@ -9,12 +9,12 @@ import {
 	setBlocked,
 	setFavorite,
 	updateSettings,
-} from '../src/settings'
-import { recordRead, temperature } from '../src/temperature'
-import { Deck } from '../src/ui/deck'
-import { openInBrowser } from '../src/ui/open'
+} from '../src/settings.ts'
+import { recordRead, temperature } from '../src/temperature.ts'
+import { Deck } from '../src/ui/deck.ts'
+import { openInBrowser } from '../src/ui/open.ts'
 
-vi.mock('../src/ui/column', () => ({
+vi.mock('../src/ui/column.ts', () => ({
 	Column: class {
 		el: HTMLElement
 		constructor(
@@ -69,7 +69,7 @@ vi.mock('../src/ui/column', () => ({
 		}
 	},
 }))
-vi.mock('../src/ui/open', () => ({ openInBrowser: vi.fn() }))
+vi.mock('../src/ui/open.ts', () => ({ openInBrowser: vi.fn() }))
 
 function makeDeck() {
 	const deckEl = document.createElement('main')
@@ -819,6 +819,7 @@ describe('read heat', () => {
 		const title = document.createElement('a')
 		title.className = 'title'
 		title.href = 'https://title.example/'
+		title.onclick = (event) => event.preventDefault()
 		host.append(title)
 		title.click()
 		expect(isRead('https://title.example/')).toBe(true)
@@ -826,6 +827,7 @@ describe('read heat', () => {
 		const comments = document.createElement('a')
 		comments.className = 'comments'
 		comments.href = 'https://comments.example/'
+		comments.onclick = (event) => event.preventDefault()
 		host.append(comments)
 		comments.click()
 		expect(temperature('hn', 'all')).toBe(2)
@@ -958,6 +960,8 @@ it('credits explicit reading gestures and title and discussion links to their ac
 	reading.sync(ids)
 	const { deck, deckEl } = makeDeck()
 	deck.sync(ids)
+	const assign = vi.fn()
+	vi.stubGlobal('location', { ...location, assign })
 	const sample = (id: string) => {
 		const item = row(
 			{ url: `https://example.org/${id}`, site: 'site.example.net' },
@@ -974,6 +978,7 @@ it('credits explicit reading gestures and title and discussion links to their ac
 		['showhn', 'hide'],
 	] as const)
 		deck.swipe(sample(id), action)
+	expect(assign).toHaveBeenCalledExactlyOnceWith('https://example.org/comments')
 	for (const [id, kind] of [
 		['lemmy', 'title'],
 		['wikipedia', 'comments'],

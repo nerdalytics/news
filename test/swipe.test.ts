@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import type { SwipeSettings } from '../src/ui/gestures'
-import { enableSwipe } from '../src/ui/swipe'
+import type { SwipeSettings } from '../src/ui/gestures.ts'
+import { enableSwipe } from '../src/ui/swipe.ts'
 
 afterEach(() => {
 	vi.useRealTimers()

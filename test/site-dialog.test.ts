@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { isBlocked, isFavorite } from '../src/settings'
-import { temperature } from '../src/temperature'
-import { openSiteDialog } from '../src/ui/site-dialog'
-import { invokeClose } from './dialog-command'
+import { isBlocked, isFavorite } from '../src/settings.ts'
+import { temperature } from '../src/temperature.ts'
+import { openSiteDialog } from '../src/ui/site-dialog.ts'
+import { invokeClose } from './dialog-command.ts'
 
 beforeEach(() => {
 	localStorage.clear()

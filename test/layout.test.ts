@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capacity, windowStart, windowStep } from '../src/ui/layout'
+import { capacity, windowStart, windowStep } from '../src/ui/layout.ts'
 
 describe('capacity', () => {
 	const COLUMN_MIN = 352

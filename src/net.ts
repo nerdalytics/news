@@ -1,8 +1,8 @@
 import { responseBytes } from './feed-input.mjs'
-import { locale, m, message } from './i18n'
-import type { FetchContext } from './sources/types'
-import { SECOND } from './time'
-import { parseJson, timestamp } from './validation'
+import { locale, m, message } from './i18n/index.ts'
+import type { FetchContext } from './sources/types.ts'
+import { SECOND } from './time.ts'
+import { parseJson, timestamp } from './validation.ts'
 
 const TIMEOUT_MS = 12 * SECOND
 

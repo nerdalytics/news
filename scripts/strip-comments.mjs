@@ -1,14 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { commentLines, extract, files } from './comments.mjs'
+import { stdout } from 'node:process'
+import { commentLines, extract, files, isExempt } from './comments.mjs'
 
 const TRAILING_SPACE_PATTERN = /[ \t]+$/
 
-const EXEMPT = /biome-ignore|^# v\d+\.\d+\.\d+$/
-
 function strip(src, comments) {
-	const doomed = comments.filter((c) => !EXEMPT.test(c.text)).sort((a, b) => b.startOffset - a.startOffset)
 	let out = src
-	for (const c of doomed) {
+	for (const c of comments.toSorted((a, b) => b.startOffset - a.startOffset)) {
 		const lineStart = out.lastIndexOf('\n', c.startOffset - 1) + 1
 		let lineEnd = out.indexOf('\n', c.endOffset)
 		if (lineEnd === -1) lineEnd = out.length
@@ -30,15 +28,11 @@ let kept = 0
 for (const path of files()) {
 	const src = readFileSync(path, 'utf8')
 	const comments = extract(path)
-	const exempt = comments.filter((c) => EXEMPT.test(c.text)).length
-	const gone = comments.length - exempt
-	if (!gone) {
-		kept += exempt
-		continue
-	}
-	removed += commentLines(comments.filter((c) => !EXEMPT.test(c.text)))
-	kept += exempt
-	writeFileSync(path, strip(src, comments))
-	console.log(`${String(gone).padStart(3)} removed  ${path}`)
+	const doomed = comments.filter((c) => !isExempt(path, c.text))
+	kept += comments.length - doomed.length
+	if (!doomed.length) continue
+	removed += commentLines(doomed)
+	writeFileSync(path, strip(src, doomed))
+	stdout.write(`${String(doomed.length).padStart(3)} removed  ${path}\n`)
 }
-console.log(`\ncomment lines removed: ${removed}; functional comments kept: ${kept}`)
+stdout.write(`\ncomment lines removed: ${removed}; functional comments kept: ${kept}\n`)

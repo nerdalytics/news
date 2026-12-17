@@ -1,9 +1,9 @@
-import { isAvailable, onAvailabilityChange } from './availability'
-import { checkHosted } from './hosted-check'
-import { locale, m } from './i18n'
-import { launchIntent } from './launch'
-import { READING_KEY, reading } from './reading'
-import { navigationQuery } from './route'
+import { isAvailable, onAvailabilityChange } from './availability.ts'
+import { checkHosted } from './hosted-check.ts'
+import { locale, m } from './i18n/index.ts'
+import { launchIntent } from './launch.ts'
+import { READING_KEY, reading } from './reading.ts'
+import { navigationQuery } from './route.ts'
 import {
 	DESC_MAX,
 	enabledIds,
@@ -11,15 +11,26 @@ import {
 	isFirstVisit,
 	type Settings,
 	subscribe,
-} from './settings'
-import { hostedSources, sourceById } from './sources/index'
-import { autoHideBar } from './ui/bar'
-import { Deck } from './ui/deck'
-import { whenIdle } from './ui/dom'
-import { enablePullToRefresh } from './ui/pull'
-import { coverUpdate, hideSplash } from './ui/splash'
-import { enableSwipe } from './ui/swipe'
-import { watchForUpdates } from './update'
+} from './settings.ts'
+import { hostedSources, sourceById } from './sources/index.ts'
+import { autoHideBar } from './ui/bar.ts'
+import { Deck } from './ui/deck.ts'
+import { whenIdle } from './ui/dom.ts'
+import { enablePullToRefresh } from './ui/pull.ts'
+import { coverUpdate, hideSplash } from './ui/splash.ts'
+import { enableSwipe } from './ui/swipe.ts'
+import { watchForUpdates } from './update.ts'
+
+if (typeof globalThis.CSS?.registerProperty === 'function') {
+	CSS.registerProperty({ name: '--dx', syntax: '<length>', inherits: true, initialValue: '0px' })
+	CSS.registerProperty({
+		name: '--column-min',
+		syntax: '<length>',
+		inherits: true,
+		initialValue: '384px',
+	})
+	CSS.registerProperty({ name: '--micro', syntax: '<time>', inherits: true, initialValue: '0s' })
+}
 
 const SPLASH_LIMIT_MS = 3000
 
@@ -41,8 +52,8 @@ function applyTheme(theme: Settings['theme']): void {
 	}
 }
 
-function loadManage(): Promise<typeof import('./ui/manage')> {
-	return import('./ui/manage')
+function loadManage(): Promise<typeof import('./ui/manage.ts')> {
+	return import('./ui/manage.ts')
 }
 
 async function openManage(sourceId?: string): Promise<void> {
@@ -51,14 +62,14 @@ async function openManage(sourceId?: string): Promise<void> {
 }
 
 async function openSite(site: string, sourceId?: string): Promise<void> {
-	const { openSiteDialog } = await import('./ui/site-dialog')
+	const { openSiteDialog } = await import('./ui/site-dialog.ts')
 	openSiteDialog(site, sourceId)
 }
 
 const intent = launchIntent()
-if (new URLSearchParams(navigationQuery(location.search)).has('debug')) void import('./debug')
+if (new URLSearchParams(navigationQuery(location.search)).has('debug')) void import('./debug.ts')
 if (intent.install && !matchMedia('(display-mode: standalone)').matches) {
-	const { showInstall } = await import('./ui/install')
+	const { showInstall } = await import('./ui/install.ts')
 	await showInstall(intent.install)
 }
 
@@ -114,7 +125,7 @@ function apply(settings: Settings): void {
 }
 
 async function onboard(): Promise<void> {
-	const { showOnboarding } = await import('./ui/onboarding')
+	const { showOnboarding } = await import('./ui/onboarding.ts')
 	showOnboarding(intent.picks)
 	hideSplash()
 }

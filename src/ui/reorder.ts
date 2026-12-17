@@ -1,7 +1,7 @@
 interface ReorderOptions {
 	constrain?: (dragged: HTMLElement, other: HTMLElement) => boolean
 	scroller: HTMLElement
-	onMove: (row: HTMLElement) => void
+	onMove?: (row: HTMLElement) => void
 	onChange: () => void
 	onSortEnd?: () => void
 	onActive?: (id: string | null) => void
@@ -113,7 +113,7 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 			if (ref === current) break
 			glidePush(current, () => list.insertBefore(current, ref))
 			moved = true
-			options.onMove(current)
+			options.onMove?.(current)
 			const placed = current.getBoundingClientRect()
 			originX += placed.left - rect.left
 			originY += placed.top - rect.top
@@ -203,7 +203,7 @@ export function enableReorder(list: HTMLElement, options: ReorderOptions): void 
 		if (event.key === 'ArrowUp') glidePush(target, () => sibling.before(target))
 		else glidePush(target, () => sibling.after(target))
 		target.querySelector<HTMLElement>('.handle')?.focus()
-		options.onMove(target)
+		options.onMove?.(target)
 		options.onChange()
 	})
 }

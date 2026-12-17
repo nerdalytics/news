@@ -1,4 +1,4 @@
-import { MINUTE } from './time'
+import { MINUTE } from './time.ts'
 
 export const MAX_SEARCH_LENGTH = 256
 export const CLOCK_SKEW = 5 * MINUTE
@@ -10,7 +10,21 @@ export function parseJson(text: string): unknown {
 }
 
 export function storedJson(key: string): unknown {
-	return parseJson(localStorage.getItem(key) ?? 'null')
+	try {
+		const value = localStorage.getItem(key)
+		return value === null ? null : parseJson(value)
+	} catch {
+		return null
+	}
+}
+
+export function storeJson(key: string, value: unknown): boolean {
+	try {
+		localStorage.setItem(key, JSON.stringify(value))
+		return true
+	} catch {
+		return false
+	}
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { slideView } from '../src/ui/dom'
+import { slideView } from '../src/ui/dom.ts'
 
 type TransitionDocument = {
 	startViewTransition?: (options: { update: () => void; types?: string[] }) => unknown

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { env, stdout } from 'node:process'
 import { calculateMetrics } from 'mutation-testing-metrics'
 
 const path = 'test-baseline.json'
@@ -15,7 +16,9 @@ function measured() {
 	const { files } = read('reports/mutation/mutation.json')
 	const { mutationScore, pending, totalInvalid, timeout } = calculateMetrics(files).metrics
 	if (pending || totalInvalid || timeout) {
-		throw new Error('Resolve incomplete, invalid or timed-out mutations before updating the baseline.')
+		throw new Error(
+			'Resolve incomplete, invalid or timed-out mutations before updating the baseline.'
+		)
 	}
 	const { total } = read('coverage/coverage-summary.json')
 	const coverage = Object.fromEntries(metrics.map((name) => [name, total[name].pct]))
@@ -37,15 +40,15 @@ function improved(previous, current) {
 }
 
 const baseline = read(path)
-const base = baseRevision(process.env.TEST_BASE_SHA)
+const base = baseRevision(env.TEST_BASE_SHA)
 if (base) improved(base, baseline)
 const result = measured()
 const gains = improved(baseline, result)
 if (gains.length) {
-	console.log(gains.join('\n'))
-	if (process.env.GITHUB_ACTIONS === 'true') {
+	stdout.write(`${gains.join('\n')}\n`)
+	if (env.GITHUB_ACTIONS === 'true') {
 		throw new Error(`Run npm run ci locally and commit the updated ${path}`)
 	}
 	writeFileSync(path, `${JSON.stringify(result, null, '\t')}\n`)
-	console.log(`Include ${path} in your commit to preserve these gains.`)
+	stdout.write(`Include ${path} in your commit to preserve these gains.\n`)
 }

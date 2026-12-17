@@ -1,6 +1,6 @@
-import { m, message } from './i18n'
-import { SECOND } from './time'
-import { SLOP_PX } from './ui/gestures'
+import { m, message } from './i18n/index.ts'
+import { SECOND } from './time.ts'
+import { SLOP_PX } from './ui/gestures.ts'
 
 const panel = document.createElement('pre')
 panel.className = 'debug'

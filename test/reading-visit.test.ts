@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { ReadingVisit } from '../src/ui/reading-visit'
+import { ReadingVisit } from '../src/ui/reading-visit.ts'
 
 const read = vi.fn()
 let visit: ReadingVisit

@@ -1,9 +1,9 @@
 import { type } from 'arktype'
-import { decodeEntities, safeUrl } from '../format'
-import { getJson } from '../net'
-import { SECOND } from '../time'
-import { feedRows, feedValue, integer, optionalCount, text } from './schema'
-import { type FeedItem, LIMIT, type SourceAdapter } from './types'
+import { decodeEntities, safeUrl } from '../format.ts'
+import { getJson } from '../net.ts'
+import { SECOND } from '../time.ts'
+import { feedRows, feedValue, integer, optionalCount, text } from './schema.ts'
+import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
 const tags = type('string[]')
 const ENDPOINT = `https://api.stackexchange.com/2.3/questions?site=stackoverflow&sort=week&order=desc&pagesize=${LIMIT}`

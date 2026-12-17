@@ -1,5 +1,5 @@
-import { safeUrl } from './format'
-import { storedJson } from './validation'
+import { safeUrl } from './format.ts'
+import { storedJson, storeJson } from './validation.ts'
 
 export interface UrlList {
 	has(url: string): boolean
@@ -14,25 +14,19 @@ export function createUrlList(key: string, maxEntries: number): UrlList {
 	let urls: Set<string> | undefined
 
 	const load = (): Set<string> => {
-		try {
-			const stored: unknown = storedJson(key)
-			const recent = new Set<string>()
-			if (Array.isArray(stored)) {
-				for (let i = stored.length - 1; i >= 0 && recent.size < maxEntries; i--) {
-					const url = safeUrl(stored[i])
-					if (url) recent.add(url)
-				}
+		const stored: unknown = storedJson(key)
+		const recent = new Set<string>()
+		if (Array.isArray(stored)) {
+			for (let i = stored.length - 1; i >= 0 && recent.size < maxEntries; i--) {
+				const url = safeUrl(stored[i])
+				if (url) recent.add(url)
 			}
-			return new Set([...recent].reverse())
-		} catch {
-			return new Set()
 		}
+		return new Set([...recent].reverse())
 	}
 
 	const save = (entries: Set<string>): void => {
-		try {
-			localStorage.setItem(key, JSON.stringify([...entries]))
-		} catch {}
+		storeJson(key, [...entries])
 	}
 
 	const current = (): Set<string> => {

@@ -1,8 +1,8 @@
-import { AGE_STEPS, type AgeRange, ageStatus } from '../age-range'
-import { locale, m, message } from '../i18n'
-import type { FeedItem } from '../sources/types'
-import { DAY, HOUR, MINUTE, WEEK } from '../time'
-import { el } from './dom'
+import { AGE_STEPS, type AgeRange, ageStatus } from '../age-range.ts'
+import { locale, m, message } from '../i18n/index.ts'
+import type { FeedItem } from '../sources/types.ts'
+import { DAY, HOUR, MINUTE, WEEK } from '../time.ts'
+import { el } from './dom.ts'
 
 const TIMELINE = AGE_STEPS.toReversed()
 const LAST = TIMELINE.length - 1

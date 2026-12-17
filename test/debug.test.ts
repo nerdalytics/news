@@ -22,7 +22,7 @@ describe('debug panel', () => {
 	it('shows the last three events and copies older entries from the full log', async () => {
 		const writeText = vi.fn((_text: string) => Promise.resolve())
 		vi.stubGlobal('navigator', { clipboard: { writeText }, userAgent: 'test' })
-		await import('../src/debug')
+		await import('../src/debug.ts')
 		vi.useFakeTimers()
 		const panel = document.querySelector('.debug')
 		const row = document.createElement('label')
@@ -66,7 +66,7 @@ describe('debug panel', () => {
 			return true
 		})
 		Object.defineProperty(document, 'execCommand', { configurable: true, value: copy })
-		await import('../src/debug')
+		await import('../src/debug.ts')
 		vi.useFakeTimers()
 		pointer('pointerdown', 100, 100)
 		pointer('pointermove', 106, 108)
@@ -80,7 +80,7 @@ describe('debug panel', () => {
 	it('drags instead of copying once past the slop', async () => {
 		const writeText = vi.fn((_text: string) => Promise.resolve())
 		vi.stubGlobal('navigator', { clipboard: { writeText }, userAgent: 'test' })
-		await import('../src/debug')
+		await import('../src/debug.ts')
 		const panel = document.querySelector<HTMLElement>('.debug')
 		pointer('pointerdown', 100, 100)
 		pointer('pointermove', 140, 120)

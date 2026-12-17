@@ -1,6 +1,6 @@
-import { el, icon, prefersReducedMotion } from './dom'
-import { PULL_COMMIT_PX, pullCommits, pullDistance, SLOP_PX } from './gestures'
-import { SPIN_MS, TICK_MS } from './motion'
+import { el, icon, prefersReducedMotion } from './dom.ts'
+import { PULL_COMMIT_PX, pullCommits, pullDistance, SLOP_PX } from './gestures.ts'
+import { SPIN_MS, TICK_MS } from './motion.ts'
 
 const PULL_DEG_PER_PX = 4
 const FULL_TURN_DEG = 360
@@ -54,14 +54,21 @@ export function enablePullToRefresh(options: PullOptions): void {
 		refreshing = true
 		indicator.classList.add('is-refreshing')
 		spinFrom(distance * PULL_DEG_PER_PX, true)
-		await options.onRefresh(target).catch(() => {})
+		try {
+			await options.onRefresh(target)
+			const completed = spin
+			setTimeout(() => {
+				if (spin !== completed) return
+				spin?.cancel()
+				spin = undefined
+			}, TICK_MS)
+		} catch {
+			spin?.cancel()
+			spin = undefined
+		}
 		indicator.classList.remove('is-refreshing')
 		refreshing = false
 		place(0)
-		setTimeout(() => {
-			spin?.cancel()
-			spin = undefined
-		}, TICK_MS)
 	}
 
 	function onMove(event: TouchEvent): void {

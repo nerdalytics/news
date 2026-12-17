@@ -61,7 +61,7 @@ function checkParser(fn, model) {
 		}
 		if (
 			!xml &&
-			source?.from === './schema' &&
+			source?.from === './schema.ts' &&
 			(source.name === 'feedRows' || source.name === 'feedValue') &&
 			args[0]?.text === value.text &&
 			args.length >= 2
@@ -126,9 +126,9 @@ function checkedUrl(expr, model, path) {
 	}
 	if (value.kind !== 'JS_CALL_EXPRESSION') return false
 	const fn = imported(value.callee, model)
-	if (fn?.name === 'safeUrl' && ['../format', './format'].includes(fn.from)) return true
-	if (fn?.name === 'currentPage' && ['../project', './project'].includes(fn.from)) return true
-	if (fn?.name === 'destination' && fn.from === './route') return true
+	if (fn?.name === 'safeUrl' && ['../format.ts', './format.ts'].includes(fn.from)) return true
+	if (fn?.name === 'currentPage' && ['../project.ts', './project.ts'].includes(fn.from)) return true
+	if (fn?.name === 'destination' && fn.from === './route.ts') return true
 	return (
 		(value.callee.text === 'URL.createObjectURL' && path.endsWith('/ui/backup-dialog.ts')) ||
 		(value.callee.text === 'readerLink' && path.endsWith('/welcome/main.ts'))
@@ -140,7 +140,7 @@ function feedConsumer(node, model, path) {
 	const callee = argumentOf(node.parent)?.callee
 	const source = imported(callee, model)
 	if (source) {
-		if (source.from === './schema')
+		if (source.from === './schema.ts')
 			return source.name === 'feedRows' && imported(node.callee, model)?.name === 'getJson'
 		return source.from.startsWith('./') && parserName.test(source.name)
 	}
@@ -219,7 +219,8 @@ function checkRead(node, model, path) {
 	const callee = argumentOf(node)?.callee
 	const source = imported(callee, model)
 	if (field === 'cookie' && ['document', 'window.document'].includes(receiver)) {
-		if (source?.name === 'parseCookies' && ['./cookies', '../cookies'].includes(source.from)) return
+		if (source?.name === 'parseCookies' && ['./cookies.ts', '../cookies.ts'].includes(source.from))
+			return
 		if (
 			path.endsWith('/src/cookies.ts') &&
 			callee?.text === 'parseCookies' &&
@@ -229,15 +230,19 @@ function checkRead(node, model, path) {
 		report(node, 'Read cookies through parseCookies or readCookie.')
 	}
 	if (field === 'search' && location && !path.endsWith('/src/entry.ts')) {
-		if (source?.name === 'navigationQuery' && ['./route', '../route'].includes(source.from)) return
+		if (source?.name === 'navigationQuery' && ['./route.ts', '../route.ts'].includes(source.from))
+			return
 		report(node, 'Read query parameters through navigationQuery.')
 	}
 	if (field === 'value' && receiver === 'search') {
-		if (source?.name === 'searchText' && ['../validation', './validation'].includes(source.from))
+		if (
+			source?.name === 'searchText' &&
+			['../validation.ts', './validation.ts'].includes(source.from)
+		)
 			return
 		if (
 			source?.name === 'sourceSearch' &&
-			['../source-search', './source-search'].includes(source.from)
+			['../source-search.ts', './source-search.ts'].includes(source.from)
 		)
 			return
 		report(node, 'Read the search field through sourceSearch or searchText.')

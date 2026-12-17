@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { locale, m } from '../src/i18n'
-import { describeError, getJson, getText, HttpError, retryAtFrom } from '../src/net'
+import { locale, m } from '../src/i18n/index.ts'
+import { describeError, getJson, getText, HttpError, retryAtFrom } from '../src/net.ts'
 
 describe('retryAtFrom', () => {
 	const now = 1_000_000

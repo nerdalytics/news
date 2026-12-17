@@ -1,5 +1,5 @@
-import { DAY, HOUR, MINUTE, WEEK } from './time'
-import { isRecord } from './validation'
+import { DAY, HOUR, MINUTE, WEEK } from './time.ts'
+import { isRecord } from './validation.ts'
 
 export interface AgeRange {
 	min: number

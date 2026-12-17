@@ -1,9 +1,9 @@
-import { count, timeAgo } from '../format'
-import { locale, m } from '../i18n'
-import { sourceById } from '../sources/index'
-import type { SourceMeta } from '../sources/types'
-import { HOUR } from '../time'
-import { el, mountBadgeIcon, prefersReducedMotion } from '../ui/dom'
+import { count, timeAgo } from '../format.ts'
+import { locale, m } from '../i18n/index.ts'
+import { sourceById } from '../sources/index.ts'
+import type { SourceMeta } from '../sources/types.ts'
+import { HOUR } from '../time.ts'
+import { el, mountBadgeIcon, prefersReducedMotion } from '../ui/dom.ts'
 
 const example = m.examples
 function discussion(points: number, comments: number, hours?: number): string {

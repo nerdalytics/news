@@ -1,5 +1,5 @@
-import { DAY, SECOND } from './time'
-import { CLOCK_SKEW, isRecord, isSourceId, storedJson, timestamp } from './validation'
+import { DAY, SECOND } from './time.ts'
+import { CLOCK_SKEW, isRecord, isSourceId, storedJson, storeJson, timestamp } from './validation.ts'
 
 export const READING_KEY = 'thenews:reading:v1'
 export const REPORT_DAYS = 30
@@ -47,11 +47,8 @@ export function validHistory(value: unknown): value is History {
 }
 
 function load(): History | undefined {
-	try {
-		const raw = storedJson(READING_KEY)
-		if (validHistory(raw)) return raw
-	} catch {}
-	return undefined
+	const raw = storedJson(READING_KEY)
+	return validHistory(raw) ? raw : undefined
 }
 
 function day(time: number): number {
@@ -100,9 +97,7 @@ export class ReadingHistory {
 		if (this.pending === undefined) return
 		window.clearTimeout(this.pending)
 		this.pending = undefined
-		try {
-			localStorage.setItem(READING_KEY, JSON.stringify(this.data))
-		} catch {}
+		storeJson(READING_KEY, this.data)
 	}
 
 	reset(): void {

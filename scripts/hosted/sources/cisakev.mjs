@@ -1,6 +1,7 @@
 import { getJson } from '../lib.mjs'
 
-const ENDPOINT = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
+const ENDPOINT =
+	'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
 
 export default async function fetchItems() {
 	const catalog = await getJson(ENDPOINT)

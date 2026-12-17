@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PULL_COMMIT_PX, PULL_MAX_PX, PULL_RESISTANCE } from '../src/ui/gestures'
-import { SPIN_MS } from '../src/ui/motion'
-import { enablePullToRefresh } from '../src/ui/pull'
+import { PULL_COMMIT_PX, PULL_MAX_PX, PULL_RESISTANCE } from '../src/ui/gestures.ts'
+import { SPIN_MS, TICK_MS } from '../src/ui/motion.ts'
+import { enablePullToRefresh } from '../src/ui/pull.ts'
 
 const PULL_DEG_PER_PX = 4
 
@@ -37,6 +37,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+	vi.useRealTimers()
 	vi.unstubAllGlobals()
 	vi.restoreAllMocks()
 	Reflect.deleteProperty(Element.prototype, 'animate')
@@ -44,6 +45,46 @@ afterEach(() => {
 })
 
 describe('pull to refresh motion', () => {
+	it('releases an upward gesture even if the finger then moves down', () => {
+		touch('touchstart', 100, column)
+		touch('touchmove', 60, column, true)
+		touch('touchmove', 500, column, true)
+		touch('touchend', 500, column)
+		expect(indicator().classList.contains('is-pulling')).toBe(false)
+		expect(onRefresh).not.toHaveBeenCalled()
+		expect(animate).not.toHaveBeenCalled()
+	})
+
+	it('stops the spinner after a failed refresh and accepts the next pull', async () => {
+		vi.useFakeTimers()
+		let finish!: () => void
+		const retry = new Promise<void>((resolve) => {
+			finish = resolve
+		})
+		onRefresh.mockRejectedValueOnce(new Error('offline')).mockReturnValueOnce(retry)
+		const cancel = vi.fn()
+		const retryCancel = vi.fn()
+		animate.mockReturnValueOnce({ cancel }).mockReturnValueOnce({ cancel: retryCancel })
+		function pull() {
+			touch('touchstart', 0, column)
+			touch('touchmove', 300, column, true)
+			touch('touchend', 300, column)
+		}
+		pull()
+		await Promise.resolve()
+		expect(cancel).toHaveBeenCalledOnce()
+		expect(indicator().classList.contains('is-refreshing')).toBe(false)
+		expect(indicator().style.getPropertyValue('--pull')).toBe('0px')
+		pull()
+		expect(onRefresh).toHaveBeenCalledTimes(2)
+		await vi.advanceTimersByTimeAsync(TICK_MS)
+		expect(retryCancel).not.toHaveBeenCalled()
+		expect(cancel).toHaveBeenCalledOnce()
+		finish()
+		await vi.advanceTimersByTimeAsync(TICK_MS)
+		expect(retryCancel).toHaveBeenCalledOnce()
+	})
+
 	it('tracks the pull with a clockwise rotation fixed to the surface', () => {
 		touch('touchstart', 0, column)
 		touch('touchmove', 200, column, true)

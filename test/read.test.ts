@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const KEY = 'thenews:read:v1'
 
-function load(): Promise<typeof import('../src/read')> {
+function load(): Promise<typeof import('../src/read.ts')> {
 	vi.resetModules()
-	return import('../src/read')
+	return import('../src/read.ts')
 }
 
 describe('read links', () => {

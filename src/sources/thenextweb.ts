@@ -1,6 +1,6 @@
-import { safeUrl } from '../format'
-import { getText } from '../net'
-import { type FeedItem, LIMIT, type SourceAdapter } from './types'
+import { safeUrl } from '../format.ts'
+import { getText } from '../net.ts'
+import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
 const ENDPOINT = 'https://thenextweb.com/feed'
 

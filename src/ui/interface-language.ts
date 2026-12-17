@@ -1,8 +1,8 @@
-import { readCookie, replaceCookie } from '../cookies'
+import { readCookie, replaceCookie } from '../cookies.ts'
 import { MAX_URL_LENGTH } from '../feed-input.mjs'
-import { isLanguage, languageCookie, languageNames, m, selected } from '../i18n'
-import { navigationQuery } from '../route'
-import { el } from './dom'
+import { isLanguage, languageCookie, languageNames, m, selected } from '../i18n/index.ts'
+import { navigationQuery } from '../route.ts'
+import { el } from './dom.ts'
 
 export function interfaceLanguage(draft?: () => string): HTMLLabelElement {
 	const label = el('label', 'interface-language')
@@ -19,10 +19,14 @@ export function interfaceLanguage(draft?: () => string): HTMLLabelElement {
 		url.search = navigationQuery(url.search)
 		const choice = select.value
 		if (choice && !isLanguage(choice)) return
+		let saved: boolean
 		try {
 			replaceCookie(languageCookie, choice || null, new URL('../', document.baseURI).pathname)
-		} catch {}
-		if ((readCookie(languageCookie) ?? '') === choice) url.searchParams.delete('lang')
+			saved = (readCookie(languageCookie) ?? '') === choice
+		} catch {
+			saved = false
+		}
+		if (saved) url.searchParams.delete('lang')
 		else url.searchParams.set('lang', choice || 'auto')
 		history.replaceState({ ...history.state, languageDraft: draft?.() }, '', url)
 		location.reload()

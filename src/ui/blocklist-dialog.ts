@@ -1,18 +1,18 @@
-import { compileBlocklist } from '../blocklist'
-import { peek } from '../cache'
-import { m, message } from '../i18n'
+import { compileBlocklist } from '../blocklist.ts'
+import { peek } from '../cache.ts'
+import { m, message } from '../i18n/index.ts'
 import {
 	getBlocklist,
 	MAX_EXPRESSION,
 	MAX_KEYWORDS,
 	parseBlockedMode,
 	setBlocklist,
-} from '../settings'
-import { sourceById } from '../sources/index'
-import { plainText } from '../validation'
-import { ageRangeControl } from './age-range'
-import { blockedModeSelect } from './blocked-mode-select'
-import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
+} from '../settings.ts'
+import { sourceById } from '../sources/index.ts'
+import { plainText } from '../validation.ts'
+import { ageRangeControl } from './age-range.ts'
+import { blockedModeSelect } from './blocked-mode-select.ts'
+import { dialogCloseButton, el, enableOutsideDismiss } from './dom.ts'
 
 const SEPARATORS_PATTERN = /[\n,]/
 

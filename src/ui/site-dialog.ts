@@ -1,8 +1,8 @@
-import { m, message } from '../i18n'
-import { reading } from '../reading'
-import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../settings'
-import { HEAT, recordHeat } from '../temperature'
-import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
+import { m, message } from '../i18n/index.ts'
+import { reading } from '../reading.ts'
+import { getSettings, isBlocked, isFavorite, setBlocked, setFavorite } from '../settings.ts'
+import { HEAT, recordHeat } from '../temperature.ts'
+import { dialogCloseButton, el, enableOutsideDismiss } from './dom.ts'
 
 let dialog: HTMLDialogElement | undefined
 let site = ''

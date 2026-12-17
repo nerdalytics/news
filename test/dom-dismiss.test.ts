@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, type Mock, vi } from 'vitest'
-import { enableOutsideDismiss } from '../src/ui/dom'
+import { enableOutsideDismiss } from '../src/ui/dom.ts'
 
 function makeDialog(): { dialog: HTMLDialogElement; close: Mock } {
 	const dialog = document.createElement('dialog')

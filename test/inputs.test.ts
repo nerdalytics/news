@@ -1,18 +1,18 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { isRecent } from '../src/availability'
-import { peek } from '../src/cache'
-import { parseCookies, replaceCookie } from '../src/cookies'
-import { htmlToText, safeUrl } from '../src/format'
-import { launchIntent } from '../src/launch'
-import { projectRoot } from '../src/project'
-import { destination } from '../src/route'
-import { parseBlocked, parseBlocklists, parseDescLines, parseSwipe } from '../src/settings'
-import { sourceSearch } from '../src/source-search'
-import { sourceById } from '../src/sources/index'
-import { readStats, recordClick } from '../src/stats'
-import { temperature } from '../src/temperature'
-import { openInBrowser } from '../src/ui/open'
-import { createUrlList } from '../src/url-list'
+import { isRecent } from '../src/availability.ts'
+import { peek } from '../src/cache.ts'
+import { parseCookies, replaceCookie } from '../src/cookies.ts'
+import { htmlToText, safeUrl } from '../src/format.ts'
+import { launchIntent } from '../src/launch.ts'
+import { projectRoot } from '../src/project.ts'
+import { destination } from '../src/route.ts'
+import { parseBlocked, parseBlocklists, parseDescLines, parseSwipe } from '../src/settings.ts'
+import { sourceSearch } from '../src/source-search.ts'
+import { sourceById } from '../src/sources/index.ts'
+import { readStats, recordClick } from '../src/stats.ts'
+import { temperature } from '../src/temperature.ts'
+import { openInBrowser } from '../src/ui/open.ts'
+import { createUrlList } from '../src/url-list.ts'
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -183,8 +183,8 @@ it('stops reading an oversized response even without a length header', async () 
 })
 
 it('applies the same advanced filter limits during editing and backup import', async () => {
-	const { compileBlocklist } = await import('../src/blocklist')
-	const { exportBackup, parseBackup } = await import('../src/backup')
+	const { compileBlocklist } = await import('../src/blocklist.ts')
+	const { exportBackup, parseBackup } = await import('../src/backup.ts')
 	expect(compileBlocklist([], 'news|blog')?.test('News')).toBe(true)
 	for (const advanced of ['a'.repeat(513), 'news(?=letter)']) {
 		expect(compileBlocklist(['blog'], advanced)).toBeNull()
@@ -202,7 +202,7 @@ it('applies the same advanced filter limits during editing and backup import', a
 })
 
 it('keeps reset navigation on the same origin when the path starts with two slashes', async () => {
-	const { currentPage } = await import('../src/project')
+	const { currentPage } = await import('../src/project.ts')
 	const local = new URL(location.href)
 	local.pathname = '//other.example/path/'
 	history.replaceState(null, '', local)
@@ -210,7 +210,7 @@ it('keeps reset navigation on the same origin when the path starts with two slas
 })
 
 it('only forwards valid story numbers from the discovery feed', async () => {
-	const { default: stories } = await import('../src/sources/showhn')
+	const { default: stories } = await import('../src/sources/showhn.ts')
 	const fetcher = vi
 		.spyOn(window, 'fetch')
 		.mockResolvedValueOnce(Response.json([123, 'abc', null, -1, 1.2, 456]))

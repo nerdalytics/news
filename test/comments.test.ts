@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { commentLines, extract } from '../scripts/comments.mjs'
+import { commentLines, extract, isExempt } from '../scripts/comments.mjs'
 
 const dir = mkdtempSync(join(tmpdir(), 'comments-test-'))
 let seq = 0
@@ -16,6 +16,23 @@ function extractFrom(source: string, ext: string) {
 	writeFileSync(path, source)
 	return extract(path)
 }
+
+describe('comment exemptions', () => {
+	it.each(['', '-all', '-start', '-end'])('allows biome-ignore%s only in tests', (suffix) => {
+		const directive = `// biome-ignore${suffix} lint/suspicious/noDebugger: fixture`
+		expect(isExempt('test/nested/example.test.ts', directive)).toBe(true)
+		expect(isExempt('src/example.test.ts', directive)).toBe(false)
+		expect(isExempt('scripts/hosted/run.mjs', directive)).toBe(false)
+		expect(isExempt('scripts/biome/check.mjs', directive)).toBe(false)
+	})
+
+	it('distinguishes directives from ordinary comments', () => {
+		expect(isExempt('test/example.ts', '// This mentions biome-ignore in prose.')).toBe(false)
+		expect(isExempt('test/example.css', '/* biome-ignore format: fixture */')).toBe(true)
+		expect(isExempt('test/example.html', '<!-- biome-ignore format: fixture -->')).toBe(true)
+		expect(isExempt('.github/workflows/pages.yml', '# v7.0.1')).toBe(true)
+	})
+})
 
 describe('scan via extract (.ts)', () => {
 	it('captures a line comment with its exact span', () => {

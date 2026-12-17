@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { env } from 'node:process'
 import { precompile } from '@ark/aot/unplugin'
 import type { HtmlTagDescriptor } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -7,8 +8,8 @@ import { localizeHtml } from './scripts/localize-html.ts'
 import { openGraph, pageRoute } from './scripts/open-graph.ts'
 import baseline from './test-baseline.json' with { type: 'json' }
 
-const buildId = process.env.GITHUB_SHA?.slice(0, 12) ?? `local-${Date.now()}`
-const repository = process.env.GITHUB_REPOSITORY ?? 'nerdalytics/news'
+const buildId = env.GITHUB_SHA?.slice(0, 12) ?? `local-${Date.now()}`
+const repository = env.GITHUB_REPOSITORY ?? 'nerdalytics/news'
 
 const readerTheme = readFileSync('app/theme.js', 'utf8').replaceAll('\r\n', '\n')
 

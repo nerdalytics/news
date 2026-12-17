@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { env, stderr } from 'node:process'
 import { responseBytes, webUrl } from '../../src/feed-input.mjs'
 
 const XML_CHARSET_PATTERN = /<\?xml[^>]*encoding=["']([\w-]+)["']/i
@@ -14,7 +15,7 @@ const MIN_ITEMS = 5
 export const LIMIT = 20
 
 function userAgent() {
-	const repository = process.env.GITHUB_REPOSITORY
+	const repository = env.GITHUB_REPOSITORY
 	return repository ? `feed-fetcher (+https://github.com/${repository})` : 'feed-fetcher'
 }
 
@@ -30,7 +31,7 @@ function retryDelay(value) {
 }
 
 function remainingTime() {
-	const deadline = process.env.HOSTED_FETCH_DEADLINE_MS
+	const deadline = env.HOSTED_FETCH_DEADLINE_MS
 	if (deadline === undefined) return Infinity
 	const remaining = Number(deadline) - Date.now()
 	if (!Number.isSafeInteger(remaining) || remaining <= 0) {
@@ -40,11 +41,12 @@ function remainingTime() {
 }
 
 async function request(url, init = {}) {
-	const send = () => fetch(url, {
-		...init,
-		headers: { 'User-Agent': userAgent(), ...init.headers },
-		signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remainingTime())),
-	})
+	const send = () =>
+		fetch(url, {
+			...init,
+			headers: { 'User-Agent': userAgent(), ...init.headers },
+			signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remainingTime())),
+		})
 	const response = await send()
 	if (response.ok) return response
 
@@ -57,7 +59,7 @@ async function request(url, init = {}) {
 	if (delay > MAX_RETRY_WAIT_MS || delay + TIMEOUT_MS > remainingTime()) {
 		throw new Error(`${message}, Retry-After exceeds the job's retry budget`)
 	}
-	console.warn(`${message}, retrying once after ${delay} ms`)
+	stderr.write(`${message}, retrying once after ${delay} ms\n`)
 	await new Promise((resolve) => {
 		setTimeout(resolve, delay)
 	})
@@ -68,7 +70,10 @@ async function request(url, init = {}) {
 }
 
 export async function getJson(url, init) {
-	const response = await request(url, { ...init, headers: { Accept: 'application/json', ...init?.headers } })
+	const response = await request(url, {
+		...init,
+		headers: { Accept: 'application/json', ...init?.headers },
+	})
 	return JSON.parse(new TextDecoder().decode(await responseBytes(response)))
 }
 
@@ -93,7 +98,9 @@ export async function fetchFeed(endpoint) {
 }
 
 export function validate(items) {
-	const valid = items.filter((item) => typeof item?.title === 'string' && item.title.trim() && webUrl(item.url))
+	const valid = items.filter(
+		(item) => typeof item?.title === 'string' && item.title.trim() && webUrl(item.url)
+	)
 	if (valid.length < MIN_ITEMS) {
 		throw new Error(`Only ${valid.length} usable entries, expected at least ${MIN_ITEMS}`)
 	}
@@ -112,7 +119,9 @@ const ENTITIES = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' }
 export function decodeXml(text) {
 	return text.replace(/&(#\d+|#x[0-9a-fA-F]+|[a-z]+);/g, (match, body) => {
 		if (body.startsWith('#')) {
-			const code = body.startsWith('#x') ? Number.parseInt(body.slice(2),16) : Number.parseInt(body.slice(1),10)
+			const code = body.startsWith('#x')
+				? Number.parseInt(body.slice(2), 16)
+				: Number.parseInt(body.slice(1), 10)
 			return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match
 		}
 		return Object.hasOwn(ENTITIES, body) ? ENTITIES[body] : match
@@ -129,15 +138,16 @@ function xmlTag(block, name) {
 }
 
 function atomLink(block) {
-	const alternate =
-		ALTERNATE_LINK_PATTERN.exec(block) ??
-		REVERSED_LINK_PATTERN.exec(block)
+	const alternate = ALTERNATE_LINK_PATTERN.exec(block) ?? REVERSED_LINK_PATTERN.exec(block)
 	const any = LINK_HREF_PATTERN.exec(block)
 	return decodeXml((alternate ?? any)?.[1] ?? '')
 }
 
 function stripHtml(text) {
-	return text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+	return text
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim()
 }
 
 export function parseFeed(xml) {

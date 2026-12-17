@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { stderr } from 'node:process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
 	decodeXml,
@@ -167,6 +168,7 @@ describe('hosted feed charset', () => {
 
 describe('hosted source retries', () => {
 	const url = 'https://example.com/feed'
+	const captureRetry = () => vi.spyOn(stderr, 'write').mockReturnValue(true)
 	const failure = (status: number, value?: string) =>
 		new Response('busy', { status, headers: value ? { 'Retry-After': value } : {} })
 
@@ -184,7 +186,7 @@ describe('hosted source retries', () => {
 	] as const)('waits for Retry-After on HTTP %i', async (status, value) => {
 		vi.useFakeTimers()
 		vi.setSystemTime(new Date('2026-12-17T08:00:00Z'))
-		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+		const warn = captureRetry()
 		const fetch = vi
 			.fn()
 			.mockResolvedValueOnce(failure(status, value))
@@ -217,6 +219,7 @@ describe('hosted source retries', () => {
 	})
 
 	it('shares the time spent waiting across both Smol Launch requests', async () => {
+		const warn = captureRetry()
 		const { default: load } = await import('../scripts/hosted/sources/smollaunch.mjs')
 		vi.useFakeTimers()
 		vi.stubEnv('HOSTED_FETCH_DEADLINE_MS', String(Date.now() + 240_000))
@@ -232,9 +235,13 @@ describe('hosted source retries', () => {
 		await vi.advanceTimersByTimeAsync(120_000)
 		await result
 		expect(fetch).toHaveBeenCalledTimes(3)
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			'smollaunch.com answered HTTP 429, retrying once after 120000 ms\n'
+		)
 	})
 
 	it('allows exactly enough time for the wait and a full retry with a fresh signal', async () => {
+		const warn = captureRetry()
 		vi.useFakeTimers()
 		vi.stubEnv('HOSTED_FETCH_DEADLINE_MS', String(Date.now() + 22_000))
 		vi.stubEnv('GITHUB_REPOSITORY', 'nerdalytics/news')
@@ -249,6 +256,9 @@ describe('hosted source retries', () => {
 		expect(fetch.mock.calls[1]?.[1].signal).not.toBe(fetch.mock.calls[0]?.[1].signal)
 		expect(fetch.mock.calls[1]?.[1].headers['User-Agent']).toBe(
 			'feed-fetcher (+https://github.com/nerdalytics/news)'
+		)
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			'example.com answered HTTP 429, retrying once after 2000 ms\n'
 		)
 	})
 
@@ -282,6 +292,7 @@ describe('hosted source retries', () => {
 	)
 
 	it('handles empty error bodies on both attempts and keeps the final status', async () => {
+		const warn = captureRetry()
 		vi.stubEnv('GITHUB_REPOSITORY', undefined)
 		const fetch = vi
 			.fn()
@@ -290,9 +301,13 @@ describe('hosted source retries', () => {
 		vi.stubGlobal('fetch', fetch)
 		await expect(getText(url)).rejects.toThrow('HTTP 503 after retry')
 		expect(fetch.mock.calls[0]?.[1].headers['User-Agent']).toBe('feed-fetcher')
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			'example.com answered HTTP 429, retrying once after 0 ms\n'
+		)
 	})
 
 	it('stops after one retry and preserves the query body', async () => {
+		const warn = captureRetry()
 		const fetch = vi
 			.fn()
 			.mockResolvedValueOnce(failure(429, '0'))
@@ -302,5 +317,8 @@ describe('hosted source retries', () => {
 		await expect(getJson(url, query)).rejects.toThrow('HTTP 503')
 		expect(fetch).toHaveBeenCalledTimes(2)
 		expect(fetch).toHaveBeenLastCalledWith(url, expect.objectContaining(query))
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			'example.com answered HTTP 429, retrying once after 0 ms\n'
+		)
 	})
 })

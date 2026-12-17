@@ -29,7 +29,10 @@ function folder(files: Record<string, string>): string {
 
 function run(dir: string, mode: string): { code: number; out: string } {
 	try {
-		return { code: 0, out: execFileSync('sh', [script, mode], { cwd: dir, encoding: 'utf8' }) }
+		return {
+			code: 0,
+			out: execFileSync('sh', [script, mode], { cwd: dir, encoding: 'utf8', stdio: 'pipe' }),
+		}
 	} catch (error) {
 		const failure = error as { status?: number; stdout?: string; stderr?: string }
 		return { code: failure.status ?? 1, out: `${failure.stdout ?? ''}${failure.stderr ?? ''}` }
@@ -98,7 +101,9 @@ describe('scripts/adr.sh --check', () => {
 				'Supersedes ADR 0001\n\n## Decision'
 			),
 		})
-		expect(run(dir, '--check').code).toBe(1)
+		const result = run(dir, '--check')
+		expect(result.code).toBe(1)
+		expect(result.out).toContain("must contain the line 'Replaces ADR 0001'")
 	})
 
 	it('allows a superseded ADR to describe its historical decision in prose', () => {

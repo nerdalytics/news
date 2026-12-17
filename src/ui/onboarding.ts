@@ -1,7 +1,7 @@
-import { isAvailable, onAvailabilityChange } from '../availability'
-import { refresh } from '../cache'
-import { checkHosted } from '../hosted-check'
-import { m, message } from '../i18n'
+import { isAvailable, onAvailabilityChange } from '../availability.ts'
+import { refresh } from '../cache.ts'
+import { checkHosted } from '../hosted-check.ts'
+import { m, message } from '../i18n/index.ts'
 import {
 	getSettings,
 	parseSources,
@@ -9,20 +9,22 @@ import {
 	serializeSources,
 	updateSettings,
 	withHiddenSources,
-} from '../settings'
-import { sourceById } from '../sources/index'
-import { LIMIT } from '../sources/types'
-import { el, staticIcon } from './dom'
-import { interfaceLanguage, takeLanguageDraft } from './interface-language'
-import { createSourceList } from './source-list'
+} from '../settings.ts'
+import { sourceById } from '../sources/index.ts'
+import { LIMIT } from '../sources/types.ts'
+import { el, staticIcon } from './dom.ts'
+import { interfaceLanguage, takeLanguageDraft } from './interface-language.ts'
+import { createSourceList } from './source-list.ts'
 
 function warmUp(sources: readonly SourceSetting[], started: Set<string>): void {
+	const requests: Promise<unknown>[] = []
 	for (const { enabled, id } of sources) {
 		const source = sourceById(id)
 		if (!enabled || !source || started.has(id)) continue
 		started.add(id)
-		refresh(source, 'low').catch(() => {})
+		requests.push(refresh(source, 'low'))
 	}
+	void Promise.allSettled(requests)
 }
 
 export function showOnboarding(picks: readonly string[] = []): void {
@@ -35,7 +37,7 @@ export function showOnboarding(picks: readonly string[] = []): void {
 	mark.append(staticIcon('mark'))
 	const backup = el('button', 'link-btn', m.backup.title)
 	backup.type = 'button'
-	backup.onclick = async () => (await import('./backup-dialog')).openBackupDialog()
+	backup.onclick = async () => (await import('./backup-dialog.ts')).openBackupDialog()
 	mark.append(backup)
 	const title = el('h1', undefined, m.onboarding.title)
 	title.id = 'onboarding-title'

@@ -1,6 +1,6 @@
-import { m, message } from '../i18n'
-import { LANGUAGES, type Language } from '../sources/types'
-import { el } from './dom'
+import { m, message } from '../i18n/index.ts'
+import { LANGUAGES, type Language } from '../sources/types.ts'
+import { el } from './dom.ts'
 
 export function createLanguageFilter(onChange: () => void) {
 	const element = el('details', 'language-filter')

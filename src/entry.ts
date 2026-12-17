@@ -1,5 +1,5 @@
-import { projectRoot } from './project'
-import { destination } from './route'
+import { projectRoot } from './project.ts'
+import { destination } from './route.ts'
 
 const standalone =
 	matchMedia('(display-mode: standalone)').matches ||

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { exportBackup, MAX_BACKUP_BYTES } from '../src/backup'
-import { readCookie, replaceCookie } from '../src/cookies'
-import { m } from '../src/i18n'
-import { openBackupDialog } from '../src/ui/backup-dialog'
+import { exportBackup, MAX_BACKUP_BYTES } from '../src/backup.ts'
+import { readCookie, replaceCookie } from '../src/cookies.ts'
+import { m } from '../src/i18n/index.ts'
+import { openBackupDialog } from '../src/ui/backup-dialog.ts'
 
 beforeEach(() => {
 	HTMLDialogElement.prototype.showModal = function () {

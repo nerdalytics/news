@@ -4,10 +4,10 @@ import {
 	MAX_BACKUP_BYTES,
 	parseBackup,
 	restoreBackup,
-} from '../backup'
-import { m, message } from '../i18n'
-import { currentPage } from '../project'
-import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
+} from '../backup.ts'
+import { m, message } from '../i18n/index.ts'
+import { currentPage } from '../project.ts'
+import { dialogCloseButton, el, enableOutsideDismiss } from './dom.ts'
 
 function downloadBackup(): void {
 	const blob = new Blob([exportBackup()], { type: 'application/json' })

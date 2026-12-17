@@ -1,8 +1,8 @@
 import { type } from 'arktype'
-import { safeUrl } from '../format'
-import { getJson } from '../net'
-import { feedRows, integer, optionalText, text } from './schema'
-import { type FeedItem, LIMIT, type SourceAdapter } from './types'
+import { safeUrl } from '../format.ts'
+import { getJson } from '../net.ts'
+import { feedRows, integer, optionalText, text } from './schema.ts'
+import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
 const DEFAULT_INSTANCE = 'https://lemmy.world'
 const SPARE_POSTS = 10

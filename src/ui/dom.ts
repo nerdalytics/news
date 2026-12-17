@@ -1,5 +1,5 @@
-import { safeUrl } from '../format'
-import type { SourceMeta } from '../sources/types'
+import { safeUrl } from '../format.ts'
+import type { SourceMeta } from '../sources/types.ts'
 
 export function el<K extends keyof HTMLElementTagNameMap>(
 	tag: K,

@@ -1,9 +1,9 @@
 import { type } from 'arktype'
-import { safeUrl, utcDate } from '../format'
-import { getJson } from '../net'
-import { DAY } from '../time'
-import { feedRows, integer, optionalText, text } from './schema'
-import { type FeedItem, LIMIT, type SourceAdapter } from './types'
+import { safeUrl, utcDate } from '../format.ts'
+import { getJson } from '../net.ts'
+import { DAY } from '../time.ts'
+import { feedRows, integer, optionalText, text } from './schema.ts'
+import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
 const SEARCH_URL = 'https://api.github.com/search/repositories'
 const WINDOW_DAYS = 7

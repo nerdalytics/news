@@ -35,7 +35,10 @@ const goodCopy = [
 	"new Option(m.common.automatic, 'auto')",
 	"getText('https://example.org/stories', ctx, type)",
 ]
-const inputImports = ["import {feedRows} from './schema'", "import {safeUrl} from '../format'"]
+const inputImports = [
+	"import {feedRows} from './schema.ts'",
+	"import {safeUrl} from '../format.ts'",
+]
 const unchecked = [
 	'function parsePrivate(raw: any) { return raw.list } async function load() { return parsePrivate(await getJson(url, ctx)) }',
 	'const build = sessionStorage.getItem(key)',
@@ -75,20 +78,20 @@ const unchecked = [
 	'export function parseFake(input: unknown) { function feedRows() {} return feedRows(input, schema) }',
 ]
 const checked = [
-	"import {getText} from '../net'",
+	"import {getText} from '../net.ts'",
 	"function parseAtom(xml:string) { return new DOMParser().parseFromString(xml,'application/xml') }",
 	'async function atom() { return parseAtom(await getText(endpoint, ctx, mime)) }',
-	"import {feedValue} from './schema'",
+	"import {feedValue} from './schema.ts'",
 	'export const parseSnapshot = (input:unknown) => feedValue(input, snapshot)',
 	"export function parseXML(xml:string) { return new DOMParser().parseFromString(xml,'application/xml') }",
-	"import {parseCookies} from '../cookies'",
-	"import {navigationQuery} from '../route'",
-	"import {searchText} from '../validation'",
+	"import {parseCookies} from '../cookies.ts'",
+	"import {navigationQuery} from '../route.ts'",
+	"import {searchText} from '../validation.ts'",
 	'const query = searchText(search.value)',
 	'const params = new URLSearchParams(navigationQuery(location.search))',
-	"import {feedRows as decode} from './schema'",
-	"import {safeUrl as checkUrl} from '../format'",
-	"import {getJson} from '../net'",
+	"import {feedRows as decode} from './schema.ts'",
+	"import {safeUrl as checkUrl} from '../format.ts'",
+	"import {getJson} from '../net.ts'",
 	"export const parse = (input:unknown) => decode(input,schema,'items')",
 	'async function fetchFeed() { return parse(await getJson(endpoint, ctx)) }',
 	'const url = checkUrl(raw); const copy = url; if (copy) link.href = copy',
@@ -108,6 +111,7 @@ function lint(...args) {
 		[
 			resolve('node_modules/@biomejs/biome/bin/biome'),
 			'lint',
+			'--error-on-warnings',
 			'--max-diagnostics=none',
 			'--reporter=json',
 			...args,
@@ -118,11 +122,94 @@ function lint(...args) {
 	const { diagnostics } = JSON.parse(run.stdout)
 	return diagnostics
 }
+function expectRuleLines(path, code, category, severity, lines) {
+	file(path, code)
+	const findings = lint(path).filter((entry) => entry.category === category)
+	assert.deepEqual(
+		findings.map((entry) => entry.location.start.line).sort((a, b) => a - b),
+		lines,
+		path
+	)
+	for (const entry of findings) assert.equal(entry.severity, severity, path)
+}
 try {
 	const config = JSON.parse(readFileSync('biome.json', 'utf8'))
 	config.vcs.enabled = false
 	file('biome.json', JSON.stringify(config))
 	cpSync('scripts/biome', join(dir, 'scripts/biome'), { recursive: true })
+	const browserFiles = [
+		'src/browser.ts',
+		'app/browser.js',
+		'welcome/browser.js',
+		'public/worker.js',
+	]
+	const nodeFiles = ['scripts/hosted/worker.mjs', 'scripts/build.mjs', 'vite.config.ts']
+	for (const path of [...browserFiles, ...nodeFiles])
+		file(
+			path,
+			"import { readFile } from 'node:fs/promises'\nconst read = () => readFile('feed.json')\nexport { read }\n"
+		)
+	const imports = lint(...browserFiles, ...nodeFiles)
+	const nodeImports = imports.filter(
+		(entry) => entry.category === 'lint/correctness/noNodejsModules'
+	)
+	assert.deepEqual(new Set(nodeImports.map((entry) => entry.location.path)), new Set(browserFiles))
+	const qwik = 'lint/correctness/useQwikValidLexicalScope'
+	assert.ok(!imports.some((entry) => entry.category === qwik))
+	file('package.json', JSON.stringify({ dependencies: { '@builder.io/qwik': '1.9.0' } }))
+	assert.ok(lint('src/browser.ts').some((entry) => entry.category === qwik))
+	rmSync(join(dir, 'package.json'))
+	const probe = 'src/bitwise.ts'
+	file(probe, 'export const mask = (value: bigint) => value & 1n\n')
+	const category = 'lint/suspicious/noBitwiseOperators'
+	const bitwise = lint(probe).find((d) => d.category === category)
+	assert.equal(bitwise?.severity, 'error')
+	config.linter.rules.suspicious.noBitwiseOperators = 'info'
+	file('biome.json', JSON.stringify(config))
+	const check = () =>
+		spawnSync(process.execPath, [resolve('scripts/biome/check.mjs'), probe], {
+			cwd: dir,
+			encoding: 'utf8',
+		})
+	const native = spawnSync(
+		process.execPath,
+		[
+			resolve('node_modules/@biomejs/biome/bin/biome'),
+			'check',
+			'--error-on-warnings',
+			'--reporter=json',
+			probe,
+		],
+		{ cwd: dir, encoding: 'utf8' }
+	)
+	assert.equal(native.status, 0, native.stderr)
+	assert.deepEqual(
+		JSON.parse(native.stdout).diagnostics.map((d) => d.severity),
+		['info']
+	)
+	const info = check()
+	assert.equal(info.status, 1)
+	assert.ok((info.stdout + info.stderr).includes(category))
+	assert.match(info.stderr, /informational diagnostics/)
+	file(probe, 'export const isZero = (value: bigint) => value === 0n\n')
+	const clean = check()
+	assert.equal(clean.status, 0, clean.stderr)
+	config.linter.rules.suspicious.noBitwiseOperators = 'error'
+	file('biome.json', JSON.stringify(config))
+	const operators = ['&', '<<', '|', '^']
+		.map((op, index) => `export const mask${index} = (value: bigint) => value ${op} 1n`)
+		.join('\n')
+	expectRuleLines('src/reading.ts', operators, category, 'error', [4])
+	expectRuleLines(probe, operators, category, 'error', [1, 2, 3, 4])
+	const selectors = [
+		':root:active-view-transition { opacity: 1; }',
+		'li::marker { color: red; }',
+		'details::details-content { opacity: 0; }',
+	].join('\n')
+	const baseline = 'lint/suspicious/useBaseline'
+	expectRuleLines('src/styles.css', selectors, baseline, 'warning', [3])
+	expectRuleLines('src/ui/stats.css', selectors, baseline, 'warning', [1, 2])
+	expectRuleLines('src/other.css', selectors, baseline, 'warning', [1, 2, 3])
 	file('src/sources/checked.ts', checked.join('\n'))
 	file('src/sources/unchecked.ts', [...inputImports, ...unchecked].join('\n'))
 	file('src/ui/copy.ts', [...badCopy, ...goodCopy].join('\n'))
@@ -296,7 +383,7 @@ async function load(urls) { for(const url of urls) await fetch(url) }`
 	])
 		assert.ok(rules.includes(`lint/${rule}`), rule)
 	process.stdout.write(
-		`Verified ${badCopy.length} inline copy examples, ${unchecked.length} unsafe input examples, JSX, project rules, accessibility, security, correctness and performance.\n`
+		`Verified ${badCopy.length} inline copy examples, ${unchecked.length} unsafe input examples, JSX, project rules, file-specific overrides, diagnostic severity, accessibility, security, correctness and performance.\n`
 	)
 } finally {
 	rmSync(dir, { recursive: true, force: true })

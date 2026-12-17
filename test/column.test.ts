@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Feed } from '../src/cache'
-import { deleteCookie } from '../src/cookies'
-import { sourceById } from '../src/sources/index'
-import type { FeedItem } from '../src/sources/types'
-import { DAY, HOUR } from '../src/time'
-import { siteOf } from '../src/ui/column'
+import type { Feed } from '../src/cache.ts'
+import { deleteCookie } from '../src/cookies.ts'
+import { sourceById } from '../src/sources/index.ts'
+import type { FeedItem } from '../src/sources/types.ts'
+import { DAY, HOUR } from '../src/time.ts'
+import { siteOf } from '../src/ui/column.ts'
 
 const item = (url: string): FeedItem => ({ id: '1', title: 'A title', url })
 
@@ -76,8 +76,8 @@ describe('Column status row', () => {
 			`thenews:feed:v1:${sourceId}`,
 			JSON.stringify({ fetchedAt: Date.now(), items: [item('https://example.com/a')] })
 		)
-		const { Column } = await import('../src/ui/column')
-		const { sourceById: byId } = await import('../src/sources/index')
+		const { Column } = await import('../src/ui/column.ts')
+		const { sourceById: byId } = await import('../src/sources/index.ts')
 		const column = new Column(
 			byId(sourceId)!,
 			() => {},
@@ -134,7 +134,7 @@ describe('Column reading controls', () => {
 
 	afterEach(() => {
 		vi.useRealTimers()
-		vi.doUnmock('../src/cache')
+		vi.doUnmock('../src/cache.ts')
 		vi.resetModules()
 	})
 
@@ -146,9 +146,9 @@ describe('Column reading controls', () => {
 			reject = fail
 		})
 		const refresh = vi.fn(() => pending)
-		vi.doMock('../src/cache', () => ({ peek: () => feed, isFresh: () => fresh, refresh }))
-		const { Column } = await import('../src/ui/column')
-		const { sourceById: byId } = await import('../src/sources/index')
+		vi.doMock('../src/cache.ts', () => ({ peek: () => feed, isFresh: () => fresh, refresh }))
+		const { Column } = await import('../src/ui/column.ts')
+		const { sourceById: byId } = await import('../src/sources/index.ts')
 		const column = new Column(byId('hn')!, vi.fn(), vi.fn())
 		return { column, refresh, resolve, reject }
 	}
@@ -231,7 +231,7 @@ describe('Column novelty', () => {
 	})
 
 	afterEach(() => {
-		vi.doUnmock('../src/cache')
+		vi.doUnmock('../src/cache.ts')
 		vi.resetModules()
 		document.body.replaceChildren()
 	})
@@ -242,8 +242,8 @@ describe('Column novelty', () => {
 			`thenews:feed:v1:${sourceId}`,
 			JSON.stringify({ fetchedAt: Date.now(), items })
 		)
-		const { Column } = await import('../src/ui/column')
-		const { sourceById: byId } = await import('../src/sources/index')
+		const { Column } = await import('../src/ui/column.ts')
+		const { sourceById: byId } = await import('../src/sources/index.ts')
 		return new Column(
 			byId(sourceId)!,
 			() => {},
@@ -302,7 +302,7 @@ describe('Column novelty', () => {
 		observer().intersect(B)
 		expect(column.hasUnseenItems()).toBe(false)
 		expect(changed).toHaveBeenCalledTimes(1)
-		const { isRead } = await import('../src/read')
+		const { isRead } = await import('../src/read.ts')
 		expect(isRead(A)).toBe(false)
 		expect(isRead(B)).toBe(false)
 	})
@@ -317,9 +317,9 @@ describe('Column novelty', () => {
 			'hn',
 			changed
 		)
-		const { setBlocked, setBlocklist } = await import('../src/settings')
-		const { hide } = await import('../src/hidden')
-		const { markRead, markUnread } = await import('../src/read')
+		const { setBlocked, setBlocklist } = await import('../src/settings.ts')
+		const { hide } = await import('../src/hidden.ts')
+		const { markRead, markUnread } = await import('../src/read.ts')
 		setBlocked('blocked-dot.example', true)
 		hide(hidden)
 		setBlocklist('hn', { keywords: ['filtered-dot'], advanced: '', mode: 'dim' })
@@ -466,7 +466,7 @@ describe('Column novelty', () => {
 	it('does not consume an entry hidden before a queued intersection is delivered', async () => {
 		const column = await columnWith([item(A), item(B)])
 		column.setVisible(true)
-		const { hide } = await import('../src/hidden')
+		const { hide } = await import('../src/hidden.ts')
 		hide(A)
 		column.restyle()
 		observer().intersect(A, B)
@@ -577,7 +577,7 @@ describe('Column novelty', () => {
 			dated(old, age.max + 1),
 			item(C),
 		])
-		const { setBlocklist } = await import('../src/settings')
+		const { setBlocklist } = await import('../src/settings.ts')
 		setBlocklist('hn', { keywords: ['/a'], advanced: '', mode: 'dim', age })
 		column.restyle()
 		expect(urls(column, '.item:not([hidden])')).toEqual([A, B, C])
@@ -622,7 +622,7 @@ describe('Column novelty', () => {
 	it('expires articles after a four-week maximum and cancels pending updates on removal', async () => {
 		vi.useFakeTimers()
 		const column = await columnWith([{ ...item(A), time: Date.now() }])
-		const { setBlocklist } = await import('../src/settings')
+		const { setBlocklist } = await import('../src/settings.ts')
 		const max = 28 * DAY
 		setBlocklist('hn', { keywords: [], advanced: '', mode: 'dim', age: { min: 0, max } })
 		column.restyle()
@@ -638,7 +638,7 @@ describe('Column novelty', () => {
 	})
 
 	it('dims and de-novelties items matching a source keyword blocklist', async () => {
-		const { setBlocklist } = await import('../src/settings')
+		const { setBlocklist } = await import('../src/settings.ts')
 		setBlocklist('hn', { keywords: ['rust'], advanced: '', mode: 'dim' })
 		const rusted: FeedItem = { id: '2', title: 'Rust 2.0 released', url: C }
 		const column = await columnWith([rusted, item(A)])
@@ -667,7 +667,7 @@ describe('Column novelty', () => {
 
 	it('hides and restores existing matching rows when their blocklist mode changes', async () => {
 		const column = await columnWith([{ ...item(A), title: 'Promo code' }, item(B)])
-		const { setBlocklist } = await import('../src/settings')
+		const { setBlocklist } = await import('../src/settings.ts')
 		setBlocklist('hn', { keywords: ['promo'], advanced: '', mode: 'hide' })
 		column.restyle()
 		expect(urls(column, '.item[data-url]:not([hidden])')).toEqual([B])
@@ -694,7 +694,7 @@ describe('Column novelty', () => {
 			}
 			localStorage.setItem('thenews:hidden:v1', JSON.stringify([links.manual]))
 			const column = await columnWith(Object.values(links).map(item))
-			const { updateSettings } = await import('../src/settings')
+			const { updateSettings } = await import('../src/settings.ts')
 			updateSettings({
 				blocked: ['blocked.example'],
 				blockedMode,
@@ -715,7 +715,7 @@ describe('Column novelty', () => {
 			isIntersecting: true,
 			target,
 		}))
-		const { setBlocklist } = await import('../src/settings')
+		const { setBlocklist } = await import('../src/settings.ts')
 		setBlocklist('hn', { keywords: ['promo'], advanced: '', mode: 'hide' })
 		column.restyle()
 		observer().deliver(queued)
@@ -744,7 +744,7 @@ describe('Column novelty', () => {
 		const blocked = 'https://blocked.example/x'
 		localStorage.setItem('thenews:blocked:v1', JSON.stringify(['blocked.example']))
 		const column = await columnWith([item(blocked), item(A)])
-		const { updateSettings } = await import('../src/settings')
+		const { updateSettings } = await import('../src/settings.ts')
 		updateSettings({ blockedMode: 'hide' })
 		column.restyle()
 		expect(urls(column, '.item[data-url]:not([hidden])')).toEqual([A])
@@ -755,7 +755,7 @@ describe('Column novelty', () => {
 		column.setVisible(true)
 		observer().intersect(A)
 		expect(unseenUrls(column)).toEqual([A])
-		const { setBlocked } = await import('../src/settings')
+		const { setBlocked } = await import('../src/settings.ts')
 		setBlocked('example.com', true)
 		column.restyle()
 		expect(unseenUrls(column)).toEqual([])
@@ -766,13 +766,13 @@ describe('Column novelty', () => {
 	it('keeps blocked items plain when a refresh repaints the visit', async () => {
 		vi.resetModules()
 		let current = { fetchedAt: Date.now(), items: [item(A)] }
-		vi.doMock('../src/cache', () => ({
+		vi.doMock('../src/cache.ts', () => ({
 			peek: () => current,
 			isFresh: () => true,
 			refresh: () => Promise.resolve(current),
 		}))
-		const { Column } = await import('../src/ui/column')
-		const { sourceById: byId } = await import('../src/sources/index')
+		const { Column } = await import('../src/ui/column.ts')
+		const { sourceById: byId } = await import('../src/sources/index.ts')
 		const column = new Column(
 			byId('hn')!,
 			() => {},
@@ -781,7 +781,7 @@ describe('Column novelty', () => {
 		column.setVisible(true)
 		observer().intersect(A)
 		expect(unseenUrls(column)).toEqual([A])
-		const { setBlocked } = await import('../src/settings')
+		const { setBlocked } = await import('../src/settings.ts')
 		setBlocked('example.com', true)
 		column.restyle()
 		current = { fetchedAt: Date.now(), items: [item(A)] }
@@ -806,7 +806,7 @@ describe('Column novelty', () => {
 		column.setVisible(true)
 		observer().intersect(A)
 		expect(unseenUrls(column)).toEqual([A])
-		const { markRead } = await import('../src/read')
+		const { markRead } = await import('../src/read.ts')
 		markRead(A)
 		column.restyle()
 		expect(unseenUrls(column)).toEqual([])
@@ -817,13 +817,13 @@ describe('Column novelty', () => {
 	it('keeps read items plain when a refresh repaints the visit', async () => {
 		vi.resetModules()
 		let current = { fetchedAt: Date.now(), items: [item(A)] }
-		vi.doMock('../src/cache', () => ({
+		vi.doMock('../src/cache.ts', () => ({
 			peek: () => current,
 			isFresh: () => true,
 			refresh: () => Promise.resolve(current),
 		}))
-		const { Column } = await import('../src/ui/column')
-		const { sourceById: byId } = await import('../src/sources/index')
+		const { Column } = await import('../src/ui/column.ts')
+		const { sourceById: byId } = await import('../src/sources/index.ts')
 		const column = new Column(
 			byId('hn')!,
 			() => {},
@@ -832,7 +832,7 @@ describe('Column novelty', () => {
 		column.setVisible(true)
 		observer().intersect(A)
 		expect(unseenUrls(column)).toEqual([A])
-		const { markRead } = await import('../src/read')
+		const { markRead } = await import('../src/read.ts')
 		markRead(A)
 		column.restyle()
 		current = { fetchedAt: Date.now(), items: [item(A)] }
@@ -846,7 +846,7 @@ describe('Column novelty', () => {
 		hn.setVisible(true)
 		observer().intersect(A)
 		expect(unseenUrls(hn)).toEqual([A])
-		const { markRead } = await import('../src/read')
+		const { markRead } = await import('../src/read.ts')
 		markRead(A)
 		const github = await columnWith([item(A)], 'github')
 		github.setVisible(true)
@@ -859,13 +859,13 @@ describe('Column novelty', () => {
 	it('keeps the visit bold and flashes only new arrivals on refresh', async () => {
 		vi.resetModules()
 		let current = { fetchedAt: Date.now(), items: [item(A), item(B)] }
-		vi.doMock('../src/cache', () => ({
+		vi.doMock('../src/cache.ts', () => ({
 			peek: () => current,
 			isFresh: () => true,
 			refresh: () => Promise.resolve(current),
 		}))
-		const { Column } = await import('../src/ui/column')
-		const { sourceById: byId } = await import('../src/sources/index')
+		const { Column } = await import('../src/ui/column.ts')
+		const { sourceById: byId } = await import('../src/sources/index.ts')
 		const column = new Column(
 			byId('hn')!,
 			() => {},
@@ -895,13 +895,13 @@ describe('Column novelty', () => {
 	it('ignores a queued intersection for an old row replaced during refresh', async () => {
 		vi.resetModules()
 		let current = { fetchedAt: Date.now(), items: [item(A), item(B), item(C)] }
-		vi.doMock('../src/cache', () => ({
+		vi.doMock('../src/cache.ts', () => ({
 			peek: () => current,
 			isFresh: () => true,
 			refresh: () => Promise.resolve(current),
 		}))
-		const { Column } = await import('../src/ui/column')
-		const { sourceById: byId } = await import('../src/sources/index')
+		const { Column } = await import('../src/ui/column.ts')
+		const { sourceById: byId } = await import('../src/sources/index.ts')
 		const column = new Column(
 			byId('hn')!,
 			() => {},

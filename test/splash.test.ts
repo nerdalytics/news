@@ -20,7 +20,7 @@ afterEach(() => {
 
 describe('splash', () => {
 	it('stays online 844ms even when the first source settles immediately', async () => {
-		const { hideSplash } = await import('../src/ui/splash')
+		const { hideSplash } = await import('../src/ui/splash.ts')
 		hideSplash()
 		vi.advanceTimersByTime(SPLASH_MS - LOGO_LEAD_MS - 1)
 		expect(splash.classList.contains('is-leaving')).toBe(false)
@@ -29,7 +29,7 @@ describe('splash', () => {
 	})
 
 	it('waits for the first source when it settles after the 844ms floor', async () => {
-		const { hideSplash } = await import('../src/ui/splash')
+		const { hideSplash } = await import('../src/ui/splash.ts')
 		vi.advanceTimersByTime(SPLASH_MS + 100)
 		expect(splash.classList.contains('is-leaving')).toBe(false)
 		hideSplash()
@@ -38,7 +38,7 @@ describe('splash', () => {
 	})
 
 	it('ignores a second finish call', async () => {
-		const { hideSplash } = await import('../src/ui/splash')
+		const { hideSplash } = await import('../src/ui/splash.ts')
 		hideSplash()
 		vi.advanceTimersByTime(SPLASH_MS)
 		splash.classList.remove('is-leaving')
@@ -48,7 +48,7 @@ describe('splash', () => {
 	})
 
 	it('coverUpdate brings the splash back for the reload', async () => {
-		const { coverUpdate, hideSplash } = await import('../src/ui/splash')
+		const { coverUpdate, hideSplash } = await import('../src/ui/splash.ts')
 		hideSplash()
 		vi.advanceTimersByTime(SPLASH_MS)
 		expect(splash.classList.contains('is-leaving')).toBe(true)

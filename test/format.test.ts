@@ -7,7 +7,7 @@ import {
 	safeUrl,
 	timeAgo,
 	utcDatePath,
-} from '../src/format'
+} from '../src/format.ts'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE

@@ -1,11 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { replaceCookie } from '../src/cookies'
-import { message, resolveLanguage } from '../src/i18n'
+import { replaceCookie } from '../src/cookies.ts'
 import de from '../src/i18n/de.json' with { type: 'json' }
 import en from '../src/i18n/en.json' with { type: 'json' }
 import es from '../src/i18n/es.json' with { type: 'json' }
 import fr from '../src/i18n/fr.json' with { type: 'json' }
-import { destination } from '../src/route'
+import { message, resolveLanguage } from '../src/i18n/index.ts'
+import { destination } from '../src/route.ts'
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -39,12 +39,12 @@ it.each([
 	async (tag, copy, comments, year, years) => {
 		vi.resetModules()
 		vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['pl-PL', tag])
-		const { m, locale } = await import('../src/i18n')
-		const { timeAgo, count, compact } = await import('../src/format')
-		const { sourceById } = await import('../src/sources/index')
-		const { createLanguageFilter } = await import('../src/ui/language-filter')
-		const { describeError } = await import('../src/net')
-		const { DAY } = await import('../src/time')
+		const { m, locale } = await import('../src/i18n/index.ts')
+		const { timeAgo, count, compact } = await import('../src/format.ts')
+		const { sourceById } = await import('../src/sources/index.ts')
+		const { createLanguageFilter } = await import('../src/ui/language-filter.ts')
+		const { describeError } = await import('../src/net.ts')
+		const { DAY } = await import('../src/time.ts')
 		expect(document.documentElement.lang).toBe(tag.split('-')[0])
 		expect(locale).toBe(tag)
 		expect(m).toEqual(copy)
@@ -77,11 +77,11 @@ it('shares a manual choice across pages without treating it as reader setup', as
 	replaceCookie('thenews_language', 'es', '/news/')
 	expect(destination(new URL('https://example.org/news/'), false).pathname).toBe('/news/welcome/')
 	history.replaceState(null, '', '/news/app/')
-	const { language } = await import('../src/i18n')
+	const { language } = await import('../src/i18n/index.ts')
 	expect(language).toBe('es')
-	const { isFirstVisit } = await import('../src/settings')
+	const { isFirstVisit } = await import('../src/settings.ts')
 	expect(isFirstVisit()).toBe(true)
-	const { interfaceLanguage } = await import('../src/ui/interface-language')
+	const { interfaceLanguage } = await import('../src/ui/interface-language.ts')
 	const picker = interfaceLanguage()
 	expect(picker.querySelector('span')?.textContent).toBe(es.common.interface)
 	expect(picker.querySelector('select')?.value).toBe('es')
@@ -106,7 +106,7 @@ it('renders a localized setup draft, including a pick that has not loaded yet', 
 	HTMLDialogElement.prototype.showModal = function () {
 		this.setAttribute('open', '')
 	}
-	const { showOnboarding } = await import('../src/ui/onboarding')
+	const { showOnboarding } = await import('../src/ui/onboarding.ts')
 	showOnboarding()
 	expect(document.querySelector('.onboarding h1')?.textContent).toBe(fr.onboarding.title)
 	expect(document.querySelector('.onboarding-hint')?.textContent).toBe(fr.onboarding.pending)
@@ -121,14 +121,14 @@ it('uses a temporary URL language even when cookies are unavailable', async () =
 	vi.spyOn(document, 'cookie', 'get').mockImplementation(() => {
 		throw new Error('denied')
 	})
-	expect((await import('../src/i18n')).language).toBe('de')
+	expect((await import('../src/i18n/index.ts')).language).toBe('de')
 })
 
 it('changes language across both pages, keeping only allowed parameters and a single-use draft', async () => {
 	history.replaceState({ other: 'keep' }, '', '/news/app/?ref=share&lang=fr&unknown=drop#hn')
 	const reload = vi.fn()
 	vi.stubGlobal('location', { ...location, reload })
-	const { interfaceLanguage, takeLanguageDraft } = await import('../src/ui/interface-language')
+	const { interfaceLanguage, takeLanguageDraft } = await import('../src/ui/interface-language.ts')
 	const select = interfaceLanguage(() => 'hn.-wired').querySelector('select')!
 	select.value = 'de'
 	select.dispatchEvent(new Event('change'))
@@ -151,7 +151,7 @@ it.each([
 	})
 	const reload = vi.fn()
 	vi.stubGlobal('location', { ...location, reload })
-	const { interfaceLanguage } = await import('../src/ui/interface-language')
+	const { interfaceLanguage } = await import('../src/ui/interface-language.ts')
 	const select = interfaceLanguage().querySelector('select')!
 	select.value = choice
 	select.dispatchEvent(new Event('change'))
@@ -163,7 +163,7 @@ it('ignores a tampered language choice without reloading or replacing the draft'
 	history.replaceState({ languageDraft: 'hn' }, '', '/news/app/')
 	const reload = vi.fn()
 	vi.stubGlobal('location', { ...location, reload })
-	const { interfaceLanguage } = await import('../src/ui/interface-language')
+	const { interfaceLanguage } = await import('../src/ui/interface-language.ts')
 	const select = interfaceLanguage().querySelector('select')!
 	select.append(new Option('Unknown', 'invalid'))
 	select.value = 'invalid'

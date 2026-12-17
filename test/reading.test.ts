@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { READING_KEY, ReadingHistory, validHistory } from '../src/reading'
-import { recordClick, recordOpen, recordRefresh, recordScroll } from '../src/stats'
-import { DAY, MINUTE } from '../src/time'
-import { ReadingVisit } from '../src/ui/reading-visit'
+import { READING_KEY, ReadingHistory, validHistory } from '../src/reading.ts'
+import { recordClick, recordOpen, recordRefresh, recordScroll } from '../src/stats.ts'
+import { DAY, MINUTE } from '../src/time.ts'
+import { ReadingVisit } from '../src/ui/reading-visit.ts'
 
 const now = new Date(2026, 11, 11, 12).getTime()
 beforeEach(() => {
@@ -155,6 +155,20 @@ it('retains the original review date after undoing a source removal', () => {
 		since: now,
 		suggested: true,
 	})
+})
+
+it('replaces truncated history with only the visits recorded since recovery', () => {
+	localStorage.setItem(READING_KEY, '{"sources":')
+	const history = new ReadingHistory()
+	history.sync(['hn', 'wired'])
+	history.read('wired')
+	history.flush()
+	expect(new ReadingHistory().report(['hn', 'wired']).entries).toEqual(
+		expect.arrayContaining([
+			expect.objectContaining({ id: 'hn', days: 0 }),
+			expect.objectContaining({ id: 'wired', days: 1, last: now }),
+		])
+	)
 })
 
 it('batches updates, tolerates invalid input and keeps tracking with blocked storage', () => {

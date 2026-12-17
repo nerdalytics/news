@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setGeneratedAt } from '../src/availability'
-import { hiddenCount, hide } from '../src/hidden'
-import { checkHosted } from '../src/hosted-check'
-import { startFresh } from '../src/reset'
-import { DESC_MAX, getSettings, updateSettings } from '../src/settings'
-import { SOURCES } from '../src/sources/index'
-import { recordRead, temperature } from '../src/temperature'
-import { SWIPE_ACTIONS } from '../src/ui/gestures'
-import { openManageDialog } from '../src/ui/manage'
-import { invokeClose } from './dialog-command'
+import { setGeneratedAt } from '../src/availability.ts'
+import { hiddenCount, hide } from '../src/hidden.ts'
+import { checkHosted } from '../src/hosted-check.ts'
+import { startFresh } from '../src/reset.ts'
+import { DESC_MAX, getSettings, updateSettings } from '../src/settings.ts'
+import { SOURCES } from '../src/sources/index.ts'
+import { recordRead, temperature } from '../src/temperature.ts'
+import { SWIPE_ACTIONS } from '../src/ui/gestures.ts'
+import { openManageDialog } from '../src/ui/manage.ts'
+import { invokeClose } from './dialog-command.ts'
 
-vi.mock('../src/hosted-check', () => ({ checkHosted: vi.fn(async () => {}) }))
-vi.mock('../src/reset', () => ({ startFresh: vi.fn(async () => {}) }))
+vi.mock('../src/hosted-check.ts', () => ({ checkHosted: vi.fn(async () => {}) }))
+vi.mock('../src/reset.ts', () => ({ startFresh: vi.fn(async () => {}) }))
 
 const RESET_LABEL = 'Delete TheNews data'
 const CONFIRM_LABEL = 'Confirm deletion'

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setBlocklist, updateSettings } from '../src/settings'
-import { recordHeat, temperature } from '../src/temperature'
-import { HOUR } from '../src/time'
-import { createSourceList } from '../src/ui/source-list'
+import { setBlocklist, updateSettings } from '../src/settings.ts'
+import { recordHeat, temperature } from '../src/temperature.ts'
+import { HOUR } from '../src/time.ts'
+import { createSourceList } from '../src/ui/source-list.ts'
 
 afterEach(() => document.body.replaceChildren())
 

@@ -1,5 +1,5 @@
 import { type } from 'arktype'
-import { isRecord } from '../validation'
+import { isRecord } from '../validation.ts'
 
 const UNPAIRED_SURROGATE = /\p{Surrogate}/u
 

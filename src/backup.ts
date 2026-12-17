@@ -1,10 +1,10 @@
-import { validAgeRange } from './age-range'
-import { compileBlocklist } from './blocklist'
-import { encodeCookie, parseCookies, replaceCookie } from './cookies'
+import { validAgeRange } from './age-range.ts'
+import { compileBlocklist } from './blocklist.ts'
+import { encodeCookie, parseCookies, replaceCookie } from './cookies.ts'
 import { hasControls } from './feed-input.mjs'
-import { safeUrl } from './format'
-import { locale, m, message, plural } from './i18n'
-import { READING_KEY, reading, validHistory } from './reading'
+import { safeUrl } from './format.ts'
+import { locale, m, message, plural } from './i18n/index.ts'
+import { READING_KEY, reading, validHistory } from './reading.ts'
 import {
 	COOKIE_NAMES,
 	DESC_MAX,
@@ -13,10 +13,10 @@ import {
 	parseSources,
 	parseSwipe,
 	serializeSwipe,
-} from './settings'
-import { PERIODS, parseStats, totalsFor, validBucket } from './stats'
-import { validHeat } from './temperature'
-import { isRecord, isSourceId, parseJson } from './validation'
+} from './settings.ts'
+import { PERIODS, parseStats, totalsFor, validBucket } from './stats.ts'
+import { validHeat } from './temperature.ts'
+import { isRecord, isSourceId, parseJson } from './validation.ts'
 
 export const MAX_BACKUP_BYTES = 16 * 1024 * 1024
 const DISABLED_PREFIX_PATTERN = /^-/

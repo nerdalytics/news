@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
-import { replaceCookie } from '../src/cookies'
+import { replaceCookie } from '../src/cookies.ts'
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -39,10 +39,17 @@ it('restores a cached reader, adds the enabled hosted feed when ready and saves 
 		})
 	)
 	vi.stubGlobal('fetch', fetch)
-	await import('../src/main')
-	const { m } = await import('../src/i18n')
-	const { updateSettings } = await import('../src/settings')
-	const { reading, READING_KEY } = await import('../src/reading')
+	const registerProperty = vi.fn()
+	vi.stubGlobal('CSS', Object.assign(Object.create(CSS), { registerProperty }))
+	await import('../src/main.ts')
+	expect(registerProperty.mock.calls.map(([property]) => property.name)).toEqual([
+		'--dx',
+		'--column-min',
+		'--micro',
+	])
+	const { m } = await import('../src/i18n/index.ts')
+	const { updateSettings } = await import('../src/settings.ts')
+	const { reading, READING_KEY } = await import('../src/reading.ts')
 	const colors = () => [...themeColors].map((meta) => meta.content)
 	expect(tabs.getAttribute('aria-label')).toBe(m.common.sources)
 	expect(document.querySelector<HTMLTimeElement>('#edition-date')?.dateTime).toMatch(

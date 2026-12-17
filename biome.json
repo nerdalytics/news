@@ -45,9 +45,64 @@
 			"preset": "recommended",
 			"a11y": "error",
 			"correctness": {
-				"preset": "all",
-				"useQwikValidLexicalScope": "off",
-				"useImportExtensions": "off"
+				"preset": "recommended",
+				"noBeforeInteractiveScriptOutsideDocument": "on",
+				"noChildrenProp": "on",
+				"noComponentHookFactories": "on",
+				"noGlobalDirnameFilename": "on",
+				"noJsxNamespace": "on",
+				"noNestedComponentDefinitions": "on",
+				"noNextAsyncClientComponent": "on",
+				"noPlaywrightMissingAwait": "on",
+				"noPrivateImports": "on",
+				"noProcessGlobal": "on",
+				"noQwikUseVisibleTask": "on",
+				"noReactNativeRawText": "on",
+				"noReactPropAssignments": "on",
+				"noRenderReturnValue": "on",
+				"noRestrictedElements": "on",
+				"noSolidDestructuredProps": "on",
+				"noUndeclaredDependencies": "on",
+				"noUndeclaredVariables": "on",
+				"noUnresolvedImports": "on",
+				"noUnusedInstantiation": "on",
+				"noVueDataObjectDeclaration": "on",
+				"noVueDuplicateKeys": "on",
+				"noVueImportCompilerMacros": "on",
+				"noVueRefAsOperand": "on",
+				"noVueReservedKeys": "on",
+				"noVueReservedProps": "on",
+				"noVueSetupPropsReactivityLoss": "on",
+				"noVueVIfWithVFor": "on",
+				"noVueVOnNumberValues": "on",
+				"useExhaustiveDependencies": "on",
+				"useHookAtTopLevel": "on",
+				"useImageSize": "on",
+				"useImportExtensions": "on",
+				"useInlineScriptId": "on",
+				"useJsonImportAttributes": "on",
+				"useJsxKeyInIterable": "on",
+				"usePlaywrightValidDescribeCallback": "on",
+				"useQwikClasslist": "on",
+				"useQwikLoaderLocation": "on",
+				"useQwikMethodUsage": "on",
+				"useReactAsyncServerFunction": "on",
+				"useReactNativePlatformComponents": "on",
+				"useSingleJsDocAsterisk": "on",
+				"useUniqueElementIds": "on",
+				"useVueVForKey": "on",
+				"useVueValidTemplateRoot": "on",
+				"useVueValidVBind": "on",
+				"useVueValidVCloak": "on",
+				"useVueValidVElse": "on",
+				"useVueValidVElseIf": "on",
+				"useVueValidVFor": "on",
+				"useVueValidVHtml": "on",
+				"useVueValidVIf": "on",
+				"useVueValidVOn": "on",
+				"useVueValidVOnce": "on",
+				"useVueValidVPre": "on",
+				"useVueValidVText": "on"
 			},
 			"performance": "error",
 			"security": {
@@ -61,9 +116,7 @@
 			},
 			"suspicious": {
 				"preset": "all",
-				"useBaseline": "off",
-				"noEmptyBlockStatements": "off",
-				"noUnnecessaryConditions": "off"
+				"noBitwiseOperators": "error"
 			},
 			"nursery": {
 				"noAccidentalBitwiseOperators": "error",
@@ -105,44 +158,67 @@
 	},
 	"overrides": [
 		{
-			"includes": ["scripts/**", "test/**", "vite.config.ts"],
+			"includes": ["src/**", "app/**", "welcome/**", "public/**", "index.html"],
 			"linter": {
 				"rules": {
 					"correctness": {
-						"noNodejsModules": "off",
-						"noProcessGlobal": "off"
+						"noNodejsModules": "on"
 					}
 				}
 			}
 		},
 		{
-			"includes": ["scripts/*.mjs", "scripts/hosted/**/*.mjs"],
-			"formatter": {
-				"enabled": false
-			},
+			"includes": ["src/reading.ts"],
 			"linter": {
 				"rules": {
 					"suspicious": {
-						"noConsole": "off"
+						"noBitwiseOperators": {
+							"level": "error",
+							"options": {
+								"allow": ["&", "<<", "|"]
+							}
+						}
 					}
 				}
 			}
 		},
 		{
-			"includes": ["scripts/biome/*.js"],
+			"includes": ["src/styles.css"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"useBaseline": {
+							"level": "warn",
+							"options": {
+								"allowSelectors": ["active-view-transition", "marker"]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/ui/stats.css"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"useBaseline": {
+							"level": "warn",
+							"options": {
+								"allowSelectors": ["details-content"]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["test/**"],
 			"linter": {
 				"rules": {
 					"correctness": {
-						"noUndeclaredDependencies": "off",
-						"noUnresolvedImports": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["**/test/**", "**/*.test.ts"],
-			"linter": {
-				"rules": {
+						"noProcessGlobal": "off"
+					},
 					"style": {
 						"noNonNullAssertion": "off"
 					},
@@ -152,57 +228,16 @@
 						"useTopLevelRegex": "off"
 					},
 					"suspicious": {
+						"noEmptyBlockStatements": "off",
+						"noUnnecessaryConditions": "off",
 						"noMisplacedAssertion": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["**/*.css"],
-			"linter": {
-				"rules": {
-					"complexity": {
-						"noImportantStyles": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["scripts/biome/verify.mjs"],
-			"linter": {
-				"rules": {
-					"suspicious": {
-						"noMisplacedAssertion": "off"
-					}
-				}
-			}
-		},
-		{
-			"includes": ["test/**", "scripts/biome/verify.mjs"],
-			"linter": {
-				"rules": {
+					},
 					"security": {
 						"preset": "all",
 						"noSecrets": {
 							"level": "error",
 							"options": {
 								"entropyThreshold": 50
-							}
-						}
-					}
-				}
-			}
-		},
-		{
-			"includes": ["src/sources/index.ts"],
-			"linter": {
-				"rules": {
-					"security": {
-						"preset": "all",
-						"noSecrets": {
-							"level": "error",
-							"options": {
-								"entropyThreshold": 56
 							}
 						}
 					}
@@ -245,7 +280,7 @@
 	],
 	"html": {
 		"formatter": {
-			"enabled": false
+			"enabled": true
 		},
 		"linter": {
 			"enabled": true

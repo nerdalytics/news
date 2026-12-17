@@ -1,4 +1,4 @@
-import { SECOND } from '../time'
+import { SECOND } from '../time.ts'
 
 const WITH_SCROLL = 5 * SECOND
 const WITHOUT_SCROLL = 15 * SECOND
@@ -13,8 +13,8 @@ export class ReadingVisit {
 	private started: number | undefined
 	private elapsed = 0
 	private intent = 0
-	private scrolled = false
-	private counted = false
+	private scrolled: boolean = false
+	private counted: boolean = false
 
 	constructor(private readonly read: (id: string) => void) {
 		const options = { passive: true, signal: this.events.signal }

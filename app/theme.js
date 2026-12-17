@@ -4,5 +4,7 @@ const themeCookie = /(?:^|;\s*)thenews_theme=(light|dark)(?:;|$)/
 	try {
 		const stored = themeCookie.exec(document.cookie)
 		if (stored) document.documentElement.dataset.theme = stored[1]
-	} catch {}
+	} catch {
+		delete document.documentElement.dataset.theme
+	}
 })()

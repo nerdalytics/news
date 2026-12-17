@@ -1,8 +1,8 @@
-import { safeUrl } from '../format'
-import { hide } from '../hidden'
-import { m, message } from '../i18n'
-import { markRead, markUnread } from '../read'
-import { reading } from '../reading'
+import { safeUrl } from '../format.ts'
+import { hide } from '../hidden.ts'
+import { m, message } from '../i18n/index.ts'
+import { markRead, markUnread } from '../read.ts'
+import { reading } from '../reading.ts'
 import {
 	getSettings,
 	isBlocked,
@@ -10,16 +10,16 @@ import {
 	type Layout,
 	setBlocked,
 	setFavorite,
-} from '../settings'
-import { sourceById } from '../sources/index'
-import { recordClick, recordOpen, recordScroll } from '../stats'
-import { HEAT, recordHeat, recordRead } from '../temperature'
-import { Column } from './column'
-import { el, mountBadgeIcon, popBadge, prefersReducedMotion, slideView, whenIdle } from './dom'
-import { navDirection, SWIPE_LABELS, type SwipeAction } from './gestures'
-import { capacity, windowStart, windowStep } from './layout'
-import { openInBrowser } from './open'
-import { ReadingVisit } from './reading-visit'
+} from '../settings.ts'
+import { sourceById } from '../sources/index.ts'
+import { recordClick, recordOpen, recordScroll } from '../stats.ts'
+import { HEAT, recordHeat, recordRead } from '../temperature.ts'
+import { Column } from './column.ts'
+import { el, mountBadgeIcon, popBadge, prefersReducedMotion, slideView, whenIdle } from './dom.ts'
+import { navDirection, SWIPE_LABELS, type SwipeAction } from './gestures.ts'
+import { capacity, windowStart, windowStep } from './layout.ts'
+import { openInBrowser } from './open.ts'
+import { ReadingVisit } from './reading-visit.ts'
 
 interface DeckOptions {
 	deck: HTMLElement
@@ -57,11 +57,11 @@ export class Deck {
 	private current: string | undefined
 	private size = 1
 	private layout: Layout = 'focus'
-	private settled = false
-	private prefetching = false
-	private prefetchAgain = false
-	private wasHidden = false
-	private resizeQueued = false
+	private settled: boolean = false
+	private prefetching: boolean = false
+	private prefetchAgain: boolean = false
+	private wasHidden: boolean = false
+	private resizeQueued: boolean = false
 
 	constructor(private readonly options: DeckOptions) {
 		options.deck.dataset.layout = this.layout
@@ -547,7 +547,7 @@ export class Deck {
 	private writeHash(id: string): void {
 		if (location.hash.slice(1) !== id) {
 			const url = new URL(location.href)
-			url.hash = id ?? ''
+			url.hash = id
 			history.replaceState(history.state, '', url)
 		}
 	}
@@ -576,9 +576,15 @@ export class Deck {
 			return
 		}
 		this.prefetching = true
-		// biome-ignore lint/performance/noAwaitInLoops: Preload one feed at a time in reading order to keep bandwidth free for the active column.
-		for (const id of this.othersByDistance()) await this.columns.get(id)?.prefetch()
-		this.prefetching = false
+		try {
+			let queue = Promise.resolve()
+			for (const id of this.othersByDistance()) {
+				queue = queue.then(() => this.columns.get(id)?.prefetch())
+			}
+			await queue
+		} finally {
+			this.prefetching = false
+		}
 		if (!this.prefetchAgain) return
 		this.prefetchAgain = false
 		void this.prefetchOthers()

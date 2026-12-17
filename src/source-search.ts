@@ -1,8 +1,6 @@
-// biome-ignore lint/correctness/noUnresolvedImports: fast-fuzzy declares Searcher in an ambient module and exports it from fuzzy.mjs.
-import { Searcher } from 'fast-fuzzy'
-import { SOURCES } from './sources/index'
-import type { SourceMeta } from './sources/types'
-import { searchText } from './validation'
+import { SOURCES } from './sources/index.ts'
+import type { SourceMeta } from './sources/types.ts'
+import { searchText } from './validation.ts'
 
 const LETTERS_PER_EDIT = 4
 const MAX_EDITS = 2
@@ -29,6 +27,7 @@ function sourceTokens(source: SourceMeta) {
 const tokens = new Map(SOURCES.map((source) => [source.id, sourceTokens(source)]))
 const vocabulary = [...new Set([...tokens.values()].flatMap(({ words }) => words))]
 const longest = Math.max(...vocabulary.map((word) => word.length))
+const { Searcher } = await import('fast-fuzzy')
 const index = new Searcher(
 	vocabulary.filter((word) => word.length >= LETTERS_PER_EDIT),
 	{

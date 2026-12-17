@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { thermo } from '../src/ui/thermo'
+import { thermo } from '../src/ui/thermo.ts'
 
 describe('thermo gauge', () => {
 	it('stores the fraction for CSS to turn into geometry and color', () => {

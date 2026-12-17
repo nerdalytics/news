@@ -1,16 +1,16 @@
-import { type AgeRange, validAgeRange } from './age-range'
-import { onCookieChange, readCookie, writeCookie } from './cookies'
+import { type AgeRange, validAgeRange } from './age-range.ts'
+import { onCookieChange, readCookie, writeCookie } from './cookies.ts'
 import { hasControls } from './feed-input.mjs'
-import { SOURCES } from './sources/index'
-import type { SourceMeta } from './sources/types'
+import { SOURCES } from './sources/index.ts'
+import type { SourceMeta } from './sources/types.ts'
 import {
 	SWIPE_ACTIONS,
 	SWIPE_SLOTS,
 	type SwipeAction,
 	type SwipeSettings,
 	type SwipeSlot,
-} from './ui/gestures'
-import { isRecord, isSourceId, plainText, storedJson } from './validation'
+} from './ui/gestures.ts'
+import { isRecord, isSourceId, plainText, storedJson, storeJson } from './validation.ts'
 
 export type Theme = 'auto' | 'light' | 'dark'
 
@@ -139,17 +139,11 @@ export function parseFavorites(stored: unknown): string[] {
 }
 
 function readHosts(key: string): string[] {
-	try {
-		return parseHosts(storedJson(key))
-	} catch {
-		return []
-	}
+	return parseHosts(storedJson(key))
 }
 
 function writeHosts(key: string, hosts: readonly string[]): void {
-	try {
-		localStorage.setItem(key, JSON.stringify(hosts))
-	} catch {}
+	storeJson(key, hosts)
 }
 
 export function parseBlocklists(stored: unknown): Record<string, SourceBlocklist> {
@@ -181,17 +175,11 @@ export function parseBlocklists(stored: unknown): Record<string, SourceBlocklist
 }
 
 function readBlocklists(): Record<string, SourceBlocklist> {
-	try {
-		return parseBlocklists(storedJson(BLOCKLISTS_KEY))
-	} catch {
-		return {}
-	}
+	return parseBlocklists(storedJson(BLOCKLISTS_KEY))
 }
 
 function writeBlocklists(blocklists: Readonly<Record<string, SourceBlocklist>>): void {
-	try {
-		localStorage.setItem(BLOCKLISTS_KEY, JSON.stringify(blocklists))
-	} catch {}
+	storeJson(BLOCKLISTS_KEY, blocklists)
 }
 
 const ASSIGNMENT = '_'

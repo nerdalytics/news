@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { getSettings, setBlocked, updateSettings } from '../src/settings'
-import { openDomainListDialog } from '../src/ui/domain-list-dialog'
-import { invokeClose } from './dialog-command'
+import { getSettings, setBlocked, updateSettings } from '../src/settings.ts'
+import { openDomainListDialog } from '../src/ui/domain-list-dialog.ts'
+import { invokeClose } from './dialog-command.ts'
 
 beforeEach(() => {
 	localStorage.clear()

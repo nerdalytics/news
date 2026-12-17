@@ -1,4 +1,4 @@
-import { barHides } from './gestures'
+import { barHides } from './gestures.ts'
 
 export interface AutoHideBar {
 	reset(): void

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { projectRoot } from '../src/project'
-import { destination } from '../src/route'
+import { projectRoot } from '../src/project.ts'
+import { destination } from '../src/route.ts'
 
 const root = new URL('https://nerdalytics.github.io/news/')
 

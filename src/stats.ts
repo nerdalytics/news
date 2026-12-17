@@ -1,5 +1,5 @@
-import { m } from './i18n'
-import { counter, isRecord, isSourceId, storedJson, timestamp } from './validation'
+import { m } from './i18n/index.ts'
+import { counter, isRecord, isSourceId, storedJson, storeJson, timestamp } from './validation.ts'
 
 export const PERIODS = ['day', 'week', 'month', 'year', 'all'] as const
 export type Period = (typeof PERIODS)[number]
@@ -60,17 +60,11 @@ export function parseStats(stored: unknown): StatsStore {
 }
 
 function load(): StatsStore {
-	try {
-		return parseStats(storedJson(KEY))
-	} catch {
-		return {}
-	}
+	return parseStats(storedJson(KEY))
 }
 
 function save(store: StatsStore): void {
-	try {
-		localStorage.setItem(KEY, JSON.stringify(store))
-	} catch {}
+	storeJson(KEY, store)
 }
 
 export function record(kind: Kind, sourceId: string, amount = 1, now = Date.now()): void {

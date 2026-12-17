@@ -9,7 +9,7 @@ import {
 	recordRefresh,
 	recordScroll,
 	totalsFor,
-} from '../src/stats'
+} from '../src/stats.ts'
 
 const NOW = new Date(2026, 11, 11, 12, 0, 0).getTime()
 

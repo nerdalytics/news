@@ -2,11 +2,11 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { hostedSources } from '../src/sources/index'
+import { hostedSources } from '../src/sources/index.ts'
 
 const argv = process.argv
-const log = vi.fn()
-const error = vi.fn()
+const log = vi.fn(() => true)
+const error = vi.fn(() => true)
 let directory: string
 let output: string
 
@@ -15,8 +15,8 @@ beforeEach(async () => {
 	output = join(directory, 'feed.json')
 	vi.stubEnv('PRODUCTHUNT_TOKEN', 'fixture')
 	vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
-	vi.spyOn(console, 'log').mockImplementation(log.mockClear())
-	vi.spyOn(console, 'error').mockImplementation(error.mockClear())
+	vi.spyOn(process.stdout, 'write').mockImplementation(log.mockClear())
+	vi.spyOn(process.stderr, 'write').mockImplementation(error.mockClear())
 	vi.spyOn(process, 'exit').mockImplementation((code) => {
 		throw new Error(`exit ${code}`)
 	})
@@ -50,7 +50,7 @@ it.each(hostedSources().map(({ id }) => id))(
 	async (id) => {
 		await writeFile(output, 'previous')
 		await expect(run(id, output)).rejects.toThrow('exit 1')
-		expect(error).toHaveBeenCalledExactlyOnceWith(`${id}: offline`)
+		expect(error).toHaveBeenCalledExactlyOnceWith(`${id}: offline\n`)
 		expect(log).not.toHaveBeenCalled()
 		expect(await readFile(output, 'utf8')).toBe('previous')
 	}
@@ -70,6 +70,6 @@ it('publishes the selected feed as JSON and reports its item count', async () =>
 	expect(feed.source).toBe('wired')
 	expect(feed.items).toHaveLength(5)
 	expect(feed.items[0]).toMatchObject({ title: 'Article 0', url: 'https://example.org/0' })
-	expect(log).toHaveBeenCalledExactlyOnceWith(`wired: wrote 5 entries to ${output}`)
+	expect(log).toHaveBeenCalledExactlyOnceWith(`wired: wrote 5 entries to ${output}\n`)
 	expect(error).not.toHaveBeenCalled()
 })

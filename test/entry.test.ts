@@ -19,7 +19,7 @@ it.each([
 		vi.stubGlobal('location', Object.assign(url, { replace }))
 		vi.stubGlobal('matchMedia', () => ({ matches: media }))
 		vi.stubGlobal('navigator', { standalone })
-		await import('../src/entry')
+		await import('../src/entry.ts')
 		expect(replace).toHaveBeenCalledExactlyOnceWith(
 			new URL(`https://example.org/news/${page}/?ref=share`)
 		)

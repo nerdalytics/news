@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { launchIntent } from '../src/launch'
-import { showInstall } from '../src/ui/install'
+import { launchIntent } from '../src/launch.ts'
+import { showInstall } from '../src/ui/install.ts'
 
 afterEach(() => {
 	history.replaceState(null, '', '/')

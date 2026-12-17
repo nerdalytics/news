@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSwipe } from '../src/settings'
+import { parseSwipe } from '../src/settings.ts'
 import {
 	BAR_BOTTOM_ZONE_PX,
 	BAR_TOLERANCE_PX,
@@ -23,7 +23,7 @@ import {
 	swipeAction,
 	swipeSlot,
 	swipeTrack,
-} from '../src/ui/gestures'
+} from '../src/ui/gestures.ts'
 
 describe('swipe', () => {
 	const all: SwipeSettings = { left: 'read', leftLong: 'hide', right: 'unread', rightLong: 'block' }

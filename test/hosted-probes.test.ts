@@ -105,7 +105,7 @@ describe('hosted feed probes', () => {
 	)
 
 	it('links each spectrum topic source to the topic page of its feed', async () => {
-		const { sourceById } = await import('../src/sources/index')
+		const { sourceById } = await import('../src/sources/index.ts')
 		const topics = PROBES.filter(([id]) => id.startsWith('spectrum') && id !== 'spectrum')
 		for (const [id, endpoint] of topics) {
 			const topic = endpoint.split('/').pop()!.replace('.rss', '')

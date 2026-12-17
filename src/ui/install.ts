@@ -1,6 +1,6 @@
-import { m } from '../i18n'
-import type { Platform } from '../launch'
-import { dialogCloseButton, el, enableOutsideDismiss } from './dom'
+import { m } from '../i18n/index.ts'
+import type { Platform } from '../launch.ts'
+import { dialogCloseButton, el, enableOutsideDismiss } from './dom.ts'
 
 export function showInstall(platform: Platform): Promise<void> {
 	const dialog = el('dialog', 'sheet action')

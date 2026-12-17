@@ -1,8 +1,8 @@
-import { parseCookies } from './cookies'
+import { parseCookies } from './cookies.ts'
 import { MAX_URL_LENGTH } from './feed-input.mjs'
-import { isLanguage } from './i18n/languages'
-import { validPath } from './project'
-import { isSourceId } from './validation'
+import { isLanguage } from './i18n/languages.ts'
+import { validPath } from './project.ts'
+import { isSourceId } from './validation.ts'
 
 const READER_COOKIE_PATTERN =
 	/^thenews_(sources|newtab|swipe|theme|layout|desclines|status|blockedmode)$/
@@ -11,12 +11,18 @@ const READER_DATA_PATTERN =
 const REFERENCE = /^[a-zA-Z0-9_.-]{1,64}$/
 const WELCOME_ANCHORS = new Set(['#sources', '#top', '#privacy'])
 
-function hasReaderData(): boolean {
+function hasReaderCookie(): boolean {
 	try {
-		for (const name of parseCookies(document.cookie).keys()) {
-			if (READER_COOKIE_PATTERN.test(name)) return true
-		}
-	} catch {}
+		return Array.from(parseCookies(document.cookie).keys()).some((name) =>
+			READER_COOKIE_PATTERN.test(name)
+		)
+	} catch {
+		return false
+	}
+}
+
+function hasReaderData(): boolean {
+	if (hasReaderCookie()) return true
 	try {
 		return Object.keys(localStorage).some((key) => READER_DATA_PATTERN.test(key))
 	} catch {

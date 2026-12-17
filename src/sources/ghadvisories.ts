@@ -1,8 +1,8 @@
 import { type } from 'arktype'
-import { safeUrl } from '../format'
-import { getJson } from '../net'
-import { feedRows, optionalText, text } from './schema'
-import { type FeedItem, LIMIT, type SourceAdapter } from './types'
+import { safeUrl } from '../format.ts'
+import { getJson } from '../net.ts'
+import { feedRows, optionalText, text } from './schema.ts'
+import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
 const ENDPOINT = `https://api.github.com/advisories?per_page=${LIMIT}`
 

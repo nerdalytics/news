@@ -1,17 +1,17 @@
-import { ageStatus } from '../age-range'
-import { generatedAt } from '../availability'
-import { isKeywordBlocked } from '../blocklist'
-import { type Feed, isFresh, peek, refresh } from '../cache'
-import { count, hostOf, safeUrl, timeAgo } from '../format'
-import { isHidden } from '../hidden'
-import { m, message } from '../i18n'
-import { describeError } from '../net'
-import { isRead } from '../read'
-import { reading } from '../reading'
-import { isSeen, markSeen } from '../seen'
-import { getSettings, isBlocked, isFavorite } from '../settings'
-import type { FeedItem, SourceMeta } from '../sources/types'
-import { el, icon, mountBadgeIcon } from './dom'
+import { ageStatus } from '../age-range.ts'
+import { generatedAt } from '../availability.ts'
+import { isKeywordBlocked } from '../blocklist.ts'
+import { type Feed, isFresh, peek, refresh } from '../cache.ts'
+import { count, hostOf, safeUrl, timeAgo } from '../format.ts'
+import { isHidden } from '../hidden.ts'
+import { m, message } from '../i18n/index.ts'
+import { describeError } from '../net.ts'
+import { isRead } from '../read.ts'
+import { reading } from '../reading.ts'
+import { isSeen, markSeen } from '../seen.ts'
+import { getSettings, isBlocked, isFavorite } from '../settings.ts'
+import type { FeedItem, SourceMeta } from '../sources/types.ts'
+import { el, icon, mountBadgeIcon } from './dom.ts'
 
 const SKELETON_ROWS = 8
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
@@ -162,8 +162,8 @@ export class Column {
 	private readonly inRange: FeedItem[] = []
 	private readonly ageNotice = el('p', 'notice', m.age.empty)
 	private ageTimer: number | undefined
-	private removed = false
-	private visible = false
+	private removed: boolean = false
+	private visible: boolean = false
 	private readonly fresh = new Set<string>()
 	private readonly entered = new Set<string>()
 	private observer: IntersectionObserver | undefined
