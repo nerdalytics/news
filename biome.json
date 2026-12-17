@@ -168,6 +168,51 @@
 			}
 		},
 		{
+			"includes": ["src/reading.ts"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noBitwiseOperators": {
+							"level": "error",
+							"options": {
+								"allow": ["&", "<<", "|"]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/styles.css"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"useBaseline": {
+							"level": "warn",
+							"options": {
+								"allowSelectors": ["active-view-transition", "marker"]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/ui/stats.css"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"useBaseline": {
+							"level": "warn",
+							"options": {
+								"allowSelectors": ["details-content"]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
 			"includes": ["test/**"],
 			"linter": {
 				"rules": {

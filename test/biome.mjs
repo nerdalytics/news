@@ -122,6 +122,16 @@ function lint(...args) {
 	const { diagnostics } = JSON.parse(run.stdout)
 	return diagnostics
 }
+function expectRuleLines(path, code, category, severity, lines) {
+	file(path, code)
+	const findings = lint(path).filter((entry) => entry.category === category)
+	assert.deepEqual(
+		findings.map((entry) => entry.location.start.line).sort((a, b) => a - b),
+		lines,
+		path
+	)
+	for (const entry of findings) assert.equal(entry.severity, severity, path)
+}
 try {
 	const config = JSON.parse(readFileSync('biome.json', 'utf8'))
 	config.vcs.enabled = false
@@ -149,7 +159,7 @@ try {
 	file('package.json', JSON.stringify({ dependencies: { '@builder.io/qwik': '1.9.0' } }))
 	assert.ok(lint('src/browser.ts').some((entry) => entry.category === qwik))
 	rmSync(join(dir, 'package.json'))
-	const probe = 'src/reading.ts'
+	const probe = 'src/bitwise.ts'
 	file(probe, 'export const mask = (value: bigint) => value & 1n\n')
 	const category = 'lint/suspicious/noBitwiseOperators'
 	const bitwise = lint(probe).find((d) => d.category === category)
@@ -186,6 +196,20 @@ try {
 	assert.equal(clean.status, 0, clean.stderr)
 	config.linter.rules.suspicious.noBitwiseOperators = 'error'
 	file('biome.json', JSON.stringify(config))
+	const operators = ['&', '<<', '|', '^']
+		.map((op, index) => `export const mask${index} = (value: bigint) => value ${op} 1n`)
+		.join('\n')
+	expectRuleLines('src/reading.ts', operators, category, 'error', [4])
+	expectRuleLines(probe, operators, category, 'error', [1, 2, 3, 4])
+	const selectors = [
+		':root:active-view-transition { opacity: 1; }',
+		'li::marker { color: red; }',
+		'details::details-content { opacity: 0; }',
+	].join('\n')
+	const baseline = 'lint/suspicious/useBaseline'
+	expectRuleLines('src/styles.css', selectors, baseline, 'warning', [3])
+	expectRuleLines('src/ui/stats.css', selectors, baseline, 'warning', [1, 2])
+	expectRuleLines('src/other.css', selectors, baseline, 'warning', [1, 2, 3])
 	file('src/sources/checked.ts', checked.join('\n'))
 	file('src/sources/unchecked.ts', [...inputImports, ...unchecked].join('\n'))
 	file('src/ui/copy.ts', [...badCopy, ...goodCopy].join('\n'))
@@ -359,7 +383,7 @@ async function load(urls) { for(const url of urls) await fetch(url) }`
 	])
 		assert.ok(rules.includes(`lint/${rule}`), rule)
 	process.stdout.write(
-		`Verified ${badCopy.length} inline copy examples, ${unchecked.length} unsafe input examples, JSX, project rules, diagnostic severity, accessibility, security, correctness and performance.\n`
+		`Verified ${badCopy.length} inline copy examples, ${unchecked.length} unsafe input examples, JSX, project rules, file-specific overrides, diagnostic severity, accessibility, security, correctness and performance.\n`
 	)
 } finally {
 	rmSync(dir, { recursive: true, force: true })
