@@ -33,8 +33,19 @@ jobs:
           test "npm@$(npm --version)" = "$expected"
           npm ci --ignore-scripts
 
-      - name: Lint, typecheck, test, build
+      - name: Lint, typecheck, run mutation tests, check coverage and build
         run: npm run ci
+
+      - name: Save mutation and coverage reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports
+          path: |
+            reports/mutation/
+            coverage/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload site
         if: github.event_name != 'pull_request'

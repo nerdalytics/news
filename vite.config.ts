@@ -65,6 +65,13 @@ export default defineConfig({
 	],
 	test: {
 		environment: 'jsdom',
+		coverage: {
+			provider: 'v8',
+			include: ['src/**/*.{ts,mjs}', 'scripts/hosted/**/*.mjs', 'app/theme.js', 'scripts/*.ts'],
+			exclude: ['**/*.d.ts'],
+			reporter: ['text', 'json-summary', 'html'],
+			thresholds: { lines: 94, statements: 90, branches: 83, functions: 85 },
+		},
 		include: ['test/**/*.test.ts'],
 	},
 })

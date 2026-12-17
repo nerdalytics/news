@@ -1,0 +1,29 @@
+{
+	"$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+	"testRunner": "vitest",
+	"tsconfigFile": "",
+	"vitest": {
+		"configFile": "vitest.mutation.ts",
+		"pool": "vmThreads",
+		"related": false
+	},
+	"coverageAnalysis": "perTest",
+	"mutate": [
+		"src/age-range.ts",
+		"src/reading.ts",
+		"scripts/hosted/lib.mjs",
+		"scripts/hosted/sources/betalist.mjs",
+		"scripts/hosted/sources/producthunt.mjs",
+		"src/ui/swipe.ts"
+	],
+	"reporters": ["clear-text", "progress", "json", "html"],
+	"concurrency": 4,
+	"timeoutMS": 10000,
+	"ignorePatterns": ["dist", "coverage"],
+	"thresholds": { "high": 90, "low": 80, "break": 80 },
+	"clearTextReporter": {
+		"reportTests": false,
+		"reportMutants": false,
+		"reportScoreTable": true
+	}
+}
