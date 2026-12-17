@@ -2,8 +2,6 @@ import { htmlToText, safeUrl } from '../format.ts'
 import { getText } from '../net.ts'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
-const ENDPOINT = 'https://www.heise.de/rss/heise-atom.xml'
-
 function plainText(field: Element | null): string {
 	const text = field?.textContent?.trim() ?? ''
 	return field?.getAttribute('type') === 'html' ? htmlToText(text) : text
@@ -35,10 +33,10 @@ function parse(xml: string): FeedItem[] {
 	return items
 }
 
-const adapter: SourceAdapter = {
-	async fetch(ctx) {
-		return parse(await getText(ENDPOINT, ctx, 'application/atom+xml, application/xml;q=0.9'))
-	},
+export function atom(endpoint: string): SourceAdapter {
+	return {
+		async fetch(ctx) {
+			return parse(await getText(endpoint, ctx, 'application/atom+xml, application/xml;q=0.9'))
+		},
+	}
 }
-
-export default adapter
