@@ -3,7 +3,7 @@ import { normalizeItems } from './sources/items.ts'
 import type { FeedItem, SourceMeta } from './sources/types.ts'
 import { recordRefresh } from './stats.ts'
 import { DAY, MINUTE } from './time.ts'
-import { CLOCK_SKEW, isRecord, storedJson, timestamp } from './validation.ts'
+import { CLOCK_SKEW, isRecord, storedJson, storeJson, timestamp } from './validation.ts'
 
 export interface Feed {
 	items: FeedItem[]
@@ -17,22 +17,15 @@ const memory = new Map<string, Feed>()
 const inflight = new Map<string, Promise<Feed>>()
 
 function readStored(id: string): Feed | undefined {
-	try {
-		const feed: unknown = storedJson(KEY_PREFIX + id)
-		if (!isRecord(feed) || !timestamp(feed.fetchedAt) || !Array.isArray(feed.items))
-			return undefined
-		const items = normalizeItems(feed.items)
-		if (feed.items.length && !items.length) return undefined
-		return { items, fetchedAt: feed.fetchedAt }
-	} catch {
-		return undefined
-	}
+	const feed: unknown = storedJson(KEY_PREFIX + id)
+	if (!isRecord(feed) || !timestamp(feed.fetchedAt) || !Array.isArray(feed.items)) return undefined
+	const items = normalizeItems(feed.items)
+	if (feed.items.length && !items.length) return undefined
+	return { items, fetchedAt: feed.fetchedAt }
 }
 
 function writeStored(id: string, feed: Feed): void {
-	try {
-		localStorage.setItem(KEY_PREFIX + id, JSON.stringify(feed))
-	} catch {}
+	storeJson(KEY_PREFIX + id, feed)
 }
 
 export function peek(id: string, now = Date.now()): Feed | undefined {

@@ -1,10 +1,25 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readCookie, writeCookie } from '../src/cookies.ts'
 import { startFresh } from '../src/reset.ts'
 
 describe('startFresh', () => {
 	beforeEach(() => {
 		vi.stubGlobal('location', { ...location, pathname: '/news/', replace: vi.fn() })
+	})
+
+	afterEach(() => {
+		vi.restoreAllMocks()
+		vi.unstubAllGlobals()
+	})
+
+	it('clears cookies and returns to the start page even when storage is denied', async () => {
+		writeCookie('thenews_theme', 'dark')
+		vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+			throw new DOMException('Blocked', 'SecurityError')
+		})
+		await startFresh()
+		expect(readCookie('thenews_theme')).toBeUndefined()
+		expect(location.replace).toHaveBeenCalledWith('/news/')
 	})
 
 	it('deletes the settings cookies and everything the app stored', async () => {

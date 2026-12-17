@@ -10,7 +10,7 @@ import {
 	type SwipeSettings,
 	type SwipeSlot,
 } from './ui/gestures.ts'
-import { isRecord, isSourceId, plainText, storedJson } from './validation.ts'
+import { isRecord, isSourceId, plainText, storedJson, storeJson } from './validation.ts'
 
 export type Theme = 'auto' | 'light' | 'dark'
 
@@ -139,17 +139,11 @@ export function parseFavorites(stored: unknown): string[] {
 }
 
 function readHosts(key: string): string[] {
-	try {
-		return parseHosts(storedJson(key))
-	} catch {
-		return []
-	}
+	return parseHosts(storedJson(key))
 }
 
 function writeHosts(key: string, hosts: readonly string[]): void {
-	try {
-		localStorage.setItem(key, JSON.stringify(hosts))
-	} catch {}
+	storeJson(key, hosts)
 }
 
 export function parseBlocklists(stored: unknown): Record<string, SourceBlocklist> {
@@ -181,17 +175,11 @@ export function parseBlocklists(stored: unknown): Record<string, SourceBlocklist
 }
 
 function readBlocklists(): Record<string, SourceBlocklist> {
-	try {
-		return parseBlocklists(storedJson(BLOCKLISTS_KEY))
-	} catch {
-		return {}
-	}
+	return parseBlocklists(storedJson(BLOCKLISTS_KEY))
 }
 
 function writeBlocklists(blocklists: Readonly<Record<string, SourceBlocklist>>): void {
-	try {
-		localStorage.setItem(BLOCKLISTS_KEY, JSON.stringify(blocklists))
-	} catch {}
+	storeJson(BLOCKLISTS_KEY, blocklists)
 }
 
 const ASSIGNMENT = '_'

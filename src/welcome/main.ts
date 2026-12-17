@@ -44,7 +44,6 @@ function sortDemo(): void {
 	}
 	enableReorder(list, {
 		scroller: list,
-		onMove: () => {},
 		onChange: () => {
 			sortedByHeat = false
 			sort.textContent = m.common.sort

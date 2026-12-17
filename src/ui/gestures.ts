@@ -105,6 +105,7 @@ export const BAR_BOTTOM_ZONE_PX = 24
 
 export function barHides(delta: number, y: number, toBottom: number): boolean | undefined {
 	if (toBottom <= BAR_BOTTOM_ZONE_PX) return false
-	if (Math.abs(delta) < BAR_TOLERANCE_PX) return undefined
-	return delta > 0 && y > BAR_TOP_ZONE_PX
+	if (delta >= BAR_TOLERANCE_PX) return y > BAR_TOP_ZONE_PX
+	if (delta <= -BAR_TOLERANCE_PX) return false
+	return undefined
 }

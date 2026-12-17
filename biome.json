@@ -45,7 +45,64 @@
 			"preset": "recommended",
 			"a11y": "error",
 			"correctness": {
-				"preset": "all"
+				"preset": "recommended",
+				"noBeforeInteractiveScriptOutsideDocument": "on",
+				"noChildrenProp": "on",
+				"noComponentHookFactories": "on",
+				"noGlobalDirnameFilename": "on",
+				"noJsxNamespace": "on",
+				"noNestedComponentDefinitions": "on",
+				"noNextAsyncClientComponent": "on",
+				"noPlaywrightMissingAwait": "on",
+				"noPrivateImports": "on",
+				"noProcessGlobal": "on",
+				"noQwikUseVisibleTask": "on",
+				"noReactNativeRawText": "on",
+				"noReactPropAssignments": "on",
+				"noRenderReturnValue": "on",
+				"noRestrictedElements": "on",
+				"noSolidDestructuredProps": "on",
+				"noUndeclaredDependencies": "on",
+				"noUndeclaredVariables": "on",
+				"noUnresolvedImports": "on",
+				"noUnusedInstantiation": "on",
+				"noVueDataObjectDeclaration": "on",
+				"noVueDuplicateKeys": "on",
+				"noVueImportCompilerMacros": "on",
+				"noVueRefAsOperand": "on",
+				"noVueReservedKeys": "on",
+				"noVueReservedProps": "on",
+				"noVueSetupPropsReactivityLoss": "on",
+				"noVueVIfWithVFor": "on",
+				"noVueVOnNumberValues": "on",
+				"useExhaustiveDependencies": "on",
+				"useHookAtTopLevel": "on",
+				"useImageSize": "on",
+				"useImportExtensions": "on",
+				"useInlineScriptId": "on",
+				"useJsonImportAttributes": "on",
+				"useJsxKeyInIterable": "on",
+				"usePlaywrightValidDescribeCallback": "on",
+				"useQwikClasslist": "on",
+				"useQwikLoaderLocation": "on",
+				"useQwikMethodUsage": "on",
+				"useReactAsyncServerFunction": "on",
+				"useReactNativePlatformComponents": "on",
+				"useSingleJsDocAsterisk": "on",
+				"useUniqueElementIds": "on",
+				"useVueVForKey": "on",
+				"useVueValidTemplateRoot": "on",
+				"useVueValidVBind": "on",
+				"useVueValidVCloak": "on",
+				"useVueValidVElse": "on",
+				"useVueValidVElseIf": "on",
+				"useVueValidVFor": "on",
+				"useVueValidVHtml": "on",
+				"useVueValidVIf": "on",
+				"useVueValidVOn": "on",
+				"useVueValidVOnce": "on",
+				"useVueValidVPre": "on",
+				"useVueValidVText": "on"
 			},
 			"performance": "error",
 			"security": {
@@ -101,12 +158,20 @@
 	},
 	"overrides": [
 		{
+			"includes": ["src/**", "app/**", "welcome/**", "public/**", "index.html"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noNodejsModules": "on"
+					}
+				}
+			}
+		},
+		{
 			"includes": ["test/**"],
 			"linter": {
 				"rules": {
 					"correctness": {
-						"useQwikValidLexicalScope": "off",
-						"noNodejsModules": "off",
 						"noProcessGlobal": "off"
 					},
 					"style": {

@@ -23,7 +23,7 @@ describe('comment exemptions', () => {
 		expect(isExempt('test/nested/example.test.ts', directive)).toBe(true)
 		expect(isExempt('src/example.test.ts', directive)).toBe(false)
 		expect(isExempt('scripts/hosted/run.mjs', directive)).toBe(false)
-		expect(isExempt('scripts/biome/verify.mjs', directive)).toBe(false)
+		expect(isExempt('scripts/biome/check.mjs', directive)).toBe(false)
 	})
 
 	it('distinguishes directives from ordinary comments', () => {

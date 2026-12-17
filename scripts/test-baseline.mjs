@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { env, stdout } from 'node:process'
 import { calculateMetrics } from 'mutation-testing-metrics'
 
 const path = 'test-baseline.json'
@@ -39,15 +40,15 @@ function improved(previous, current) {
 }
 
 const baseline = read(path)
-const base = baseRevision(process.env.TEST_BASE_SHA)
+const base = baseRevision(env.TEST_BASE_SHA)
 if (base) improved(base, baseline)
 const result = measured()
 const gains = improved(baseline, result)
 if (gains.length) {
-	console.log(gains.join('\n'))
-	if (process.env.GITHUB_ACTIONS === 'true') {
+	stdout.write(`${gains.join('\n')}\n`)
+	if (env.GITHUB_ACTIONS === 'true') {
 		throw new Error(`Run npm run ci locally and commit the updated ${path}`)
 	}
 	writeFileSync(path, `${JSON.stringify(result, null, '\t')}\n`)
-	console.log(`Include ${path} in your commit to preserve these gains.`)
+	stdout.write(`Include ${path} in your commit to preserve these gains.\n`)
 }

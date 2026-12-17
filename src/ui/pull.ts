@@ -54,14 +54,21 @@ export function enablePullToRefresh(options: PullOptions): void {
 		refreshing = true
 		indicator.classList.add('is-refreshing')
 		spinFrom(distance * PULL_DEG_PER_PX, true)
-		await options.onRefresh(target).catch(() => {})
+		try {
+			await options.onRefresh(target)
+			const completed = spin
+			setTimeout(() => {
+				if (spin !== completed) return
+				spin?.cancel()
+				spin = undefined
+			}, TICK_MS)
+		} catch {
+			spin?.cancel()
+			spin = undefined
+		}
 		indicator.classList.remove('is-refreshing')
 		refreshing = false
 		place(0)
-		setTimeout(() => {
-			spin?.cancel()
-			spin = undefined
-		}, TICK_MS)
 	}
 
 	function onMove(event: TouchEvent): void {

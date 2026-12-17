@@ -1,6 +1,6 @@
 import { m } from './i18n/index.ts'
 import { SOURCES } from './sources/index.ts'
-import { counter, isRecord, isSourceId, storedJson, timestamp } from './validation.ts'
+import { counter, isRecord, isSourceId, storedJson, storeJson, timestamp } from './validation.ts'
 export const WINDOWS = ['hour', 'day', 'week', 'month', 'quarter', 'year', 'all'] as const
 export type Window = (typeof WINDOWS)[number]
 
@@ -45,23 +45,17 @@ export function validHeat(value: unknown): value is Heat {
 }
 
 function load(): Record<string, Heat> {
-	try {
-		const stored: unknown = storedJson(KEY)
-		if (!isRecord(stored)) return {}
-		const out: Record<string, Heat> = {}
-		for (const [id, heat] of Object.entries(stored)) {
-			if (isSourceId(id) && validHeat(heat)) out[id] = { at: heat.at, v: heat.v }
-		}
-		return out
-	} catch {
-		return {}
+	const stored: unknown = storedJson(KEY)
+	if (!isRecord(stored)) return {}
+	const out: Record<string, Heat> = {}
+	for (const [id, heat] of Object.entries(stored)) {
+		if (isSourceId(id) && validHeat(heat)) out[id] = { at: heat.at, v: heat.v }
 	}
+	return out
 }
 
 function save(store: Record<string, Heat>): void {
-	try {
-		localStorage.setItem(KEY, JSON.stringify(store))
-	} catch {}
+	storeJson(KEY, store)
 }
 
 function decay(value: number, elapsed: number, window: Window): number {

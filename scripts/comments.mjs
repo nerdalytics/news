@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, matchesGlob } from 'node:path'
+import { argv, stdout } from 'node:process'
 
 const LETTER_PATTERN = /[A-Za-z]/
 const IDENTIFIER_CHAR_PATTERN = /[A-Za-z0-9_$]/
@@ -402,8 +403,8 @@ export function files() {
 	return out.sort((a, b) => a.localeCompare(b))
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-	const json = process.argv.includes('--json')
+if (import.meta.main) {
+	const json = argv.includes('--json')
 	const inventory = []
 	let total = 0
 	for (const path of files()) {
@@ -412,8 +413,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 		total += lines
 		if (json) inventory.push({ path, lines, comments })
 		else if (comments.length)
-			console.log(`${String(lines).padStart(4)}  ${path}  (${comments.length})`)
+			stdout.write(`${String(lines).padStart(4)}  ${path}  (${comments.length})\n`)
 	}
-	if (json) console.log(JSON.stringify({ total, inventory }, null, 2))
-	else console.log(`\nTOTAL comment lines: ${total}`)
+	if (json) stdout.write(`${JSON.stringify({ total, inventory }, null, 2)}\n`)
+	else stdout.write(`\nTOTAL comment lines: ${total}\n`)
 }

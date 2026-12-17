@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import { env, stderr } from 'node:process'
 import { responseBytes, webUrl } from '../../src/feed-input.mjs'
 
 const XML_CHARSET_PATTERN = /<\?xml[^>]*encoding=["']([\w-]+)["']/i
@@ -14,7 +15,7 @@ const MIN_ITEMS = 5
 export const LIMIT = 20
 
 function userAgent() {
-	const repository = process.env.GITHUB_REPOSITORY
+	const repository = env.GITHUB_REPOSITORY
 	return repository ? `feed-fetcher (+https://github.com/${repository})` : 'feed-fetcher'
 }
 
@@ -30,7 +31,7 @@ function retryDelay(value) {
 }
 
 function remainingTime() {
-	const deadline = process.env.HOSTED_FETCH_DEADLINE_MS
+	const deadline = env.HOSTED_FETCH_DEADLINE_MS
 	if (deadline === undefined) return Infinity
 	const remaining = Number(deadline) - Date.now()
 	if (!Number.isSafeInteger(remaining) || remaining <= 0) {
@@ -58,7 +59,7 @@ async function request(url, init = {}) {
 	if (delay > MAX_RETRY_WAIT_MS || delay + TIMEOUT_MS > remainingTime()) {
 		throw new Error(`${message}, Retry-After exceeds the job's retry budget`)
 	}
-	console.warn(`${message}, retrying once after ${delay} ms`)
+	stderr.write(`${message}, retrying once after ${delay} ms\n`)
 	await new Promise((resolve) => {
 		setTimeout(resolve, delay)
 	})

@@ -1,3 +1,4 @@
+import { env } from 'node:process'
 import { getJson, LIMIT } from '../lib.mjs'
 
 const ENDPOINT = 'https://api.producthunt.com/v2/api/graphql'
@@ -10,7 +11,7 @@ const QUERY = `query TopPosts($after: DateTime!, $first: Int!) {
 }`
 
 export default async function fetchItems() {
-	const token = process.env.PRODUCTHUNT_TOKEN
+	const token = env.PRODUCTHUNT_TOKEN
 	if (!token) throw new Error('The secret PRODUCTHUNT_TOKEN is not set')
 	const variables = { after: new Date(Date.now() - DAY_MS).toISOString(), first: LIMIT }
 	const { data, errors } = await getJson(ENDPOINT, {

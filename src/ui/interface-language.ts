@@ -19,10 +19,14 @@ export function interfaceLanguage(draft?: () => string): HTMLLabelElement {
 		url.search = navigationQuery(url.search)
 		const choice = select.value
 		if (choice && !isLanguage(choice)) return
+		let saved: boolean
 		try {
 			replaceCookie(languageCookie, choice || null, new URL('../', document.baseURI).pathname)
-		} catch {}
-		if ((readCookie(languageCookie) ?? '') === choice) url.searchParams.delete('lang')
+			saved = (readCookie(languageCookie) ?? '') === choice
+		} catch {
+			saved = false
+		}
+		if (saved) url.searchParams.delete('lang')
 		else url.searchParams.set('lang', choice || 'auto')
 		history.replaceState({ ...history.state, languageDraft: draft?.() }, '', url)
 		location.reload()

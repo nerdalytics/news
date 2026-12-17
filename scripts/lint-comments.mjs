@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
+import { argv, exit, stderr, stdout } from 'node:process'
 import { extract, files, isExempt } from './comments.mjs'
 
 const BUDGET_FILE = 'comment-budget'
@@ -15,16 +16,16 @@ for (const path of files()) {
 
 const budget = Number.parseInt(readFileSync(BUDGET_FILE, 'utf8').trim(), 10)
 
-if (process.argv.includes('--write-budget')) {
+if (argv.includes('--write-budget')) {
 	writeFileSync(BUDGET_FILE, `${count}\n`)
-	console.log(`comment budget ratcheted to ${count}`)
+	stdout.write(`comment budget ratcheted to ${count}\n`)
 } else if (count > budget) {
-	console.error(`${count} comments exceed the budget of ${budget}.`)
-	console.error(
-		'Remove comments or record architectural decisions in adr/. Biome suppressions are allowed only under test/.'
+	stderr.write(`${count} comments exceed the budget of ${budget}.\n`)
+	stderr.write(
+		'Remove comments or record architectural decisions in adr/. Biome suppressions are allowed only under test/.\n'
 	)
-	for (const o of offenders) console.error(`  ${o}`)
-	process.exit(1)
+	for (const o of offenders) stderr.write(`  ${o}\n`)
+	exit(1)
 } else {
-	console.log(`${count} comments within budget ${budget}`)
+	stdout.write(`${count} comments within budget ${budget}\n`)
 }

@@ -111,6 +111,7 @@ function lint(...args) {
 		[
 			resolve('node_modules/@biomejs/biome/bin/biome'),
 			'lint',
+			'--error-on-warnings',
 			'--max-diagnostics=none',
 			'--reporter=json',
 			...args,
@@ -126,6 +127,28 @@ try {
 	config.vcs.enabled = false
 	file('biome.json', JSON.stringify(config))
 	cpSync('scripts/biome', join(dir, 'scripts/biome'), { recursive: true })
+	const browserFiles = [
+		'src/browser.ts',
+		'app/browser.js',
+		'welcome/browser.js',
+		'public/worker.js',
+	]
+	const nodeFiles = ['scripts/hosted/worker.mjs', 'scripts/build.mjs', 'vite.config.ts']
+	for (const path of [...browserFiles, ...nodeFiles])
+		file(
+			path,
+			"import { readFile } from 'node:fs/promises'\nconst read = () => readFile('feed.json')\nexport { read }\n"
+		)
+	const imports = lint(...browserFiles, ...nodeFiles)
+	const nodeImports = imports.filter(
+		(entry) => entry.category === 'lint/correctness/noNodejsModules'
+	)
+	assert.deepEqual(new Set(nodeImports.map((entry) => entry.location.path)), new Set(browserFiles))
+	const qwik = 'lint/correctness/useQwikValidLexicalScope'
+	assert.ok(!imports.some((entry) => entry.category === qwik))
+	file('package.json', JSON.stringify({ dependencies: { '@builder.io/qwik': '1.9.0' } }))
+	assert.ok(lint('src/browser.ts').some((entry) => entry.category === qwik))
+	rmSync(join(dir, 'package.json'))
 	const probe = 'src/reading.ts'
 	file(probe, 'export const mask = (value: bigint) => value & 1n\n')
 	const category = 'lint/suspicious/noBitwiseOperators'

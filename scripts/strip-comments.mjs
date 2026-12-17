@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
+import { stdout } from 'node:process'
 import { commentLines, extract, files, isExempt } from './comments.mjs'
 
 const TRAILING_SPACE_PATTERN = /[ \t]+$/
@@ -32,6 +33,6 @@ for (const path of files()) {
 	if (!doomed.length) continue
 	removed += commentLines(doomed)
 	writeFileSync(path, strip(src, doomed))
-	console.log(`${String(doomed.length).padStart(3)} removed  ${path}`)
+	stdout.write(`${String(doomed.length).padStart(3)} removed  ${path}\n`)
 }
-console.log(`\ncomment lines removed: ${removed}; functional comments kept: ${kept}`)
+stdout.write(`\ncomment lines removed: ${removed}; functional comments kept: ${kept}\n`)

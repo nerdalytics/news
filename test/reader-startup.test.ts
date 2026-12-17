@@ -39,7 +39,14 @@ it('restores a cached reader, adds the enabled hosted feed when ready and saves 
 		})
 	)
 	vi.stubGlobal('fetch', fetch)
+	const registerProperty = vi.fn()
+	vi.stubGlobal('CSS', Object.assign(Object.create(CSS), { registerProperty }))
 	await import('../src/main.ts')
+	expect(registerProperty.mock.calls.map(([property]) => property.name)).toEqual([
+		'--dx',
+		'--column-min',
+		'--micro',
+	])
 	const { m } = await import('../src/i18n/index.ts')
 	const { updateSettings } = await import('../src/settings.ts')
 	const { reading, READING_KEY } = await import('../src/reading.ts')

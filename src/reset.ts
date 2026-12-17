@@ -10,7 +10,9 @@ function clearStorage(): void {
 	try {
 		const keys = Object.keys(localStorage).filter((key) => key.startsWith(STORAGE_PREFIX))
 		for (const key of keys) localStorage.removeItem(key)
-	} catch {}
+	} catch {
+		return
+	}
 }
 
 export async function startFresh(): Promise<void> {

@@ -1,7 +1,9 @@
+import Cookies from 'js-cookie'
 import { hasControls } from './feed-input.mjs'
 import { projectRoot, validPath } from './project.ts'
 import { DAY, SECOND } from './time.ts'
 
+const legacyCookies = Cookies.withConverter({ write: (encoded) => encoded })
 const COOKIE_NAME = /^[a-zA-Z0-9_-]+$/
 const MAX_COOKIE_BYTES = 4096
 const MAX_AGE_MS = 400 * DAY
@@ -19,10 +21,13 @@ export function parseCookies(header: string): Map<string, string> {
 		if (split < 1 || pair.length > MAX_COOKIE_BYTES) continue
 		const name = pair.slice(0, split)
 		if (!COOKIE_NAME.test(name) || cookies.has(name)) continue
+		let value: string
 		try {
-			const value = decodeURIComponent(pair.slice(split + 1))
-			if (!hasControls(value)) cookies.set(name, value)
-		} catch {}
+			value = decodeURIComponent(pair.slice(split + 1))
+		} catch {
+			continue
+		}
+		if (!hasControls(value)) cookies.set(name, value)
 	}
 	return cookies
 }
@@ -54,8 +59,12 @@ export function replaceCookie(name: string, value: string | null, path = cookieP
 	}
 	const encoded = encodeCookie(name, value)
 	if (encoded === undefined) return
-	const secure = location.protocol === 'https:' ? '; Secure' : ''
-	document.cookie = `${name}=${encoded}; Max-Age=${MAX_AGE_SECONDS}; Path=${path}; SameSite=Lax${secure}`
+	legacyCookies.set(name, encoded, {
+		path,
+		'max-age': String(MAX_AGE_SECONDS),
+		sameSite: 'Lax',
+		secure: location.protocol === 'https:',
+	})
 }
 
 export function writeCookie(name: string, value: string): void {
@@ -77,7 +86,7 @@ export function writeCookie(name: string, value: string): void {
 }
 
 function deleteLegacy(name: string, path = cookiePath()): void {
-	document.cookie = `${name}=; Max-Age=0; Path=${path}`
+	legacyCookies.remove(name, { path })
 }
 
 export async function deleteCookie(name: string): Promise<void> {

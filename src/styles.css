@@ -3,24 +3,6 @@
 @import "./ui/source-suggestion.css";
 @import "./ui/age-range.css";
 
-@property --dx {
-	syntax: "<length>";
-	inherits: true;
-	initial-value: 0px;
-}
-
-@property --column-min {
-	syntax: "<length>";
-	inherits: true;
-	initial-value: 384px;
-}
-
-@property --micro {
-	syntax: "<time>";
-	inherits: true;
-	initial-value: 0s;
-}
-
 :root {
 	--column-min: 24rem;
 	--column-max: 36rem;
@@ -71,8 +53,12 @@
 	font-size: 100%;
 	line-height: 1.4;
 	-webkit-text-size-adjust: 100%;
-	text-size-adjust: 100%;
-	interpolate-size: allow-keywords;
+	@supports (text-size-adjust: 100%) {
+		text-size-adjust: 100%;
+	}
+	@supports (interpolate-size: allow-keywords) {
+		interpolate-size: allow-keywords;
+	}
 }
 
 *,
@@ -82,18 +68,28 @@
 }
 
 html {
-	overscroll-behavior-y: contain;
-	scrollbar-gutter: stable;
+	@supports (overscroll-behavior-y: contain) {
+		overscroll-behavior-y: contain;
+	}
+	@supports (scrollbar-gutter: stable) {
+		scrollbar-gutter: stable;
+	}
 }
 
-dialog:modal {
-	overscroll-behavior: contain;
+@supports (overscroll-behavior: contain) {
+	dialog:modal {
+		overscroll-behavior: contain;
+	}
 }
 
 dialog::backdrop {
 	overflow: hidden;
-	overscroll-behavior: contain;
-	backdrop-filter: blur(8px);
+	@supports (overscroll-behavior: contain) {
+		overscroll-behavior: contain;
+	}
+	@supports (backdrop-filter: blur(1px)) {
+		backdrop-filter: blur(8px);
+	}
 }
 
 html:has(dialog[open]) {
@@ -147,10 +143,6 @@ button {
 	overflow: hidden;
 	clip-path: inset(50%);
 	white-space: nowrap;
-}
-
-[hidden] {
-	display: none !important;
 }
 
 .masthead {
@@ -262,7 +254,9 @@ button {
 		calc(var(--gap-s) + var(--safe-bottom));
 	border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
 	background: color-mix(in srgb, var(--surface) 92%, transparent);
-	backdrop-filter: blur(24px) saturate(1.2);
+	@supports (backdrop-filter: blur(1px)) {
+		backdrop-filter: blur(24px) saturate(1.2);
+	}
 	box-shadow: var(--bar-shadow);
 	translate: 0 0;
 	transition:
@@ -325,8 +319,12 @@ button {
 	margin-inline: auto;
 	padding: 0 2px;
 	overflow-x: auto;
-	overscroll-behavior-x: contain;
-	scrollbar-width: none;
+	@supports (overscroll-behavior-x: contain) {
+		overscroll-behavior-x: contain;
+	}
+	@supports (scrollbar-width: none) {
+		scrollbar-width: none;
+	}
 }
 
 .tab {
@@ -577,7 +575,9 @@ button {
 	font-weight: 500;
 	letter-spacing: -0.055em;
 	line-height: 1.1;
-	text-wrap: balance;
+	@supports (text-wrap: balance) {
+		text-wrap: balance;
+	}
 	overflow-wrap: anywhere;
 }
 
@@ -621,7 +621,9 @@ button {
 		opacity var(--micro),
 		translate var(--micro),
 		display var(--micro);
-	transition-behavior: allow-discrete;
+	@supports (transition-behavior: allow-discrete) {
+		transition-behavior: allow-discrete;
+	}
 }
 
 .item-body {
@@ -709,7 +711,9 @@ button {
 
 .has-swipe .item {
 	touch-action: pan-y pinch-zoom;
-	user-select: none;
+	@supports (user-select: none) {
+		user-select: none;
+	}
 	-webkit-user-select: none;
 }
 
@@ -736,7 +740,9 @@ button {
 	line-height: 1.6;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
-	line-clamp: 2;
+	@supports (line-clamp: 2) {
+		line-clamp: 2;
+	}
 	overflow-wrap: anywhere;
 }
 
@@ -922,13 +928,6 @@ button {
 		overlay var(--sheet-move) allow-discrete;
 }
 
-@starting-style {
-	.sheet[open] {
-		translate: 0 var(--gutter);
-		opacity: 0;
-	}
-}
-
 .sheet:not([open]) {
 	translate: 0 24px;
 	opacity: 0;
@@ -987,7 +986,9 @@ button {
 	min-height: 0;
 	padding: 0 var(--gutter) calc(var(--safe-bottom) + 24px);
 	overflow: hidden auto;
-	overscroll-behavior: contain;
+	@supports (overscroll-behavior: contain) {
+		overscroll-behavior: contain;
+	}
 }
 
 .sheet-section {
@@ -1119,8 +1120,10 @@ button {
 	display: none;
 }
 
-#manage-sheet .sheet-section {
-	display: contents;
+@supports (display: contents) {
+	#manage-sheet .sheet-section {
+		display: contents;
+	}
 }
 
 #manage-sheet .sheet-section:first-child > .section-head {
@@ -1195,7 +1198,9 @@ button {
 	top: var(--section-head-h);
 	z-index: 2;
 	background: color-mix(in srgb, var(--bg) 94%, transparent);
-	backdrop-filter: blur(12px);
+	@supports (backdrop-filter: blur(1px)) {
+		backdrop-filter: blur(12px);
+	}
 	padding-block: 0.625rem;
 	border-bottom: 1px solid var(--line);
 }
@@ -1215,7 +1220,9 @@ button {
 	gap: var(--preview-gap);
 	padding-block: var(--preview-pad);
 	overflow-x: auto;
-	scrollbar-width: none;
+	@supports (scrollbar-width: none) {
+		scrollbar-width: none;
+	}
 }
 
 .preview-badge {
@@ -1367,7 +1374,9 @@ button {
 .is-sorting *,
 .src.is-dragging,
 .src.is-dragging * {
-	user-select: none;
+	@supports (user-select: none) {
+		user-select: none;
+	}
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
 }
@@ -1443,13 +1452,17 @@ button {
 }
 
 #manage-sheet .src:not(.is-dragging, .is-highlighted, :focus-within) {
-	content-visibility: auto;
-	contain-intrinsic-block-size: auto 0px;
+	@supports (content-visibility: auto) {
+		content-visibility: auto;
+		contain-intrinsic-block-size: auto 0px;
+	}
 }
 
-#manage-sheet .src-main,
-#manage-sheet .src-text {
-	display: contents;
+@supports (display: contents) {
+	#manage-sheet .src-main,
+	#manage-sheet .src-text {
+		display: contents;
+	}
 }
 
 #manage-sheet .src-main .badge {
@@ -1667,7 +1680,9 @@ button {
 	width: 100%;
 	min-height: var(--tap);
 	margin: 0;
-	accent-color: var(--accent);
+	@supports (accent-color: auto) {
+		accent-color: var(--accent);
+	}
 }
 
 .slider-value {
@@ -1687,23 +1702,31 @@ body[data-desc="0"] .desc {
 
 body[data-desc="1"] .desc {
 	-webkit-line-clamp: 1;
-	line-clamp: 1;
+	@supports (line-clamp: 2) {
+		line-clamp: 1;
+	}
 }
 
 body[data-desc="2"] .desc {
 	-webkit-line-clamp: 2;
-	line-clamp: 2;
+	@supports (line-clamp: 2) {
+		line-clamp: 2;
+	}
 }
 
 body[data-desc="3"] .desc {
 	-webkit-line-clamp: 3;
-	line-clamp: 3;
+	@supports (line-clamp: 2) {
+		line-clamp: 3;
+	}
 }
 
 body[data-desc="max"] .desc {
 	display: block;
 	-webkit-line-clamp: none;
-	line-clamp: none;
+	@supports (line-clamp: 2) {
+		line-clamp: none;
+	}
 }
 
 body[data-status="off"] .meta {
@@ -1926,7 +1949,9 @@ body[data-status="off"] .meta {
 	min-height: 0;
 	padding: 1.5rem var(--gutter) calc(var(--safe-bottom) + 1.25rem);
 	overflow-y: auto;
-	overscroll-behavior: contain;
+	@supports (overscroll-behavior: contain) {
+		overscroll-behavior: contain;
+	}
 }
 
 .action-body h2 {
@@ -1976,7 +2001,9 @@ body[data-status="off"] .meta {
 
 .blocklist-keywords {
 	min-height: calc(var(--tap) * 2);
-	resize: vertical;
+	@supports (resize: vertical) {
+		resize: vertical;
+	}
 }
 
 .blocklist-preview {
@@ -1984,7 +2011,10 @@ body[data-status="off"] .meta {
 	border-radius: 8px;
 	background: var(--surface);
 	color: var(--muted);
-	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-family: SFMono-Regular, Menlo, monospace;
+	@supports (font-family: ui-monospace) {
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	}
 	font-size: 0.8125rem;
 	overflow-wrap: anywhere;
 }
@@ -2046,7 +2076,9 @@ body[data-status="off"] .meta {
 	min-height: 0;
 	padding: calc(var(--safe-top) + 32px) var(--gutter) 16px;
 	overflow: hidden auto;
-	overscroll-behavior: contain;
+	@supports (overscroll-behavior: contain) {
+		overscroll-behavior: contain;
+	}
 }
 
 .onboarding-mark {
@@ -2115,7 +2147,9 @@ body[data-status="off"] .meta {
 	white-space: pre;
 	touch-action: none;
 	cursor: grab;
-	user-select: none;
+	@supports (user-select: none) {
+		user-select: none;
+	}
 	-webkit-user-select: none;
 }
 
@@ -2230,6 +2264,19 @@ body[data-status="off"] .meta {
 	}
 }
 
+@keyframes sheet-in {
+	from {
+		translate: 0 var(--gutter);
+		opacity: 0;
+	}
+}
+
+@keyframes backdrop-in {
+	from {
+		opacity: 0;
+	}
+}
+
 @keyframes control-in {
 	from {
 		opacity: 0;
@@ -2310,10 +2357,12 @@ body[data-status="off"] .meta {
 		opacity: 0;
 	}
 
-	@starting-style {
-		.sheet[open]::backdrop {
-			opacity: 0;
-		}
+	.sheet[open] {
+		animation: sheet-in var(--sheet-move) var(--ease-out);
+	}
+
+	.sheet[open]::backdrop {
+		animation: backdrop-in var(--sheet-move);
 	}
 
 	body {
@@ -2378,9 +2427,11 @@ body[data-status="off"] .meta {
 		animation: flashlight calc(var(--micro) * 4) ease-in-out var(--arrival-delay) 2 backwards;
 	}
 
-	:root:active-view-transition .item.is-entering,
-	:root:active-view-transition .item.is-flashing::before {
-		animation-play-state: paused;
+	:root:active-view-transition {
+		.item.is-entering,
+		.item.is-flashing::before {
+			animation-play-state: paused;
+		}
 	}
 
 	.is-favorite .site::before {
@@ -2403,45 +2454,47 @@ body[data-status="off"] .meta {
 		animation: src-flash calc(var(--micro) * 3) ease-out;
 	}
 
-	.bar {
-		view-transition-name: bar;
-	}
+	@supports (view-transition-name: deck) {
+		.bar {
+			view-transition-name: bar;
+		}
 
-	.deck {
-		view-transition-name: deck;
-	}
+		.deck {
+			view-transition-name: deck;
+		}
 
-	::view-transition-group(bar) {
-		z-index: 10;
-	}
+		::view-transition-group(bar) {
+			z-index: 10;
+		}
 
-	::view-transition-group(deck) {
-		z-index: 1;
-		overflow: clip;
-		animation-duration: var(--sheet-move);
-		animation-timing-function: ease-in-out;
-	}
+		::view-transition-group(deck) {
+			z-index: 1;
+			overflow: clip;
+			animation-duration: var(--sheet-move);
+			animation-timing-function: ease-in-out;
+		}
 
-	::view-transition-old(deck),
-	::view-transition-new(deck) {
-		animation-duration: var(--sheet-move);
-		animation-timing-function: ease-in-out;
-	}
+		::view-transition-old(deck),
+		::view-transition-new(deck) {
+			animation-duration: var(--sheet-move);
+			animation-timing-function: ease-in-out;
+		}
 
-	html:active-view-transition-type(forward)::view-transition-old(deck) {
-		animation-name: slide-to-left;
-	}
+		html:active-view-transition-type(forward)::view-transition-old(deck) {
+			animation-name: slide-to-left;
+		}
 
-	html:active-view-transition-type(forward)::view-transition-new(deck) {
-		animation-name: slide-from-right;
-	}
+		html:active-view-transition-type(forward)::view-transition-new(deck) {
+			animation-name: slide-from-right;
+		}
 
-	html:active-view-transition-type(backward)::view-transition-old(deck) {
-		animation-name: slide-to-right;
-	}
+		html:active-view-transition-type(backward)::view-transition-old(deck) {
+			animation-name: slide-to-right;
+		}
 
-	html:active-view-transition-type(backward)::view-transition-new(deck) {
-		animation-name: slide-from-left;
+		html:active-view-transition-type(backward)::view-transition-new(deck) {
+			animation-name: slide-from-left;
+		}
 	}
 }
 

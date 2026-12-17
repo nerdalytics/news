@@ -157,6 +157,20 @@ it('retains the original review date after undoing a source removal', () => {
 	})
 })
 
+it('replaces truncated history with only the visits recorded since recovery', () => {
+	localStorage.setItem(READING_KEY, '{"sources":')
+	const history = new ReadingHistory()
+	history.sync(['hn', 'wired'])
+	history.read('wired')
+	history.flush()
+	expect(new ReadingHistory().report(['hn', 'wired']).entries).toEqual(
+		expect.arrayContaining([
+			expect.objectContaining({ id: 'hn', days: 0 }),
+			expect.objectContaining({ id: 'wired', days: 1, last: now }),
+		])
+	)
+})
+
 it('batches updates, tolerates invalid input and keeps tracking with blocked storage', () => {
 	localStorage.setItem(READING_KEY, '{"started":4,"sources":{"constructor":{}}}')
 

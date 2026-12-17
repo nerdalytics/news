@@ -17,12 +17,14 @@ import { interfaceLanguage, takeLanguageDraft } from './interface-language.ts'
 import { createSourceList } from './source-list.ts'
 
 function warmUp(sources: readonly SourceSetting[], started: Set<string>): void {
+	const requests: Promise<unknown>[] = []
 	for (const { enabled, id } of sources) {
 		const source = sourceById(id)
 		if (!enabled || !source || started.has(id)) continue
 		started.add(id)
-		refresh(source, 'low').catch(() => {})
+		requests.push(refresh(source, 'low'))
 	}
+	void Promise.allSettled(requests)
 }
 
 export function showOnboarding(picks: readonly string[] = []): void {

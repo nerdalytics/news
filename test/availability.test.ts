@@ -15,6 +15,21 @@ describe('availability of sources', () => {
 		localStorage.clear()
 	})
 
+	it('recovers availability after a corrupt cache and a failed storage write', async () => {
+		localStorage.setItem('thenews:hosted:v1', '{')
+		const availability = await load()
+		expect(availability.isAvailable(lobsters)).toBe(false)
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+			throw new DOMException('Full', 'QuotaExceededError')
+		})
+		const now = Date.now()
+		availability.setGeneratedAt('lobsters', now)
+		expect(availability.isAvailable(lobsters)).toBe(true)
+		expect(localStorage.getItem('thenews:hosted:v1')).toBe('{')
+		availability.setGeneratedAt('lobsters', now - HOUR)
+		expect((await load()).generatedAt('lobsters')).toBe(now - HOUR)
+	})
+
 	it('always lists a direct source', async () => {
 		expect((await load()).isAvailable(github)).toBe(true)
 	})

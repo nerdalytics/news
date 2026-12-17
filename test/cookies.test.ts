@@ -64,3 +64,19 @@ it('notifies once for a batch of watched changes and ignores unrelated cookies',
 	change([], ['thenews_sources'])
 	expect(notify).toHaveBeenCalledTimes(2)
 })
+
+it('round trips a legacy cookie without double encoding percent signs or delimiters', () => {
+	const value = 'français=50% ; 📰'
+	replaceCookie('thenews_theme', value)
+	expect(document.cookie).toContain(`thenews_theme=${encodeURIComponent(value)}`)
+	expect(readCookie('thenews_theme')).toBe(value)
+	replaceCookie('thenews_theme', null)
+	expect(readCookie('thenews_theme')).toBeUndefined()
+})
+
+it('treats denied cookie access as absent preferences', () => {
+	vi.spyOn(document, 'cookie', 'get').mockImplementation(() => {
+		throw new DOMException('Blocked', 'SecurityError')
+	})
+	expect(readCookie('thenews_theme')).toBeUndefined()
+})

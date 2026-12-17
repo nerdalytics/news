@@ -392,18 +392,18 @@
 		animation: stats-reveal var(--micro) ease both;
 	}
 
-	.stats-detail::details-content,
-	.stats-section::details-content {
-		block-size: 0;
-		overflow: clip;
-		transition:
-			block-size var(--micro) ease,
-			content-visibility var(--micro) allow-discrete;
-	}
+	@supports (interpolate-size: allow-keywords) {
+		:is(.stats-detail, .stats-section)::details-content {
+			block-size: 0;
+			overflow: clip;
+			transition:
+				block-size var(--micro) ease,
+				content-visibility var(--micro) allow-discrete;
+		}
 
-	.stats-detail[open]::details-content,
-	.stats-section[open]::details-content {
-		block-size: auto;
+		:is(.stats-detail, .stats-section)[open]::details-content {
+			block-size: auto;
+		}
 	}
 }
 
@@ -433,7 +433,9 @@
 .frequency .stats-value {
 	margin-bottom: 6px;
 	max-width: 35ch;
-	text-wrap: balance;
+	@supports (text-wrap: balance) {
+		text-wrap: balance;
+	}
 }
 .frequency-counts,
 .frequency-list li {
@@ -463,8 +465,10 @@
 	color: var(--text);
 	padding-block: 10px;
 	border-bottom: 1px solid var(--line);
-	content-visibility: auto;
-	contain-intrinsic-block-size: auto 44px;
+	@supports (content-visibility: auto) {
+		content-visibility: auto;
+		contain-intrinsic-block-size: auto 44px;
+	}
 }
 .frequency-list .stats-note {
 	display: block;

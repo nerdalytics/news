@@ -21,6 +21,17 @@ import { coverUpdate, hideSplash } from './ui/splash.ts'
 import { enableSwipe } from './ui/swipe.ts'
 import { watchForUpdates } from './update.ts'
 
+if (typeof globalThis.CSS?.registerProperty === 'function') {
+	CSS.registerProperty({ name: '--dx', syntax: '<length>', inherits: true, initialValue: '0px' })
+	CSS.registerProperty({
+		name: '--column-min',
+		syntax: '<length>',
+		inherits: true,
+		initialValue: '384px',
+	})
+	CSS.registerProperty({ name: '--micro', syntax: '<time>', inherits: true, initialValue: '0s' })
+}
+
 const SPLASH_LIMIT_MS = 3000
 
 const THEME_COLOR = { dark: '#171917', light: '#f6f4ee' }

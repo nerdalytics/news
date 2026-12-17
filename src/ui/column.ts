@@ -162,8 +162,8 @@ export class Column {
 	private readonly inRange: FeedItem[] = []
 	private readonly ageNotice = el('p', 'notice', m.age.empty)
 	private ageTimer: number | undefined
-	private removed = false
-	private visible = false
+	private removed: boolean = false
+	private visible: boolean = false
 	private readonly fresh = new Set<string>()
 	private readonly entered = new Set<string>()
 	private observer: IntersectionObserver | undefined

@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { stderr } from 'node:process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
 	decodeXml,
@@ -167,7 +168,7 @@ describe('hosted feed charset', () => {
 
 describe('hosted source retries', () => {
 	const url = 'https://example.com/feed'
-	const captureRetry = () => vi.spyOn(console, 'warn').mockImplementation(() => {})
+	const captureRetry = () => vi.spyOn(stderr, 'write').mockReturnValue(true)
 	const failure = (status: number, value?: string) =>
 		new Response('busy', { status, headers: value ? { 'Retry-After': value } : {} })
 
@@ -235,7 +236,7 @@ describe('hosted source retries', () => {
 		await result
 		expect(fetch).toHaveBeenCalledTimes(3)
 		expect(warn).toHaveBeenCalledExactlyOnceWith(
-			'smollaunch.com answered HTTP 429, retrying once after 120000 ms'
+			'smollaunch.com answered HTTP 429, retrying once after 120000 ms\n'
 		)
 	})
 
@@ -257,7 +258,7 @@ describe('hosted source retries', () => {
 			'feed-fetcher (+https://github.com/nerdalytics/news)'
 		)
 		expect(warn).toHaveBeenCalledExactlyOnceWith(
-			'example.com answered HTTP 429, retrying once after 2000 ms'
+			'example.com answered HTTP 429, retrying once after 2000 ms\n'
 		)
 	})
 
@@ -301,7 +302,7 @@ describe('hosted source retries', () => {
 		await expect(getText(url)).rejects.toThrow('HTTP 503 after retry')
 		expect(fetch.mock.calls[0]?.[1].headers['User-Agent']).toBe('feed-fetcher')
 		expect(warn).toHaveBeenCalledExactlyOnceWith(
-			'example.com answered HTTP 429, retrying once after 0 ms'
+			'example.com answered HTTP 429, retrying once after 0 ms\n'
 		)
 	})
 
@@ -317,7 +318,7 @@ describe('hosted source retries', () => {
 		expect(fetch).toHaveBeenCalledTimes(2)
 		expect(fetch).toHaveBeenLastCalledWith(url, expect.objectContaining(query))
 		expect(warn).toHaveBeenCalledExactlyOnceWith(
-			'example.com answered HTTP 429, retrying once after 0 ms'
+			'example.com answered HTTP 429, retrying once after 0 ms\n'
 		)
 	})
 })

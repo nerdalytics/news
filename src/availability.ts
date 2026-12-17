@@ -1,6 +1,6 @@
 import type { SourceMeta } from './sources/types.ts'
 import { DAY } from './time.ts'
-import { CLOCK_SKEW, isRecord, isSourceId, storedJson, timestamp } from './validation.ts'
+import { CLOCK_SKEW, isRecord, isSourceId, storedJson, storeJson, timestamp } from './validation.ts'
 
 const KEY = 'thenews:hosted:v1'
 export const HOSTED_MAX_AGE_MS = 3 * DAY
@@ -11,23 +11,17 @@ let generated: Record<string, number> | undefined
 const listeners = new Set<Listener>()
 
 function load(): Record<string, number> {
-	try {
-		const stored: unknown = storedJson(KEY)
-		const values: Record<string, number> = {}
-		if (!isRecord(stored)) return values
-		for (const [id, at] of Object.entries(stored)) {
-			if (isSourceId(id) && timestamp(at)) values[id] = at
-		}
-		return values
-	} catch {
-		return {}
+	const stored: unknown = storedJson(KEY)
+	const values: Record<string, number> = {}
+	if (!isRecord(stored)) return values
+	for (const [id, at] of Object.entries(stored)) {
+		if (isSourceId(id) && timestamp(at)) values[id] = at
 	}
+	return values
 }
 
 function save(): void {
-	try {
-		localStorage.setItem(KEY, JSON.stringify(generated))
-	} catch {}
+	storeJson(KEY, generated)
 }
 
 export function generatedAt(id: string): number | undefined {
