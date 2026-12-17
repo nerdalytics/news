@@ -20,6 +20,15 @@ import uneed from './uneed.ts'
 import wikipedia from './wikipedia.ts'
 import { wordpress } from './wordpress.ts'
 
+const computerBase = {
+	group: 'news',
+	language: 'de',
+	badge: ['#2c5b9c', '#ffffff'],
+	icon: 'https://www.computerbase.de/favicon.svg',
+	accent: ['#2c5b9c', '#93c5fd'],
+	comments: false,
+} as const
+
 export const SOURCES: readonly SourceMeta[] = [
 	{
 		id: 'hn',
@@ -1286,17 +1295,54 @@ export const SOURCES: readonly SourceMeta[] = [
 		ttl: 30,
 	},
 	{
+		...computerBase,
 		id: 'computerbase',
-		group: 'news',
-		language: 'de',
 		name: 'ComputerBase',
 		tagline: m.taglines.computerbase,
 		mark: 'Cb',
-		badge: ['#2c5b9c', '#ffffff'],
-		icon: 'https://www.computerbase.de/favicon.svg',
-		accent: ['#2c5b9c', '#93c5fd'],
 		home: 'https://www.computerbase.de/',
-		comments: false,
+		fetch: 'browser',
+		ttl: 15,
+	},
+	{
+		...computerBase,
+		id: 'computerbasetests',
+		name: 'ComputerBase Tests & Berichte',
+		tagline: m.taglines.computerbasetests,
+		mark: 'Ct',
+		home: 'https://www.computerbase.de/artikel/',
+		fetch: 'browser',
+		ttl: 15,
+	},
+	{
+		...computerBase,
+		id: 'computerbasedownloads',
+		name: 'ComputerBase Downloads',
+		tagline: m.taglines.computerbasedownloads,
+		mark: 'Cd',
+		home: 'https://www.computerbase.de/downloads/',
+		fetch: 'browser',
+		ttl: 15,
+	},
+	{
+		...computerBase,
+		id: 'computerbaseforum',
+		name: 'ComputerBase Forum',
+		tagline: m.taglines.computerbaseforum,
+		mark: 'Cf',
+		home: 'https://www.computerbase.de/forum/',
+		group: 'aggregators',
+		fetch: 'rss',
+		hosted: true,
+		ttl: 30,
+	},
+	{
+		...computerBase,
+		id: 'computerbasesmartphones',
+		name: 'ComputerBase Smartphones',
+		tagline: m.taglines.computerbasesmartphones,
+		mark: 'Cs',
+		home: 'https://www.computerbase.de/news/smartphones/',
 		fetch: 'browser',
 		ttl: 15,
 	},
@@ -1622,6 +1668,11 @@ const ADAPTERS: Record<string, SourceAdapter> = {
 	ghadvisories,
 	github,
 	computerbase: atom('https://www.computerbase.de/rss/news.xml'),
+	computerbasetests: atom('https://www.computerbase.de/rss/artikel.xml'),
+	computerbasedownloads: atom('https://www.computerbase.de/rss/downloads.xml', {
+		uniqueByUrl: true,
+	}),
+	computerbasesmartphones: atom('https://www.computerbase.de/news/smartphones/index.atom'),
 	heiseonline: atom('https://www.heise.de/rss/heise-atom.xml'),
 	hibp,
 	hn: hackernews,
