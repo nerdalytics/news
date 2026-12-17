@@ -267,3 +267,28 @@ it('does not extend tap suppression when a late cancellation follows a release',
 	expect(onAction).toHaveBeenCalledOnce()
 	expect(click()).toBe(true)
 })
+
+it('ignores mouse movement after release while a swipe settles', () => {
+	const { pointer, hint, capture, root } = feed({ left: 'read' })
+	const mouse = { pointerId: 1, pointerType: 'mouse' }
+	pointer('pointerdown', 0, mouse)
+	pointer('pointermove', -80, mouse)
+	pointer('pointerup', -80, mouse)
+	pointer('pointermove', -90, mouse)
+	expect(hint()).toBeUndefined()
+	expect(root.style.getPropertyValue('--dx')).toBe('0px')
+	expect(capture).toHaveBeenCalledOnce()
+})
+
+it('moves the feed without rewriting the same swipe mode or rebuilding its hint', () => {
+	const { pointer, root } = feed({ left: 'next' })
+	pointer('pointerdown')
+	pointer('pointermove', -80)
+	const observer = new MutationObserver(() => {})
+	observer.observe(root, { subtree: true, attributeFilter: ['data-swipe-mode'], childList: true })
+	pointer('pointermove', -90)
+	const changes = observer.takeRecords()
+	observer.disconnect()
+	expect(root.style.getPropertyValue('--dx')).toBe('-90px')
+	expect(changes).toHaveLength(0)
+})

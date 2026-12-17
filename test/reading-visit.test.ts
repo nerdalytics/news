@@ -100,3 +100,12 @@ it('cancels the timer and stops observing the page after disposal', async () => 
 	vi.advanceTimersByTime(20_000)
 	expect(read).not.toHaveBeenCalled()
 })
+
+it('stops tracking both visits when disposed after switching sources', () => {
+	vi.advanceTimersByTime(1000)
+	visit.visible('github', true)
+	visit.select('github')
+	visit.dispose()
+	vi.advanceTimersByTime(30_000)
+	expect(read).not.toHaveBeenCalled()
+})

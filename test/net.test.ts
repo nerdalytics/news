@@ -101,7 +101,7 @@ describe('browser feeds', () => {
 
 describe('describeError', () => {
 	it('explains rate limits', () => {
-		expect(describeError(new HttpError(429), true)).toContain('limiting requests')
+		expect(describeError(new HttpError(429), true)).toBe(m.feed.limited)
 		expect(describeError(new HttpError(403, Date.now() + 60_000), true)).toContain(
 			'Try again after'
 		)

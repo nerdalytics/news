@@ -59,10 +59,13 @@ export function startsSwipe(dx: number, dy: number): boolean {
 	return Math.abs(dx) > SLOP_PX && Math.abs(dx) > Math.abs(dy) * SWIPE_DOMINANCE
 }
 
+function swipeSlots(dx: number): [SwipeSlot, SwipeSlot] {
+	return dx < 0 ? ['left', 'leftLong'] : ['right', 'rightLong']
+}
+
 export function swipeSlot(dx: number, settings: SwipeSettings): SwipeSlot | undefined {
 	const distance = Math.abs(dx)
-	const [short, long]: [SwipeSlot, SwipeSlot] =
-		dx < 0 ? ['left', 'leftLong'] : ['right', 'rightLong']
+	const [short, long] = swipeSlots(dx)
 	if (distance >= SWIPE_LONG_PX && settings[long]) return long
 	if (distance >= SWIPE_SHORT_PX && settings[short]) return short
 	return undefined
@@ -77,11 +80,9 @@ export type SwipeTrack = { kind: 'row' } | { kind: 'source'; at: number } | unde
 
 export function swipeTrack(dx: number, settings: SwipeSettings): SwipeTrack {
 	if (dx === 0) return undefined
-	const [short, long]: [SwipeSlot, SwipeSlot] =
-		dx < 0 ? ['left', 'leftLong'] : ['right', 'rightLong']
-	if (settings[long] && movesSource(settings[long])) return { kind: 'source', at: SWIPE_LONG_PX }
-	if (settings[short] && movesSource(settings[short]) && !settings[long])
-		return { kind: 'source', at: SWIPE_SHORT_PX }
+	const [short, long] = swipeSlots(dx)
+	if (movesSource(settings[long])) return { kind: 'source', at: SWIPE_LONG_PX }
+	if (!settings[long] && movesSource(settings[short])) return { kind: 'source', at: SWIPE_SHORT_PX }
 	if (settings[short] || settings[long]) return { kind: 'row' }
 	return undefined
 }
