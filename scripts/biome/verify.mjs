@@ -123,6 +123,43 @@ try {
 	config.vcs.enabled = false
 	file('biome.json', JSON.stringify(config))
 	cpSync('scripts/biome', join(dir, 'scripts/biome'), { recursive: true })
+	const probe = 'src/reading.ts'
+	file(probe, 'export const mask = (value: bigint) => value & 1n\n')
+	const category = 'lint/suspicious/noBitwiseOperators'
+	const bitwise = lint(probe).find((d) => d.category === category)
+	assert.equal(bitwise?.severity, 'error')
+	config.linter.rules.suspicious.noBitwiseOperators = 'info'
+	file('biome.json', JSON.stringify(config))
+	const check = () =>
+		spawnSync(process.execPath, [resolve('scripts/biome/check.mjs'), probe], {
+			cwd: dir,
+			encoding: 'utf8',
+		})
+	const native = spawnSync(
+		process.execPath,
+		[
+			resolve('node_modules/@biomejs/biome/bin/biome'),
+			'check',
+			'--error-on-warnings',
+			'--reporter=json',
+			probe,
+		],
+		{ cwd: dir, encoding: 'utf8' }
+	)
+	assert.equal(native.status, 0, native.stderr)
+	assert.deepEqual(
+		JSON.parse(native.stdout).diagnostics.map((d) => d.severity),
+		['info']
+	)
+	const info = check()
+	assert.equal(info.status, 1)
+	assert.ok((info.stdout + info.stderr).includes(category))
+	assert.match(info.stderr, /informational diagnostics/)
+	file(probe, 'export const isZero = (value: bigint) => value === 0n\n')
+	const clean = check()
+	assert.equal(clean.status, 0, clean.stderr)
+	config.linter.rules.suspicious.noBitwiseOperators = 'error'
+	file('biome.json', JSON.stringify(config))
 	file('src/sources/checked.ts', checked.join('\n'))
 	file('src/sources/unchecked.ts', [...inputImports, ...unchecked].join('\n'))
 	file('src/ui/copy.ts', [...badCopy, ...goodCopy].join('\n'))
@@ -296,7 +333,7 @@ async function load(urls) { for(const url of urls) await fetch(url) }`
 	])
 		assert.ok(rules.includes(`lint/${rule}`), rule)
 	process.stdout.write(
-		`Verified ${badCopy.length} inline copy examples, ${unchecked.length} unsafe input examples, JSX, project rules, accessibility, security, correctness and performance.\n`
+		`Verified ${badCopy.length} inline copy examples, ${unchecked.length} unsafe input examples, JSX, project rules, diagnostic severity, accessibility, security, correctness and performance.\n`
 	)
 } finally {
 	rmSync(dir, { recursive: true, force: true })

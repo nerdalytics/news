@@ -20,7 +20,7 @@ At the local address Vite prints, open `/app/` for the reader or `/welcome/` for
 - Add tests for behavior changes.
 - Update interface text in [all four languages](src/i18n/).
 - Pin exact dependency versions and commit [package-lock.json](package-lock.json).
-- Run `npm run format` and `npm run ci` before submitting.
+- Run `npm run format` and `npm run ci` before submitting. `npm run check` requires zero Biome diagnostics, including informational findings.
 
 [Architecture decisions](adr/README.md) · [MIT license](LICENSE)
 

@@ -13,7 +13,7 @@
 		"dev": "vite",
 		"build": "vite build",
 		"preview": "vite preview",
-		"check": "biome check --error-on-warnings && node scripts/biome/lint-project.mjs",
+		"check": "node scripts/biome/check.mjs && node scripts/biome/lint-project.mjs && node scripts/biome/verify.mjs",
 		"format": "biome check --write",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
@@ -24,7 +24,7 @@
 		"lint:comments": "node scripts/lint-comments.mjs",
 		"adr": "sh scripts/adr.sh",
 		"adr:check": "sh scripts/adr.sh --check",
-		"ci": "npm run check && node scripts/biome/verify.mjs && tsc --noEmit && npm run test:mutation && npm run test:coverage && vite build && npm run lint:comments && npm run adr:check && node scripts/test-baseline.mjs"
+		"ci": "npm run check && npm run typecheck && npm run test:mutation && npm run test:coverage && npm run build && npm run lint:comments && npm run adr:check && node scripts/test-baseline.mjs"
 	},
 	"devDependencies": {
 		"@ark/aot": "3.0.10",

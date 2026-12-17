@@ -35,10 +35,28 @@ jobs:
           test "npm@$(npm --version)" = "$expected"
           npm ci --ignore-scripts
 
-      - name: Lint, typecheck, run mutation tests, check coverage and build
+      - name: Require zero Biome diagnostics and verify project rules
+        run: npm run check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run mutation tests
+        run: npm run test:mutation
+
+      - name: Run the full test suite and enforce coverage
+        run: npm run test:coverage
+
+      - name: Build and check documentation
+        run: |
+          npm run build
+          npm run lint:comments
+          npm run adr:check
+
+      - name: Verify mutation and coverage minimums
         env:
           TEST_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: npm run ci
+        run: node scripts/test-baseline.mjs
 
       - name: Save mutation and coverage reports
         if: ${{ !cancelled() }}

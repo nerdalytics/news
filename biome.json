@@ -62,6 +62,7 @@
 			"suspicious": {
 				"preset": "all",
 				"useBaseline": "off",
+				"noBitwiseOperators": "error",
 				"noEmptyBlockStatements": "off",
 				"noUnnecessaryConditions": "off"
 			},

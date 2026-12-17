@@ -1,10 +1,10 @@
-import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 // biome-ignore lint/correctness/noUnresolvedImports: jsdom exposes lib/api.js via the package main field.
 import { JSDOM } from 'jsdom'
 import { runnerImport } from 'vite'
 import { parse } from 'yaml'
+import { checkBiome } from './check.mjs'
 
 const sourceFile = /^source-(.+)\.ya?ml$/
 const sourceJobs = []
@@ -147,11 +147,7 @@ try {
 			.map(([name, value]) => `const ${name} = ${JSON.stringify(value, null, 2)}\n`)
 			.join('')
 	)
-	execFileSync(
-		process.execPath,
-		['node_modules/@biomejs/biome/bin/biome', 'lint', '--only=plugin', path],
-		{ stdio: 'inherit' }
-	)
+	checkBiome('lint', '--only=plugin', path)
 } finally {
 	rmSync(dir, { recursive: true, force: true })
 }
