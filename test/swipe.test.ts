@@ -1,0 +1,169 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import type { SwipeSettings } from '../src/ui/gestures'
+import { enableSwipe } from '../src/ui/swipe'
+
+afterEach(() => {
+	vi.useRealTimers()
+	vi.restoreAllMocks()
+	document.body.replaceChildren()
+})
+
+function feed(settings: SwipeSettings, applies = () => true) {
+	vi.useFakeTimers()
+	const root = document.createElement('main')
+	const column = document.createElement('section')
+	column.className = 'column'
+	column.style.padding = '0px 12px'
+	const row = document.createElement('article')
+	row.className = 'item'
+	row.dataset.url = 'https://example.org'
+	const link = document.createElement('a')
+	row.append(link)
+	column.append(row)
+	root.append(column)
+	document.body.append(root)
+	const capture = vi.fn()
+	row.setPointerCapture = capture
+	const onAction = vi.fn()
+	enableSwipe({ root, settings: () => settings, applies, label: (_, action) => action, onAction })
+	const pointer = (type: string, dx = 0, options: PointerEventInit = {}) =>
+		link.dispatchEvent(
+			new PointerEvent(type, {
+				bubbles: true,
+				isPrimary: true,
+				pointerId: 7,
+				clientX: 250 + dx,
+				clientY: 100,
+				...options,
+			})
+		)
+	const click = () =>
+		link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+	const hint = () => root.querySelector('.swipe-hint.is-visible')?.textContent
+	return { root, row, pointer, click, capture, onAction, hint }
+}
+
+it('commits once on release, clears the hint and blocks tap-through for 400 ms', () => {
+	const { root, row, pointer, click, capture, onAction, hint } = feed({
+		left: 'read',
+		leftLong: 'hide',
+	})
+	pointer('pointerdown')
+	pointer('pointermove', -64)
+	expect(capture).toHaveBeenCalledExactlyOnceWith(7)
+	expect(root.dataset.swipeMode).toBe('row')
+	expect(root.style.getPropertyValue('--swipe-at')).toBe('')
+	expect(root.querySelector('.swipe-hint.is-visible')?.getAttribute('aria-hidden')).toBe('true')
+	expect(row.hasAttribute('data-swiping')).toBe(true)
+	expect(hint()).toBe('read')
+	pointer('pointermove', -160)
+	expect(hint()).toBe('hide')
+	expect(onAction).not.toHaveBeenCalled()
+	pointer('pointerup')
+	pointer('pointerup')
+	expect(onAction).toHaveBeenCalledExactlyOnceWith(row, 'hide')
+	expect(hint()).toBeUndefined()
+	expect(root.dataset.settling).toBe('')
+	expect(click()).toBe(false)
+	vi.advanceTimersByTime(200)
+	expect(root.dataset.settling).toBeUndefined()
+	expect(root.dataset.swipeMode).toBeUndefined()
+	expect(root.querySelector('.swipe-hint')).toBeNull()
+	expect(row.hasAttribute('data-swiping')).toBe(false)
+	vi.advanceTimersByTime(199)
+	expect(click()).toBe(false)
+	vi.advanceTimersByTime(1)
+	expect(click()).toBe(true)
+})
+
+it('tracks direction changes and ignores release by a different pointer', () => {
+	const { root, row, pointer, onAction, hint } = feed({ left: 'next', right: 'previous' })
+	pointer('pointerdown')
+	pointer('pointermove', -80)
+	expect(root.dataset.swipeMode).toBe('source-left')
+	expect(hint()).toBe('next')
+	pointer('pointermove', 80)
+	expect(root.dataset.swipeMode).toBe('source-right')
+	expect(hint()).toBe('previous')
+	pointer('pointerup', 0, { pointerId: 8 })
+	expect(onAction).not.toHaveBeenCalled()
+	pointer('pointerup')
+	expect(onAction).toHaveBeenCalledExactlyOnceWith(row, 'previous')
+	pointer('pointerdown')
+	pointer('pointermove', -80)
+	pointer('pointerup')
+	expect(onAction).toHaveBeenLastCalledWith(row, 'next')
+	expect(onAction).toHaveBeenCalledTimes(2)
+	vi.advanceTimersByTime(200)
+	expect(root.style.getPropertyValue('--swipe-rejoin')).toBe('')
+})
+
+it('ignores vertical drags, secondary pointers and clicks without a swipe', () => {
+	const { pointer, click, capture, onAction } = feed({ right: 'favorite' })
+	for (const options of [{ isPrimary: false }, { button: 2 }]) {
+		pointer('pointerdown', 0, options)
+		pointer('pointermove', 90)
+		pointer('pointerup')
+	}
+	pointer('pointerdown')
+	pointer('pointermove', 90, { pointerId: 8 })
+	pointer('pointermove', 90, { clientY: 200 })
+	pointer('pointerup')
+	expect(click()).toBe(true)
+	expect(capture).not.toHaveBeenCalled()
+	expect(onAction).not.toHaveBeenCalled()
+})
+
+it('abandons cancelled swipes and rechecks applicability on release', () => {
+	let allowed = true
+	const { pointer, hint, onAction } = feed({ left: 'comments' }, () => allowed)
+	pointer('pointerdown')
+	pointer('pointermove', -100)
+	expect(hint()).toBe('comments')
+	pointer('pointercancel')
+	pointer('pointerup')
+	pointer('pointerdown')
+	pointer('pointermove', -100)
+	allowed = false
+	pointer('pointerup')
+	expect(onAction).not.toHaveBeenCalled()
+})
+
+it('leaves native dragging enabled when gestures are off', () => {
+	const settings: SwipeSettings = {}
+	const { row, pointer, capture } = feed(settings)
+	const drag = () => row.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }))
+	pointer('pointerdown')
+	pointer('pointermove', 100)
+	expect(capture).not.toHaveBeenCalled()
+	expect(drag()).toBe(true)
+	settings.left = 'hide'
+	expect(drag()).toBe(false)
+})
+
+it('positions hints inside the column and clears the action when the finger returns', () => {
+	const { root, row, pointer, hint, onAction } = feed({ left: 'next', right: 'previous' })
+	const column = root.querySelector<HTMLElement>('.column')!
+	column.getBoundingClientRect = () => new DOMRect(10, 0, 360, 800)
+	row.getBoundingClientRect = () => new DOMRect(25, 125, 320, 50)
+	vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
+	vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(60)
+	const position = () => root.querySelector<HTMLElement>('.is-visible')!.style
+	pointer('pointerdown')
+	pointer('pointermove', -80)
+	expect(position().getPropertyValue('--hint-x')).toBe('298px')
+	expect(position().getPropertyValue('--hint-y')).toBe('-250px')
+	expect(root.style.getPropertyValue('--dx')).toBe('-80px')
+	expect(root.style.getPropertyValue('--swipe-at')).toBe('64px')
+	pointer('pointermove', 80)
+	expect(position().getPropertyValue('--hint-x')).toBe('22px')
+	pointer('pointermove', 0)
+	expect(hint()).toBeUndefined()
+	expect(root.dataset.swipeMode).toBeUndefined()
+	pointer('pointerup')
+	expect(onAction).not.toHaveBeenCalled()
+	vi.advanceTimersByTime(200)
+	for (const property of ['--dx', '--swipe-at', '--swipe-rejoin']) {
+		expect(root.style.getPropertyValue(property)).toBe('')
+	}
+})

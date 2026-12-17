@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { READING_KEY, ReadingHistory, validHistory } from '../src/reading'
 import { recordClick, recordOpen, recordRefresh, recordScroll } from '../src/stats'
-import { DAY } from '../src/time'
+import { DAY, MINUTE } from '../src/time'
 import { ReadingVisit } from '../src/ui/reading-visit'
 
 const now = new Date(2026, 11, 11, 12).getTime()
@@ -88,9 +88,75 @@ it('counts local days once, keeps the latest time and rolls at midnight across 3
 	expect(log.report(['hn'], 90).entries[0]?.days).toBe(1)
 })
 
+it('accepts a complete 90-day history and rejects each invalid field in isolation', () => {
+	const latest = now + 5 * MINUTE
+	const row = { since: latest, last: latest, published: latest, days: `3${'f'.repeat(22)}` }
+	const history = { started: latest, sources: { hn: row } }
+	expect(validHistory(history)).toBe(true)
+	expect(validHistory({ ...history, sources: { hn: row, wired: { ...row, days: '2' } } })).toBe(
+		false
+	)
+	expect(validHistory({ ...history, started: latest + 1 })).toBe(false)
+	expect(validHistory({ ...history, started: -1 })).toBe(false)
+	expect(validHistory({ ...history, sources: [] })).toBe(false)
+	expect(validHistory({ ...history, sources: { constructor: row } })).toBe(false)
+	expect(validHistory({ ...history, sources: { hn: null } })).toBe(false)
+	for (const key of ['since', 'last', 'published']) {
+		for (const value of [-1, latest + 1]) {
+			expect(validHistory({ ...history, sources: { hn: { ...row, [key]: value } } })).toBe(false)
+		}
+	}
+	for (const days of [1, '', 'not hex', '0', '2', '1z', `4${'f'.repeat(22)}`]) {
+		expect(validHistory({ ...history, sources: { hn: { ...row, days } } })).toBe(false)
+	}
+	const unread = { ...row, last: 0 }
+	expect(validHistory({ ...history, sources: { hn: unread } })).toBe(false)
+	expect(validHistory({ ...history, sources: { hn: { ...unread, days: '0' } } })).toBe(true)
+})
+
+it('unlocks at local midnight and suggests only sources publishing inside the window', () => {
+	const log = new ReadingHistory()
+	const ids = ['active', 'stale', 'quiet']
+	log.sync(ids)
+	log.publication('stale', now)
+	log.publication('quiet', now + DAY)
+	vi.setSystemTime(now + DAY)
+	log.publication('active', Date.now())
+	log.publication('active', now)
+	vi.setSystemTime(new Date(2027, 0, 10))
+	const report = log.report(ids)
+	expect(report.ready).toBe(true)
+	expect(report.entries.map((r) => [r.id, r.recent, r.suggested])).toEqual([
+		['active', true, true],
+		['stale', false, false],
+		['quiet', false, false],
+	])
+})
+
+it('retains the original review date after undoing a source removal', () => {
+	const log = new ReadingHistory()
+	log.sync(['hn'])
+	log.sync([])
+	log.read('hn')
+	vi.setSystemTime(now + 31 * DAY)
+	log.sync(['hn'])
+	log.publication('hn', Date.now())
+	expect(log.report(['hn']).entries[0]).toMatchObject({
+		days: 0,
+		suggested: false,
+		since: Date.now(),
+	})
+	log.restoreSince(new Map([['hn', now]]))
+	log.flush()
+	expect(new ReadingHistory().report(['hn']).entries[0]).toMatchObject({
+		since: now,
+		suggested: true,
+	})
+})
+
 it('batches updates, tolerates invalid input and keeps tracking with blocked storage', () => {
 	localStorage.setItem(READING_KEY, '{"started":4,"sources":{"constructor":{}}}')
-	expect(validHistory({ started: now, sources: { hn: { days: 'not hex' } } })).toBe(false)
+
 	const log = new ReadingHistory()
 	const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
 		throw Error('Storage disabled')
@@ -100,7 +166,9 @@ it('batches updates, tolerates invalid input and keeps tracking with blocked sto
 	log.read('hn')
 	log.read('__proto__')
 	expect(write).not.toHaveBeenCalled()
-	vi.advanceTimersByTime(2000)
+	vi.advanceTimersByTime(999)
+	expect(write).not.toHaveBeenCalled()
+	vi.advanceTimersByTime(1)
 	expect(write).toHaveBeenCalledTimes(1)
 	expect(log.report(['hn']).entries[0]?.days).toBe(1)
 })
@@ -153,6 +221,9 @@ it('merges concurrent reading days across tabs without losing a current visit', 
 	first.flush()
 	const other = new ReadingHistory()
 	other.sync(['hn', 'github'])
+	first.sync(['hn', 'github', 'wired'])
+	first.read('wired')
+	first.publication('github', now)
 	first.read('hn')
 	first.read('github')
 	first.flush()
@@ -161,7 +232,12 @@ it('merges concurrent reading days across tabs without losing a current visit', 
 	other.refresh()
 	other.flush()
 	first.refresh()
-	expect(first.report(['hn', 'github']).entries.map((e) => e.days)).toEqual([2, 1])
+	expect(first.report(['github']).entries[0]?.recent).toBe(true)
+	expect(first.report(['hn', 'github', 'wired']).entries.map((e) => [e.days, e.last])).toEqual([
+		[2, now + DAY],
+		[1, now],
+		[1, now],
+	])
 })
 
 it('stops the clock in background tabs and measures a new visit after resuming', () => {
@@ -187,4 +263,41 @@ it('stops the clock in background tabs and measures a new visit after resuming',
 	vi.advanceTimersByTime(15_000)
 	expect(read).toHaveBeenCalledTimes(2)
 	visit.dispose()
+})
+
+it('honors a history reset in another tab even with pending reads', () => {
+	const log = new ReadingHistory()
+	log.sync(['hn'])
+	log.flush()
+	log.read('hn')
+	localStorage.removeItem(READING_KEY)
+	log.refresh()
+	vi.advanceTimersByTime(1000)
+	expect(localStorage.getItem(READING_KEY)).toBeNull()
+	expect(log.report(['hn']).entries[0]).toMatchObject({ days: 0, last: 0, since: 0 })
+})
+
+it('does not merge old visits into a replacement history', () => {
+	const log = new ReadingHistory()
+	log.sync(['hn'])
+	log.read('hn')
+	vi.setSystemTime(now + DAY)
+	const replacement = new ReadingHistory()
+	replacement.sync(['github'])
+	replacement.flush()
+	log.refresh()
+	log.flush()
+	expect(log.report(['hn', 'github']).entries.map((row) => row.since)).toEqual([0, now + DAY])
+	expect(log.report(['hn']).start).toBe(now + DAY)
+})
+
+it('does not create history until a source is enabled or count days from the future', () => {
+	const log = new ReadingHistory()
+	log.sync([])
+	vi.setSystemTime(now + DAY)
+	log.sync(['hn'])
+	log.read('hn')
+	expect(log.report(['hn']).start).toBe(now + DAY)
+	vi.setSystemTime(now)
+	expect(log.report(['hn']).entries[0]?.days).toBe(0)
 })
