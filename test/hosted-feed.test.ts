@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getText, parseFeed } from '../scripts/hosted/lib.mjs'
+import { getJson, getText, parseFeed } from '../scripts/hosted/lib.mjs'
 
 describe('hosted feed parser', () => {
 	const rss = `<?xml version="1.0" encoding="UTF-8"?>
@@ -85,5 +85,62 @@ describe('hosted feed charset', () => {
 				})
 		)
 		expect(await getText('https://example.com/feed')).toContain('Kopfhörer')
+	})
+})
+
+describe('hosted source retries', () => {
+	const url = 'https://example.com/feed'
+	const failure = (status: number, value?: string) =>
+		new Response('busy', { status, headers: value ? { 'Retry-After': value } : {} })
+
+	afterEach(() => {
+		vi.useRealTimers()
+		vi.unstubAllGlobals()
+	})
+
+	it.each([
+		[429, '2'],
+		[503, 'Thu, 17 Dec 2026 08:00:02 GMT'],
+		[403, '2'],
+	] as const)('waits for Retry-After on HTTP %i', async (status, value) => {
+		vi.useFakeTimers()
+		vi.setSystemTime(new Date('2026-12-17T08:00:00Z'))
+		const fetch = vi
+			.fn()
+			.mockResolvedValueOnce(failure(status, value))
+			.mockResolvedValueOnce(new Response('ok'))
+		vi.stubGlobal('fetch', fetch)
+		const result = getText(url)
+		await vi.advanceTimersByTimeAsync(1999)
+		expect(fetch).toHaveBeenCalledTimes(1)
+		await vi.advanceTimersByTimeAsync(1)
+		expect(await result).toBe('ok')
+		expect(fetch).toHaveBeenCalledTimes(2)
+	})
+
+	it.each([
+		[403, undefined],
+		[429, undefined],
+		[429, '-1'],
+		[429, '121'],
+		[503, 'invalid'],
+		[404, '1'],
+	] as const)('stops on HTTP %i with Retry-After %s', async (status, value) => {
+		const fetch = vi.fn().mockResolvedValue(failure(status, value))
+		vi.stubGlobal('fetch', fetch)
+		await expect(getText(url)).rejects.toThrow(`HTTP ${status}`)
+		expect(fetch).toHaveBeenCalledTimes(1)
+	})
+
+	it('stops after one retry and preserves the query body', async () => {
+		const fetch = vi
+			.fn()
+			.mockResolvedValueOnce(failure(429, '0'))
+			.mockResolvedValueOnce(failure(503, '0'))
+		vi.stubGlobal('fetch', fetch)
+		const query = { method: 'POST', body: '{"query":"{ posts { id } }"}' }
+		await expect(getJson(url, query)).rejects.toThrow('HTTP 503')
+		expect(fetch).toHaveBeenCalledTimes(2)
+		expect(fetch).toHaveBeenLastCalledWith(url, expect.objectContaining(query))
 	})
 })
