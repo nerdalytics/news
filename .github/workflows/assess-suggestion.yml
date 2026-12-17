@@ -1,0 +1,84 @@
+name: Assess a source suggestion
+
+on:
+  issues:
+    types: [opened, edited, reopened, labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Open source suggestion number
+        required: true
+        type: number
+
+permissions: {}
+
+concurrency:
+  group: assess-suggestion-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+env:
+  ISSUE: ${{ github.event.issue.number || inputs.issue }}
+
+jobs:
+  assess:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.issue.labels.*.name, 'source-suggestion') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'source-suggestion'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      report: ${{ steps.check.outputs.report }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Read the current suggestion
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$ISSUE" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" > "$RUNNER_TEMP/issue.json"
+          jq -e '(.pull_request == null) and .state == "open" and any(.labels[]; .name == "source-suggestion")' "$RUNNER_TEMP/issue.json"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check public endpoints
+        id: check
+        run: |
+          node scripts/suggestions/run.mjs < "$RUNNER_TEMP/issue.json" > "$RUNNER_TEMP/report"
+          cat "$RUNNER_TEMP/report" >> "$GITHUB_STEP_SUMMARY"
+          echo "report=$(base64 -w0 "$RUNNER_TEMP/report")" >> "$GITHUB_OUTPUT"
+
+  report:
+    needs: assess
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      - name: Create or refresh the assessment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ needs.assess.outputs.report }}
+        run: |
+          [[ "$ISSUE" =~ ^[1-9][0-9]*$ && -n "$REPORT" ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          thread="$repo/issues/$ISSUE"
+          marker='<!-- thenews:source-assessment -->'
+          body=$(printf '%s\n## Source assessment\n\n' "$marker"; printf '%s' "$REPORT" | base64 --decode)
+          comments=$(gh api --paginate "$thread/comments?per_page=100" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- thenews:source-assessment -->"))) | .id')
+          if [[ -n "$comments" ]]; then
+            gh api --silent -X PATCH "$repo/issues/comments/${comments%%$'\n'*}" -f body="$body"
+          else
+            gh api --silent -X POST "$thread/comments" -f body="$body"
+          fi
