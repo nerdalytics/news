@@ -1,4 +1,5 @@
 import { DAY, HOUR, MINUTE, WEEK } from './time'
+import { isRecord } from './validation'
 
 export interface AgeRange {
 	min: number
@@ -32,19 +33,18 @@ export const AGE_STEPS: readonly (number | null)[] = [
 	null,
 ]
 
-export function validAgeRange(value: unknown): value is AgeRange {
-	if (!value || typeof value !== 'object') return false
-	const { min, max } = value as Partial<AgeRange>
-	return (
-		typeof min === 'number' &&
-		AGE_STEPS.includes(min) &&
-		(max === null ? min > 0 : typeof max === 'number' && AGE_STEPS.includes(max) && max > min)
-	)
+function isAgeStep(value: unknown): value is number {
+	return typeof value === 'number' && AGE_STEPS.includes(value)
 }
 
-export function ageStatus(time: number | undefined, range: AgeRange | undefined, now: number) {
-	if (!range || time === undefined || !Number.isFinite(time))
-		return { visible: true, next: Infinity }
+export function validAgeRange(value: unknown): value is AgeRange {
+	if (!isRecord(value)) return false
+	const { min, max } = value
+	return isAgeStep(min) && (max === null ? min > 0 : isAgeStep(max) && max > min)
+}
+
+export function ageStatus(time = Number.NaN, range: AgeRange | undefined, now: number) {
+	if (!range || !Number.isFinite(time)) return { visible: true, next: Infinity }
 	if (now < time + range.min) return { visible: false, next: time + range.min }
 	if (range.max === null) return { visible: true, next: Infinity }
 	const expires = time + range.max + 1

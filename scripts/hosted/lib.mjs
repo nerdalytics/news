@@ -23,7 +23,6 @@ const SECONDS_PATTERN = /^\d+$/
 const RETRY_STATUSES = new Set([403, 429, 503])
 
 function retryDelay(value) {
-	if (!value) return null
 	if (SECONDS_PATTERN.test(value)) return Number(value) * 1000
 	const date = new Date(value)
 	if (date.toUTCString() !== value || !Number.isFinite(date.getTime())) return null
@@ -82,8 +81,7 @@ export async function getText(url, init) {
 	const response = await request(url, init)
 	const buffer = await responseBytes(response)
 	const charset =
-		HTTP_CHARSET_PATTERN.exec(response.headers.get('content-type') ?? '')?.[1] ??
-		xmlEncoding(buffer)
+		response.headers.get('content-type')?.match(HTTP_CHARSET_PATTERN)?.[1] ?? xmlEncoding(buffer)
 	return new TextDecoder(charset ?? 'utf-8').decode(buffer)
 }
 

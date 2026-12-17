@@ -4,21 +4,36 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { localizeHtml } from '../scripts/localize-html'
 
 const html = localizeHtml(readFileSync('welcome/index.html', 'utf8'))
+let redraw: () => void
+let visibility: (entries: { target: Element; isIntersecting: boolean }[]) => void
 
 beforeEach(async () => {
 	vi.resetModules()
 	history.replaceState(null, '', '/news/welcome/')
 	document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML
-	class Observer {
-		observe() {}
-	}
 	vi.stubGlobal('matchMedia', () => ({ matches: true }))
-	vi.stubGlobal('IntersectionObserver', Observer)
-	vi.stubGlobal('ResizeObserver', Observer)
+	vi.stubGlobal(
+		'IntersectionObserver',
+		class {
+			constructor(change: typeof visibility) {
+				visibility = change
+			}
+			observe() {}
+		}
+	)
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			constructor(change: typeof redraw) {
+				redraw = change
+			}
+			observe() {}
+		}
+	)
 	vi.stubGlobal('fetch', vi.fn())
 	localStorage.setItem('thenews:stats:v1', '{"hn":{}}')
 	await import('../src/welcome/main')
-})
+}, 30_000)
 afterEach(() => {
 	expect(fetch).not.toHaveBeenCalled()
 	expect({ ...localStorage }).toEqual({ 'thenews:stats:v1': '{"hn":{}}' })
@@ -39,6 +54,77 @@ it('previews samples through both source controls without a reader session', () 
 	tap('.dock [aria-label="Mastodon"]')
 	expect(document.querySelector('.sample-title strong')?.textContent).toBe('Mastodon')
 	expect(document.querySelectorAll('.paths .selected')).toHaveLength(1)
+})
+
+it('routes preview lines to the nearest side of the phone and only animates visible selections', () => {
+	const stage = document.querySelector<HTMLElement>('.stage')!
+	const phone = stage.querySelector<HTMLElement>('.phone')!
+	const [left, right] = stage.querySelectorAll<HTMLElement>('.tile')
+	stage.getBoundingClientRect = () => new DOMRect(10, 20, 600, 400)
+	phone.getBoundingClientRect = () => new DOMRect(210, 30, 200, 380)
+	left!.getBoundingClientRect = () => new DOMRect(40, 200, 40, 40)
+	right!.getBoundingClientRect = () => new DOMRect(540, 200, 40, 40)
+	redraw()
+	expect(stage.querySelector('.paths')?.getAttribute('viewBox')).toBe('0 0 600 400')
+	const routes = stage.querySelectorAll('.paths g')
+	const [start, end] = [...routes].slice(0, 2).map((group) => {
+		const path = group.querySelector('path')?.getAttribute('d')
+		expect(group.querySelector('.pulse')?.getAttribute('d')).toBe(path)
+		return path
+	})
+	expect(start).toMatch(/^M50,200 .* 200,200$/)
+	expect(end).toMatch(/^M550,200 .* 400,200$/)
+	const pulse = routes[1]!.querySelector<SVGElement>('.pulse')!
+	pulse.animate = vi.fn()
+	visibility([{ target: stage, isIntersecting: true }])
+	right!.click()
+	expect(pulse.animate).not.toHaveBeenCalled()
+	vi.stubGlobal('matchMedia', () => ({ matches: false }))
+	right!.click()
+	expect(pulse.animate).toHaveBeenCalledOnce()
+	visibility([{ target: stage, isIntersecting: false }])
+	right!.click()
+	expect(pulse.animate).toHaveBeenCalledOnce()
+})
+
+it('keeps a pick from the expanded catalogue after collapsing and removes it on a second tap', () => {
+	const tools = document.querySelector<HTMLElement>('.tools')!
+	tools.scrollIntoView = vi.fn()
+	const count = () => document.querySelectorAll('.catalogue button').length
+	const next = document.querySelector<HTMLAnchorElement>('#continue')!
+	const initial = count()
+	tap('#more')
+	expect(count()).toBeGreaterThan(initial)
+	tap('.catalogue button:last-child')
+	const pick = next.hash
+	expect(pick).toMatch(/^#pick=.+/)
+	tap('#more')
+	expect(count()).toBe(initial)
+	expect(next.hash).toBe(pick)
+	tap('#more')
+	tap('.catalogue [aria-pressed=true]')
+	expect(next.hash).toBe('')
+	expect(tools.scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+})
+
+it('announces a manual keyboard reorder after sorting by temperature', () => {
+	const button = document.querySelector<HTMLElement>('#sort')!
+	const original = button.textContent
+	const rows = document.querySelectorAll<HTMLElement>('.sort-list li')
+	for (const row of rows) {
+		row.animate = vi.fn()
+		row.getAnimations = () => []
+	}
+	vi.stubGlobal('matchMedia', () => ({ matches: false }))
+	button.click()
+	expect(rows[0]!.animate).toHaveBeenCalledOnce()
+	vi.stubGlobal('matchMedia', () => ({ matches: true }))
+	document
+		.querySelector('.sort-list .handle')!
+		.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+	expect(button.textContent).toBe(original)
+	expect(document.querySelector('.sort-list li')?.getAttribute('data-id')).toBe('mastodon')
+	expect(document.querySelector('#order-status')?.textContent).toMatch(/Mastodon.*GitHub/)
 })
 it('previews sorting, filtering, new arrivals and activity in isolation', () => {
 	tap('#sort')

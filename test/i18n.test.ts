@@ -123,3 +123,51 @@ it('uses a temporary URL language even when cookies are unavailable', async () =
 	})
 	expect((await import('../src/i18n')).language).toBe('de')
 })
+
+it('changes language across both pages, keeping only allowed parameters and a single-use draft', async () => {
+	history.replaceState({ other: 'keep' }, '', '/news/app/?ref=share&lang=fr&unknown=drop#hn')
+	const reload = vi.fn()
+	vi.stubGlobal('location', { ...location, reload })
+	const { interfaceLanguage, takeLanguageDraft } = await import('../src/ui/interface-language')
+	const select = interfaceLanguage(() => 'hn.-wired').querySelector('select')!
+	select.value = 'de'
+	select.dispatchEvent(new Event('change'))
+	expect(reload).toHaveBeenCalledOnce()
+	expect(document.cookie).toContain('thenews_language=de')
+	expect(document.URL).toMatch(/\/news\/app\/\?ref=share#hn$/)
+	expect(takeLanguageDraft()).toBe('hn.-wired')
+	expect(takeLanguageDraft()).toBeUndefined()
+	expect(history.state).toEqual({ other: 'keep' })
+})
+
+it.each([
+	['de', 'de'],
+	['', 'auto'],
+])('falls back to the URL for %s if cookies are read-only', async (choice, parameter) => {
+	history.replaceState(null, '', '/news/welcome/?ref=share')
+	replaceCookie('thenews_language', 'fr', '/news/')
+	vi.spyOn(document, 'cookie', 'set').mockImplementation(() => {
+		throw new Error('denied')
+	})
+	const reload = vi.fn()
+	vi.stubGlobal('location', { ...location, reload })
+	const { interfaceLanguage } = await import('../src/ui/interface-language')
+	const select = interfaceLanguage().querySelector('select')!
+	select.value = choice
+	select.dispatchEvent(new Event('change'))
+	expect(new URL(document.URL).searchParams.get('lang')).toBe(parameter)
+	expect(reload).toHaveBeenCalledOnce()
+})
+
+it('ignores a tampered language choice without reloading or replacing the draft', async () => {
+	history.replaceState({ languageDraft: 'hn' }, '', '/news/app/')
+	const reload = vi.fn()
+	vi.stubGlobal('location', { ...location, reload })
+	const { interfaceLanguage } = await import('../src/ui/interface-language')
+	const select = interfaceLanguage().querySelector('select')!
+	select.append(new Option('Unknown', 'invalid'))
+	select.value = 'invalid'
+	select.dispatchEvent(new Event('change'))
+	expect(history.state).toEqual({ languageDraft: 'hn' })
+	expect(reload).not.toHaveBeenCalled()
+})

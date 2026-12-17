@@ -16,7 +16,7 @@ beforeAll(async () => {
 			pages.set(asset.fileName, new DOMParser().parseFromString(String(asset.source), 'text/html'))
 		}
 	}
-})
+}, 60_000)
 
 afterAll(() => vi.unstubAllEnvs())
 

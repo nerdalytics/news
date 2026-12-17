@@ -11,6 +11,9 @@
 		"includes": [
 			"**/*.{ts,tsx,js,mjs,jsx,json,css,html}",
 			"!dist",
+			"!coverage",
+			"!reports",
+			"!.stryker-tmp",
 			"!node_modules",
 			"!.agents",
 			"!.qwen",

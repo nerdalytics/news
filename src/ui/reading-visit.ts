@@ -36,14 +36,7 @@ export class ReadingVisit {
 			},
 			options
 		)
-		document.addEventListener(
-			'visibilitychange',
-			() => {
-				if (document.visibilityState === 'hidden') this.restart()
-				else this.update()
-			},
-			options
-		)
+		document.addEventListener('visibilitychange', () => this.restart(), options)
 		this.dialogs.observe(document.body, {
 			subtree: true,
 			attributes: true,

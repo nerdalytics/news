@@ -61,7 +61,7 @@ function day(time: number): number {
 
 function bits(row: Reading, today: number, length: number): bigint {
 	const shift = today - day(row.last)
-	if (!row.last || shift >= length || shift < 0) return 0n
+	if (shift < 0 || shift >= length) return 0n
 	return BigInt.asUintN(length, BigInt(`0x${row.days}`) << BigInt(shift))
 }
 
@@ -134,7 +134,6 @@ export class ReadingHistory {
 	}
 
 	read(id: string): void {
-		if (!isSourceId(id)) return
 		const row = this.data?.sources[id]
 		if (!row?.since) return
 		const now = Date.now()

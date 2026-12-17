@@ -113,3 +113,53 @@ describe('hosted feed probes', () => {
 		}
 	})
 })
+
+it('separates the BetaList tagline and removes only tracking parameters from alternate links', async () => {
+	const feed = `<feed><entry>
+		<title type="text"> Reader &amp; Co – Local – Offline </title>
+		<id>one</id><published>2026-12-16T18:00:00Z</published>
+		<link rel="self" href="https://example.org/feed"/>
+		<link type="text/html" rel="alternate" title="Visit" href="https://example.org/story?utm_source=a&amp;id=2&amp;utm_medium=b#top"/>
+	</entry><entry><title>Standalone</title><link rel="alternate" href="https://example.org/"/></entry><entry><title>Missing URL</title></entry></feed>`
+	const fetch = vi.fn().mockResolvedValue(new Response(feed))
+	vi.stubGlobal('fetch', fetch)
+	const { default: load } = await import('../scripts/hosted/sources/betalist.mjs')
+	const items = await load()
+	expect(fetch).toHaveBeenCalledExactlyOnceWith(
+		'https://betalist.com/startups/feed_original',
+		expect.objectContaining({
+			headers: expect.objectContaining({ Accept: 'application/atom+xml' }),
+		})
+	)
+	expect(items[0]).toEqual({
+		id: 'one',
+		title: 'Reader & Co',
+		description: 'Local – Offline',
+		time: Date.parse('2026-12-16T18:00:00Z'),
+		url: 'https://example.org/story?id=2#top',
+	})
+	expect(items).toHaveLength(3)
+	expect(items[2]?.url).toBe('')
+	expect(items[1]).toMatchObject({
+		title: 'Standalone',
+		id: '',
+		description: undefined,
+		url: 'https://example.org/',
+	})
+})
+
+it.each([
+	['theverge', 'https://www.theverge.com/rss/index.xml'],
+	['behance', 'https://www.behance.net/feeds/projects'],
+	['netflixtech', 'https://medium.com/feed/netflix-techblog'],
+])('fetches %s and removes Medium referral tags only for Netflix', async (id, url) => {
+	const feed = RSS.replace('/1</link>', '/1?source=stream&amp;id=7</link>')
+	const fetch = vi.fn().mockResolvedValue(new Response(feed))
+	vi.stubGlobal('fetch', fetch)
+	const { default: load } = await import(`../scripts/hosted/sources/${id}.mjs`)
+	const items = await load()
+	expect(fetch).toHaveBeenCalledExactlyOnceWith(url, expect.anything())
+	expect(items[0].url).toBe(
+		id === 'netflixtech' ? 'https://example.com/1?id=7' : 'https://example.com/1?source=stream&id=7'
+	)
+})

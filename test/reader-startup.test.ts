@@ -1,0 +1,85 @@
+import { readFileSync } from 'node:fs'
+import { afterEach, expect, it, vi } from 'vitest'
+import { replaceCookie } from '../src/cookies'
+
+afterEach(() => {
+	vi.restoreAllMocks()
+	vi.unstubAllGlobals()
+	localStorage.clear()
+})
+
+it('restores a cached reader, adds the enabled hosted feed when ready and saves swipes on page exit', async () => {
+	const idle: Array<() => void> = []
+	vi.stubGlobal('requestIdleCallback', (task: () => void) => idle.push(task))
+	vi.stubGlobal('scrollTo', vi.fn())
+	vi.stubGlobal('matchMedia', () => ({ matches: true }))
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			observe() {}
+		}
+	)
+	document.documentElement.innerHTML = readFileSync('app/index.html', 'utf8')
+	const themeColors = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+	for (const meta of themeColors) meta.media = meta.getAttribute('media') ?? ''
+	const tabs = document.querySelector<HTMLElement>('#tabs')!
+	tabs.scrollTo = vi.fn()
+	const deck = document.querySelector<HTMLElement>('#deck')!
+	const article = { id: 'one', title: 'Cached story', url: 'https://example.org/article' }
+	localStorage.setItem(
+		'thenews:feed:v1:hn',
+		JSON.stringify({ fetchedAt: Date.now(), items: [article] })
+	)
+	replaceCookie('thenews_sources', 'hn.betalist')
+	replaceCookie('thenews_theme', 'dark')
+	const fetch = vi.fn().mockResolvedValue(
+		Response.json({
+			generatedAt: Date.now(),
+			items: [{ ...article, title: 'Hosted story' }],
+		})
+	)
+	vi.stubGlobal('fetch', fetch)
+	await import('../src/main')
+	const { m } = await import('../src/i18n')
+	const { updateSettings } = await import('../src/settings')
+	const { reading, READING_KEY } = await import('../src/reading')
+	const colors = () => [...themeColors].map((meta) => meta.content)
+	expect(tabs.getAttribute('aria-label')).toBe(m.common.sources)
+	expect(document.querySelector<HTMLTimeElement>('#edition-date')?.dateTime).toMatch(
+		/^\d{4}-\d{2}-\d{2}T/
+	)
+	expect(document.documentElement.dataset.theme).toBe('dark')
+	expect(colors()).toEqual(['#171917', '#171917'])
+	expect(deck.querySelector('.title')?.textContent).toBe(article.title)
+	expect(tabs.querySelector('[data-id="betalist"]')).toBeNull()
+	expect(fetch).not.toHaveBeenCalled()
+	for (const run of idle) run()
+	await vi.waitFor(() => expect(tabs.querySelector('[data-id="betalist"]')).not.toBeNull())
+	expect(fetch).toHaveBeenCalledExactlyOnceWith(
+		expect.stringContaining('/data-betalist/feed.json'),
+		expect.objectContaining({ priority: 'low' })
+	)
+	updateSettings({ theme: 'auto', descLines: 2, showStatus: false, swipe: { left: 'read' } })
+	expect(document.documentElement.dataset.theme).toBeUndefined()
+	expect(colors()).toEqual(['#f6f4ee', '#171917'])
+	expect(document.body.dataset).toMatchObject({ desc: '2', status: 'off' })
+	expect(deck.classList.contains('has-swipe')).toBe(true)
+	const row = deck.querySelector<HTMLElement>('#source-hn .item')!
+	row.setPointerCapture = vi.fn()
+	for (const [type, clientX] of [
+		['pointerdown', 200],
+		['pointermove', 100],
+		['pointerup', 100],
+	] as const) {
+		row.dispatchEvent(
+			new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 7, clientX })
+		)
+	}
+	expect(row.classList.contains('is-read')).toBe(true)
+	window.dispatchEvent(new Event('pagehide'))
+	expect(JSON.parse(localStorage.getItem(READING_KEY)!).sources.hn.days).toBe('1')
+	localStorage.removeItem(READING_KEY)
+	window.dispatchEvent(new StorageEvent('storage', { key: READING_KEY }))
+	expect(reading.report(['hn']).entries[0]?.days).toBe(0)
+	await vi.dynamicImportSettled()
+}, 30_000)

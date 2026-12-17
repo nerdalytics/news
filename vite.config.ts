@@ -5,6 +5,7 @@ import type { HtmlTagDescriptor } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { localizeHtml } from './scripts/localize-html.ts'
 import { openGraph, pageRoute } from './scripts/open-graph.ts'
+import baseline from './test-baseline.json' with { type: 'json' }
 
 const buildId = process.env.GITHUB_SHA?.slice(0, 12) ?? `local-${Date.now()}`
 const repository = process.env.GITHUB_REPOSITORY ?? 'nerdalytics/news'
@@ -65,6 +66,13 @@ export default defineConfig({
 	],
 	test: {
 		environment: 'jsdom',
+		coverage: {
+			provider: 'v8',
+			include: ['src/**/*.{ts,mjs}', 'scripts/hosted/**/*.mjs', 'app/theme.js', 'scripts/*.ts'],
+			exclude: ['**/*.d.ts'],
+			reporter: ['text', 'json-summary', 'html'],
+			thresholds: baseline.coverage,
+		},
 		include: ['test/**/*.test.ts'],
 	},
 })
