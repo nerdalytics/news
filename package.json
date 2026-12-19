@@ -37,7 +37,7 @@
 		"@types/node": "26.6.12",
 		"@vitest/coverage-v8": "5.1.2",
 		"jsdom": "31.3.0",
-		"mutation-testing-metrics": "3.8.4",
+		"mutation-testing-metrics": "3.9.0",
 		"typescript": "7.1.2",
 		"vite": "8.4.4",
 		"vitest": "5.1.2",
