@@ -81,7 +81,7 @@ type ViewTransitionDocument = {
 	startViewTransition?: (options: { update: () => void; types?: string[] }) => unknown
 }
 
-export function slideView(update: () => void, type: 'forward' | 'backward'): void {
+export function slideView(update: () => void, type: 'forward' | 'backward' | 'sort'): void {
 	const doc = document as unknown as ViewTransitionDocument
 	if (prefersReducedMotion() || typeof doc.startViewTransition !== 'function') {
 		update()
