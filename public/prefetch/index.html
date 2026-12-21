@@ -21,8 +21,41 @@
 				Test a December 21 article and fresh TheNews pages in this tab. The lab saves only the test
 				controls and results on this device.
 			</p>
+			<section id="ordinary" hidden>
+				<h2>Browser cache · one offline run</h2>
+				<p>
+					Prepare online with ordinary GET requests. These requests omit cookies and referrers.
+					Sites can still see your IP address. The lab never saves article HTML.
+				</p>
+				<label for="sample">Articles to request</label>
+				<select id="sample">
+					<option value="recent">Lobsters, Golem, heise and Hacker News</option>
+					<option value="single">Lobsters article 1 only</option>
+					<option value="all">All 383 destinations</option>
+				</select>
+				<p id="order"></p>
+				<p id="repeatFetch" hidden>
+					Some of these links appeared in earlier tests. Previous visits can affect cache results.
+				</p>
+				<p id="large" hidden>
+					Use Wi-Fi. This can download substantial data and contact many websites. You can stop the
+					offline run early.
+				</p>
+				<p id="preparation" role="status">Saving the offline test interface…</p>
+				<button type="button" class="primary" id="fetchStart" disabled>Prepare cache test</button>
+				<button type="button" id="abortFetch" hidden>Cancel preparation</button>
+				<details>
+					<summary>What does this measure?</summary>
+					<p>
+						Can Safari reuse an ordinary request when you open the same URL offline? An opaque
+						response hides the status and contents. A timing entry alone cannot prove the article is
+						readable or cached. The lab keeps its own interface available offline and leaves all
+						test pages to the browser.
+					</p>
+				</details>
+			</section>
 			<section id="flight" hidden>
-				<h2>Four tests, one switch to airplane mode</h2>
+				<h2>Speculation Rules · four tests</h2>
 				<p>
 					Prepare online. The browser may contact linkdd.github.io for the first Lobsters article.
 					Once offline, open that article first. Then try two TheNews pages with prefetch hints and
@@ -38,8 +71,8 @@
 				<summary>How to get a fair comparison</summary>
 				<ol>
 					<li>
-						Use Safari. For the four tests, wait for the countdown before going offline. Each
-						TheNews page has a fresh URL.
+						Use Safari. Wait for the lab to tell you when to go offline. Each TheNews page has a
+						fresh URL.
 					</li>
 					<li>
 						Enable airplane mode and turn Wi-Fi off. Stay offline until the last result. The network

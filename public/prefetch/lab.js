@@ -26,9 +26,11 @@ const sequence = [
 ]
 const previousSequence = [firstControl, lobsters, baseline]
 function planFor(trial) {
+	if (trial.fetchScope) return fetchPlan(trial.fetchScope)
 	return trial.seriesLength === undefined ? previousSequence : sequence
 }
 function seriesLabel(trial) {
+	if (trial.fetchScope) return `${trial.position} of ${trial.seriesLength} · ${trial.fetchLabel}`
 	const plan = planFor(trial)
 	return `${trial.position} of ${plan.length} · ${plan[trial.position - 1].label}`
 }
@@ -39,6 +41,12 @@ const support = {
 if (!support.link) method.querySelector('[value="link"]').remove()
 let catalog = []
 let article
+let preparing
+const sample = byId('sample')
+const fetchStart = byId('fetchStart')
+const preparation = byId('preparation')
+const requestTimeout = 20000
+const parallelRequests = 4
 let returnTimer
 let state = { history: [], trial: null }
 let hint = null
@@ -114,12 +122,15 @@ function describe(trial) {
 		.filter(Boolean)
 		.join(' · ')
 }
-function captureTiming(trial) {
+function captureTiming(trial, persist = true) {
 	if (trial.opened || trial.timing) return
 	const entry = performance
 		.getEntriesByName(new URL(trial.url).href.split('#')[0], 'resource')
 		.at(-1)
-	if (entry && entry.startTime + performance.timeOrigin >= trial.started - 1) {
+	if (
+		entry &&
+		entry.startTime + performance.timeOrigin >= (trial.request?.started ?? trial.started) - 1
+	) {
 		trial.timing = {
 			observedAt: Date.now(),
 			pageId,
@@ -127,7 +138,7 @@ function captureTiming(trial) {
 			duration: entry.duration,
 			transfer: entry.transferSize,
 		}
-		save()
+		if (persist) save()
 	}
 }
 function seriesStep(trial, left) {
@@ -137,6 +148,8 @@ function seriesStep(trial, left) {
 			? 'What happened? Tap a result to finish.'
 			: 'What happened? Tap a result to open the next test. Stay offline.'
 	}
+	if (trial.fetchScope && trial.position === 1)
+		return 'Ready. Turn on airplane mode and turn Wi-Fi off once. Stay offline until the run ends. Use Back from an article or error and tap what you saw.'
 	if (left > 0) return `Stay online for ${left} s while the browser considers the hints.`
 	if (trial.position === 1)
 		return 'Turn on airplane mode and turn Wi-Fi off. Stay offline through the last test. Use Back if an article or error page opens.'
@@ -154,9 +167,11 @@ function inspect() {
 		}
 		if (control?.trial === trial.id) trial.control = control
 	}
-	captureTiming(trial)
-	for (const pending of state.queue ?? []) captureTiming(pending)
-	const left = Math.ceil((trial.started + waitMs - Date.now()) / 1000)
+	if (!trial.fetchScope) {
+		captureTiming(trial)
+		for (const pending of state.queue ?? []) captureTiming(pending)
+	}
+	const left = trial.fetchScope ? 0 : Math.ceil((trial.started + waitMs - Date.now()) / 1000)
 	const opened = Boolean(trial.opened)
 	visit.hidden = left > 0 || opened
 	byId('record').hidden = !opened || Boolean(trial.series)
@@ -173,7 +188,8 @@ function inspect() {
 		? 'Resource timing entry observed.'
 		: 'No resource timing entry observed.'
 	byId('signal').textContent = [
-		trial.reopened ? 'Launcher reopened. No new hint sent.' : '',
+		trial.reopened ? 'Lab reopened. No new request sent.' : '',
+		trial.fetchScope ? requestSummary(trial) : '',
 		trial.withdrawn ? 'Hint removed.' : '',
 		trial.linkEvent ? `Link event: ${trial.linkEvent}.` : '',
 		trial.control ? `Control loaded. Delivery: ${trial.control.delivery}.` : evidence,
@@ -192,6 +208,8 @@ function draw() {
 	clearTimeout(returnTimer)
 	returnTimer = null
 	const trial = state.trial
+	byId('ordinary').hidden = Boolean(trial)
+	if (!trial && catalog.length) previewFetch()
 	byId('flight').hidden = Boolean(trial) || !support.rules || !article
 	byId('prior').hidden = !state.history.some(
 		(row) => row.url === article || row.scan?.some((r) => r.url === article)
@@ -297,7 +315,9 @@ function advance(result, evidence) {
 	const next = state.queue.shift()
 	if (!next) {
 		finish()
-		notice(`All ${planFor(trial).length} results saved. You can reconnect and export JSON.`)
+		notice(
+			`All ${trial.seriesLength ?? planFor(trial).length} results saved. You can reconnect and export JSON.`
+		)
 		byId('notice').scrollIntoView({ block: 'center' })
 		return
 	}
@@ -335,6 +355,7 @@ async function load() {
 	if (!response.ok) throw new Error('Sample unavailable')
 	catalog = await response.json()
 	article = catalog.find((s) => s.id === 'lobsters')?.items[0]
+	for (const feed of catalog) sample.add(new Option(feed.name, `feed:${feed.id}`))
 	byId('scan').disabled = !support.rules
 	for (const s of catalog) source.add(new Option(s.name, s.id))
 	try {
@@ -362,11 +383,13 @@ async function load() {
 								expected &&
 								row.series === t.series &&
 								row.seriesLength === t.seriesLength &&
+								row.fetchScope === t.fetchScope &&
 								row.position === t.position + i &&
 								row.tab === '_self' &&
 								row.source === expected.source &&
 								row.method === expected.method &&
-								row.url === (row.source === 'lobsters' ? article : controlUrl(row.id)) &&
+								row.url ===
+									(expected.url ?? (row.source === 'lobsters' ? article : controlUrl(row.id))) &&
 								valid(row)
 							)
 						})
@@ -394,11 +417,13 @@ async function load() {
 			})
 		}
 		await navigator.serviceWorker.ready
+		fetchStart.disabled = false
+		preparation.textContent = 'Keep this tab visible during preparation.'
 		byId('prepare').disabled = false
 		byId('ready').hidden = true
 		byId('shell').textContent =
 			'Test controls cached for offline return. Article URLs and the control are excluded.'
-	} else byId('ready').textContent = 'Offline return unavailable. Use an individual test below.'
+	} else offlineUnavailable()
 }
 const batchSize = 4
 const observationMs = 3000
@@ -464,6 +489,7 @@ function runScan() {
 		controlUrl: new URL(`../prefetch-control.html?trial=${crypto.randomUUID()}`, location.href)
 			.href,
 	}
+	byId('ordinary').hidden = true
 	byId('flight').hidden = true
 	byId('setup').hidden = true
 	byId('scanOptions').hidden = true
@@ -485,6 +511,172 @@ function runScan() {
 	}
 	next()
 }
+function fetchPlan(scope) {
+	const entries = new Map()
+	function add(feed, value) {
+		const url = value.replace(httpScheme, 'https:')
+		const keyUrl = new URL(url)
+		keyUrl.hash = ''
+		if (!entries.has(keyUrl.href))
+			entries.set(keyUrl.href, {
+				source: feed.id,
+				method: 'fetch',
+				url,
+				label: `${feed.name} · GET`,
+			})
+	}
+	if (scope === 'single' || scope === 'recent' || scope === 'all') {
+		const ids = scope === 'single' ? ['lobsters'] : ['lobsters', 'golem', 'heiseonline', 'hn']
+		for (const id of ids) {
+			const feed = catalog.find((s) => s.id === id)
+			add(feed, feed.items[0])
+		}
+	}
+	for (const feed of catalog) {
+		if (scope !== 'all' && scope !== `feed:${feed.id}`) continue
+		for (const url of feed.items) add(feed, url)
+	}
+	if (!entries.size) return []
+	const plan = [...entries.values()]
+	plan.splice(
+		1,
+		0,
+		{ source: 'control', method: 'fetch', label: 'TheNews A · GET' },
+		{ source: 'control', method: 'fetch', label: 'TheNews B · GET' },
+		{ source: 'control', method: 'none', label: 'TheNews · no request' }
+	)
+	return plan
+}
+function previewFetch() {
+	const plan = fetchPlan(sample.value)
+	if (!plan.length) return
+	const urls = new Set(plan.filter((step) => step.url).map((step) => step.url))
+	byId('order').textContent =
+		`Open ${plan[0].label.split(' · ')[0]} first, then two requested TheNews pages and one untouched page.${urls.size > 1 ? ' The remaining articles follow.' : ''} ${plan.length} tests in this tab.`
+	byId('repeatFetch').hidden = !state.history.some(
+		(row) => urls.has(row.url) || row.scan?.some((r) => urls.has(r.url))
+	)
+	byId('large').hidden = urls.size <= 4
+}
+function requestSummary(trial) {
+	const req = trial.request
+	if (!req) return 'No preparation request.'
+	if (req.error) return `GET failed (${req.error}).`
+	if (req.type === 'opaque') return 'Opaque GET response. Status and contents unknown.'
+	return `GET returned HTTP ${req.status}.`
+}
+async function ordinaryGet(trial, signal) {
+	const timeout = AbortSignal.timeout(requestTimeout)
+	const options = {
+		mode: 'no-cors',
+		credentials: 'omit',
+		cache: 'default',
+		referrerPolicy: 'no-referrer',
+	}
+	const request = { started: Date.now(), ...options }
+	trial.request = request
+	try {
+		const response = await fetch(trial.url, {
+			...options,
+			signal: AbortSignal.any([signal, timeout]),
+		})
+		request.type = response.type
+		if (response.type !== 'opaque') {
+			request.status = response.status
+			request.cacheControl = response.headers.get('cache-control')
+			await response.arrayBuffer()
+		}
+	} catch (error) {
+		request.error = timeout.aborted ? 'Timeout' : error.name
+	}
+	request.settled = Date.now()
+}
+function togglePreparation(active) {
+	for (const id of ['flight', 'setup', 'batch', 'fetchStart']) byId(id).hidden = active
+	sample.disabled = active
+	byId('abortFetch').hidden = !active
+	if (!active) draw()
+}
+async function prepareFetch() {
+	if (preparing || scan || state.trial || fetchStart.disabled) return
+	if (!navigator.onLine) {
+		preparation.textContent = 'Reconnect before starting preparation.'
+		return
+	}
+	notice('')
+	const scope = sample.value
+	const series = crypto.randomUUID()
+	const plan = fetchPlan(scope)
+	if (!plan.length) return
+	const trials = plan.map((step, i) => ({
+		...makeTrial(step.source, step.url, step.method),
+		series,
+		seriesLength: plan.length,
+		position: i + 1,
+		fetchScope: scope,
+		fetchLabel: step.label,
+	}))
+	const requests = trials.filter((t) => t.method === 'fetch')
+	const controller = new AbortController()
+	preparing = controller
+	togglePreparation(true)
+	performance.setResourceTimingBufferSize(2000)
+	const lanes = Array.from({ length: parallelRequests }, () => Promise.resolve())
+	let done = 0
+	function progress() {
+		preparation.textContent = `Stay online · ${done} of ${requests.length} requests settled. Keep this tab visible.`
+	}
+	async function runRequest(trial) {
+		if (controller.signal.aborted) return
+		await ordinaryGet(trial, controller.signal)
+		done++
+		progress()
+	}
+	progress()
+	try {
+		for (const [i, trial] of requests.entries()) {
+			const lane = i % lanes.length
+			lanes[lane] = lanes[lane].then(() => runRequest(trial))
+		}
+		await Promise.all(lanes)
+		const deadline = Date.now() + waitMs
+		await new Promise((resolve) => {
+			function checkTimings() {
+				for (const trial of requests) captureTiming(trial, false)
+				if (
+					controller.signal.aborted ||
+					requests.every((t) => t.timing || t.request.error) ||
+					Date.now() >= deadline
+				) {
+					resolve()
+					return
+				}
+				preparation.textContent =
+					'Stay online while the browser finishes reporting request timings.'
+				setTimeout(checkTimings, 250)
+			}
+			checkTimings()
+		})
+		if (controller.signal.aborted) {
+			preparation.textContent = 'Preparation stopped. Reconnect and prepare again when ready.'
+			return
+		}
+		const preparedAt = Date.now()
+		for (const trial of trials) trial.preparedAt = preparedAt
+		state.trial = trials[0]
+		state.queue = trials.slice(1)
+		save()
+		preparation.textContent = 'Keep this tab visible during preparation.'
+	} finally {
+		preparing = undefined
+		togglePreparation(false)
+	}
+	if (state.trial) byId('active').scrollIntoView({ block: 'center' })
+}
+sample.onchange = previewFetch
+fetchStart.onclick = prepareFetch
+byId('abortFetch').onclick = () => preparing?.abort()
+window.addEventListener('offline', () => preparing?.abort())
 byId('prepare').onclick = prepare
 for (const button of byId('quick').querySelectorAll('button[data-result]')) {
 	button.onclick = () => advance(button.dataset.result, 'user')
@@ -493,12 +685,28 @@ byId('json').onclick = () => byId('json').select()
 byId('scan').onclick = runScan
 byId('stop').onclick = () => stopScan('Stopped early.')
 document.addEventListener('visibilitychange', () => {
-	if (document.hidden) stopScan('Stopped when hidden.')
+	if (document.hidden) {
+		preparing?.abort()
+		stopScan('Stopped when hidden.')
+	}
 })
 source.onchange = showItems
 item.onchange = method.onchange = preview
 byId('start').onclick = start
-byId('cancel').onclick = finish
+byId('cancel').onclick = () => {
+	if (state.trial?.fetchScope) {
+		const pending = [state.trial, ...state.queue]
+		for (const trial of pending) {
+			state.history.unshift({
+				...trial,
+				outcome: trial.opened ? 'Unrecorded' : 'Not opened',
+				evidence: 'stopped',
+			})
+		}
+		notice('Stopped. The export includes preparation details for the remaining pages.')
+	}
+	finish()
+}
 byId('save').onclick = record
 byId('withdraw').onclick = () => {
 	hint?.remove()
@@ -542,8 +750,12 @@ window.addEventListener('pageshow', (event) => {
 })
 window.addEventListener('focus', inspect)
 network()
+function offlineUnavailable() {
+	preparation.textContent = 'Offline return unavailable. Use an individual test below.'
+	byId('ready').textContent = preparation.textContent
+}
 load().catch(() => {
-	byId('ready').textContent = 'Offline return unavailable. Use an individual test below.'
+	offlineUnavailable()
 	notice(
 		catalog.length
 			? 'Offline return unavailable. Keep the lab open.'
