@@ -29,7 +29,7 @@ describe('slideView', () => {
 	})
 
 	it('passes the update and direction to a supported browser', () => {
-		const start = vi.fn()
+		const start = vi.fn().mockReturnValue({ ready: Promise.resolve() })
 		stubStart(start)
 		const update = vi.fn()
 		slideView(update, 'backward')
@@ -38,6 +38,17 @@ describe('slideView', () => {
 		const options = start.mock.calls[0]![0] as { update: () => void; types?: string[] }
 		expect(options.types).toEqual(['backward'])
 		options.update()
+		expect(update).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not repeat a sort when a newer transition interrupts it', async () => {
+		stubStart((options) => {
+			options.update()
+			return { ready: Promise.reject(new DOMException('Skipped', 'AbortError')) }
+		})
+		const update = vi.fn()
+		slideView(update, 'sort')
+		await Promise.resolve()
 		expect(update).toHaveBeenCalledTimes(1)
 	})
 

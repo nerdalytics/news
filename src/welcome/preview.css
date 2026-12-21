@@ -263,7 +263,9 @@
 }
 @media (prefers-reduced-motion: no-preference) {
 	.stage.in-view .selected .pulse {
-		animation: flow 3.2s ease-out infinite;
+		animation:
+			connect 380ms linear,
+			flow 3.2s ease-out 380ms infinite;
 	}
 	:where(.stage.in-view) .sample li {
 		animation-duration: 0.46s;
@@ -285,6 +287,16 @@
 	}
 	.phone {
 		animation: arrive 0.7s var(--ease-out) backwards;
+	}
+}
+@keyframes connect {
+	from {
+		stroke-dashoffset: 100;
+		opacity: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
+		opacity: 1;
 	}
 }
 @keyframes flow {

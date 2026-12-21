@@ -282,9 +282,11 @@ button {
 	color: var(--muted);
 	background: var(--surface);
 	box-shadow: 0 2px 10px rgb(0 0 0 / 0.2);
-	translate: -50% calc(var(--pull, 0px) - 100% - var(--safe-top) - 12px);
+	--offset: calc(var(--pull, 0) * 1px);
+	translate: -50% calc(var(--offset) - 100% - var(--safe-top) - 12px);
 	transition:
 		translate var(--tick) ease,
+		rotate calc(var(--tick) * 10) linear,
 		color var(--fast),
 		scale var(--fast),
 		background-color var(--micro);
@@ -300,7 +302,7 @@ button {
 }
 
 .pull.is-refreshing {
-	--pull: var(--pull-rest);
+	--offset: var(--pull-rest);
 	color: var(--accent);
 }
 
@@ -2315,6 +2317,25 @@ body[data-status="off"] .meta {
 		--micro: calc(var(--fast) * 2);
 		--sheet-move: 0.36s;
 		--bar-move: 0.32s;
+	}
+
+	.pull {
+		--angle: calc(var(--pull, 0) * 4deg);
+		rotate: -1turn;
+	}
+
+	.pull:is(.is-pulling, .is-refreshing) {
+		rotate: var(--angle);
+	}
+
+	.pull.is-refreshing .icon {
+		animation: refresh-spin calc(var(--tick) * 10) linear infinite;
+	}
+
+	@keyframes refresh-spin {
+		to {
+			rotate: -1turn;
+		}
 	}
 
 	.primary-btn,

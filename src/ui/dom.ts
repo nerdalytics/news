@@ -77,18 +77,13 @@ export function prefersReducedMotion(): boolean {
 	return matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-type ViewTransitionDocument = {
-	startViewTransition?: (options: { update: () => void; types?: string[] }) => unknown
-}
-
-export function slideView(update: () => void, type: 'forward' | 'backward'): void {
-	const doc = document as unknown as ViewTransitionDocument
-	if (prefersReducedMotion() || typeof doc.startViewTransition !== 'function') {
+export function slideView(update: () => void, type: 'forward' | 'backward' | 'sort'): void {
+	if (prefersReducedMotion() || typeof document.startViewTransition !== 'function') {
 		update()
 		return
 	}
 	try {
-		doc.startViewTransition({ update, types: [type] })
+		void document.startViewTransition({ update, types: [type] }).ready.catch(() => undefined)
 	} catch {
 		update()
 	}

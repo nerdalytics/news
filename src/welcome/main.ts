@@ -2,7 +2,7 @@ import { languageOverride, m, message } from '../i18n/index.ts'
 import { sourceSearch } from '../source-search.ts'
 import { SOURCES } from '../sources/index.ts'
 import { GROUPS, LANGUAGES } from '../sources/types.ts'
-import { el, icon, prefersReducedMotion } from '../ui/dom.ts'
+import { el, icon, slideView } from '../ui/dom.ts'
 import { interfaceLanguage, takeLanguageDraft } from '../ui/interface-language.ts'
 import { createLanguageFilter } from '../ui/language-filter.ts'
 import { enableReorder } from '../ui/reorder.ts'
@@ -54,18 +54,11 @@ function sortDemo(): void {
 	sort.onclick = () => {
 		const reset = sortedByHeat
 		sortedByHeat = !reset
-		const before = rows.map(({ row }) => row.getBoundingClientRect().top)
-		list.append(...(reset ? rows : sorted).map(({ row }) => row))
-		if (!prefersReducedMotion())
-			rows.forEach(({ row }, i) => {
-				const y = (before[i] ?? 0) - row.getBoundingClientRect().top
-				row.animate([{ translate: `0 ${y}px` }, { translate: '0 0' }], {
-					duration: 340,
-					easing: 'ease-out',
-				})
-			})
-		sort.textContent = reset ? m.common.sort : m.welcome.resetOrder
-		announce()
+		slideView(() => {
+			list.append(...(reset ? rows : sorted).map(({ row }) => row))
+			sort.textContent = reset ? m.common.sort : m.welcome.resetOrder
+			announce()
+		}, 'sort')
 	}
 }
 
