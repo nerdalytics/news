@@ -1,0 +1,134 @@
+:root {
+	color-scheme: light dark;
+	--ink: light-dark(#1d2723, #f3f5ef);
+	--muted: light-dark(#515c57, #bdc6c1);
+	--line: light-dark(#d5d9d4, #454943);
+	--brand: light-dark(#af360b, #ffa17b);
+	font:
+		100% / 1.48 system-ui,
+		sans-serif;
+	color: var(--ink);
+	background: light-dark(#f7f8f5, #161916);
+}
+* {
+	box-sizing: border-box;
+}
+main {
+	max-width: 38rem;
+	margin: auto;
+	padding: 1rem;
+}
+header {
+	border-top: 4px solid var(--brand);
+	padding-top: 0.8rem;
+}
+header strong,
+a,
+#count {
+	color: var(--brand);
+}
+#network {
+	float: right;
+}
+h1 {
+	font:
+		700 clamp(1.9rem, 8vw, 2.7rem) / 1.1 Georgia,
+		serif;
+	margin: 1.2rem 0 0.6rem;
+}
+h2 {
+	font-size: 1.2rem;
+	margin: 0;
+}
+p,
+li {
+	margin: 0.5rem 0;
+}
+details,
+footer,
+section {
+	margin-block: 1rem;
+}
+summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+section {
+	padding: 1rem;
+	background: light-dark(white, #202520);
+	border: 1px solid var(--line);
+	border-radius: 1rem;
+}
+label {
+	display: block;
+	font-weight: 600;
+	margin-bottom: 0.3rem;
+}
+button,
+select,
+.primary,
+#export {
+	font: inherit;
+	min-height: 46px;
+	color: inherit;
+	width: 100%;
+	margin-bottom: 0.75rem;
+	border-radius: 0.65rem;
+	background: transparent;
+	border: 1px solid var(--line);
+	padding: 0.6rem;
+	cursor: pointer;
+	text-align: center;
+}
+select {
+	text-align: left;
+}
+.primary {
+	color: light-dark(white, #161916);
+	background: var(--brand);
+	font-weight: 650;
+	border: 0;
+	text-decoration: none;
+}
+button:disabled {
+	opacity: 0.55;
+}
+a:not([hidden]) {
+	display: block;
+}
+#destination,
+#target,
+#signal,
+#support,
+#history,
+#shell,
+footer {
+	font-size: 0.875rem;
+	overflow-wrap: anywhere;
+	color: var(--muted);
+}
+#target,
+#destination {
+	font-family: monospace;
+}
+#notice,
+#repeat {
+	color: var(--brand);
+	font-weight: 600;
+}
+#history p {
+	border-top: 1px solid var(--line);
+	padding-top: 0.65rem;
+}
+#step {
+	font-weight: 600;
+}
+#tools,
+#record,
+#start {
+	margin-top: 1rem;
+}
+textarea {
+	width: 100%;
+	font-size: 1rem;
+}
