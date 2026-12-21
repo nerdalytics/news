@@ -14,6 +14,24 @@ const key = 'thenews:lab:trials:v1'
 const httpScheme = /^http:/
 const waitMs = 10000
 const pageId = crypto.randomUUID()
+let cacheRestores = 0
+const lobsters = { source: 'lobsters', method: 'rules', label: 'Lobsters with hint' }
+const firstControl = { source: 'control', method: 'rules', label: 'TheNews A with hint' }
+const baseline = { source: 'control', method: 'none', label: 'TheNews without hint' }
+const sequence = [
+	lobsters,
+	firstControl,
+	{ ...firstControl, label: 'TheNews B with hint' },
+	baseline,
+]
+const previousSequence = [firstControl, lobsters, baseline]
+function planFor(trial) {
+	return trial.seriesLength === undefined ? previousSequence : sequence
+}
+function seriesLabel(trial) {
+	const plan = planFor(trial)
+	return `${trial.position} of ${plan.length} · ${plan[trial.position - 1].label}`
+}
 const support = {
 	rules: HTMLScriptElement.supports?.('speculationrules') ?? false,
 	link: document.createElement('link').relList.supports('prefetch'),
@@ -87,8 +105,8 @@ function submit(trial, urls = [trial.url]) {
 }
 function describe(trial) {
 	return [
-		trial.source,
-		trial.method,
+		trial.series ? seriesLabel(trial) : trial.source,
+		trial.series ? trial.control?.delivery : trial.method,
 		trial.tab === '_blank' ? 'new tab' : 'same tab',
 		trial.withdrawn ? 'hint withdrawn' : '',
 		trial.reopened ? 'reopened' : '',
@@ -103,6 +121,8 @@ function captureTiming(trial) {
 		.at(-1)
 	if (entry && entry.startTime + performance.timeOrigin >= trial.started - 1) {
 		trial.timing = {
+			observedAt: Date.now(),
+			pageId,
 			initiator: entry.initiatorType,
 			duration: entry.duration,
 			transfer: entry.transferSize,
@@ -113,13 +133,13 @@ function captureTiming(trial) {
 function seriesStep(trial, left) {
 	if (trial.opened) {
 		if (trial.control) return 'Control loaded. Saving the result…'
-		return trial.position === 3
+		return state.queue.length === 0
 			? 'What happened? Tap a result to finish.'
 			: 'What happened? Tap a result to open the next test. Stay offline.'
 	}
-	if (left > 0) return `Stay online for ${left} s while the browser considers both hints.`
+	if (left > 0) return `Stay online for ${left} s while the browser considers the hints.`
 	if (trial.position === 1)
-		return 'Turn on airplane mode and turn Wi-Fi off. Stay offline for all three tests. Use Back if an article or error page opens.'
+		return 'Turn on airplane mode and turn Wi-Fi off. Stay offline through the last test. Use Back if an article or error page opens.'
 	return 'Stay in airplane mode with Wi-Fi off. Use Back after the article or an error.'
 }
 function inspect() {
@@ -180,9 +200,7 @@ function draw() {
 	byId('batch').hidden = Boolean(trial) || !support.rules
 	byId('active').hidden = !trial
 	if (trial) {
-		byId('heading').textContent = trial.series
-			? `${trial.position} of 3 · ${['TheNews with hint', 'Lobsters with hint', 'TheNews without hint'][trial.position - 1]}`
-			: describe(trial)
+		byId('heading').textContent = trial.series ? seriesLabel(trial) : describe(trial)
 		visit.textContent = trial.series
 			? trial.position === 1
 				? 'I’m offline · Run tests'
@@ -251,15 +269,19 @@ function prepare() {
 	byId('ready').hidden = true
 	notice('')
 	const series = crypto.randomUUID()
-	const trials = [
-		makeTrial('control', null, 'rules'),
-		makeTrial('lobsters', article, 'rules'),
-		makeTrial('control', null, 'none'),
-	].map((t, i) => ({ ...t, series, position: i + 1 }))
+	const trials = sequence.map((step, i) => ({
+		...makeTrial(step.source, step.source === 'lobsters' ? article : null, step.method),
+		series,
+		seriesLength: sequence.length,
+		position: i + 1,
+	}))
 	state.trial = trials[0]
 	state.queue = trials.slice(1)
 	save()
-	submit(trials[0], [trials[0].url, article])
+	submit(
+		trials[0],
+		trials.filter((t) => t.method === 'rules').map((t) => t.url)
+	)
 	draw()
 	byId('active').scrollIntoView({ block: 'center' })
 }
@@ -275,7 +297,7 @@ function advance(result, evidence) {
 	const next = state.queue.shift()
 	if (!next) {
 		finish()
-		notice('All three results saved. You can reconnect and export JSON.')
+		notice(`All ${planFor(trial).length} results saved. You can reconnect and export JSON.`)
 		byId('notice').scrollIntoView({ block: 'center' })
 		return
 	}
@@ -329,17 +351,25 @@ async function load() {
 									s.id === row.source &&
 									s.items.some((url) => url.replace(httpScheme, 'https:') === row.url)
 							)
+				const plan = planFor(t)
 				const ok = t.series
 					? Array.isArray(state.queue) &&
-						state.queue.length === 3 - t.position &&
-						[t, ...state.queue].every(
-							(row, i) =>
+						(t.seriesLength ?? plan.length) === plan.length &&
+						state.queue.length === plan.length - t.position &&
+						[t, ...state.queue].every((row, i) => {
+							const expected = plan[row.position - 1]
+							return (
+								expected &&
 								row.series === t.series &&
+								row.seriesLength === t.seriesLength &&
 								row.position === t.position + i &&
 								row.tab === '_self' &&
-								row.url === (row.position === 2 ? article : controlUrl(row.id)) &&
+								row.source === expected.source &&
+								row.method === expected.method &&
+								row.url === (row.source === 'lobsters' ? article : controlUrl(row.id)) &&
 								valid(row)
-						)
+							)
+						})
 					: valid(t)
 				if (!ok) {
 					state.trial = null
@@ -456,9 +486,8 @@ function runScan() {
 	next()
 }
 byId('prepare').onclick = prepare
-byId('quick').onclick = (event) => {
-	const result = event.target.dataset.result
-	if (result) advance(result, 'user')
+for (const button of byId('quick').querySelectorAll('button[data-result]')) {
+	button.onclick = () => advance(button.dataset.result, 'user')
 }
 byId('json').onclick = () => byId('json').select()
 byId('scan').onclick = runScan
@@ -483,6 +512,10 @@ visit.onclick = () => {
 	const t = state.trial
 	t.opened = Date.now()
 	t.onlineAtOpen = navigator.onLine
+	if (t.series) {
+		t.openingPageId = pageId
+		t.cacheRestoresAtOpen = cacheRestores
+	}
 	if (t.series && t.source === 'control') {
 		try {
 			sessionStorage.setItem('thenews:lab:return', t.id)
@@ -502,7 +535,8 @@ byId('clear').onclick = () => {
 }
 window.addEventListener('online', network)
 window.addEventListener('offline', network)
-window.addEventListener('pageshow', () => {
+window.addEventListener('pageshow', (event) => {
+	if (event.persisted) cacheRestores++
 	network()
 	inspect()
 })
