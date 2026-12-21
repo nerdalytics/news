@@ -27,6 +27,10 @@
 					duration: entry?.responseEnd,
 				})
 			)
+			if (sessionStorage.getItem('thenews:lab:return') === trial) {
+				sessionStorage.removeItem('thenews:lab:return')
+				setTimeout(() => history.back(), 500)
+			}
 		}
 		</script>
 	</body>
