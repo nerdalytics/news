@@ -11,7 +11,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('fetch', (event) => {
 	if (event.request.method !== 'GET' || !files.includes(event.request.url)) return
 	event.respondWith(
-		fetch(event.request).catch(async () => {
+		fetch(event.request, { cache: 'no-cache' }).catch(async () => {
 			const cache = await caches.open(cacheName)
 			return (await cache.match(event.request)) ?? Response.error()
 		})

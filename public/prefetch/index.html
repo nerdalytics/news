@@ -18,32 +18,32 @@
 			<header><strong>TheNews</strong> / Browser lab <span id="network"></span></header>
 			<h1>What opens offline?</h1>
 			<p>
-				Try a fresh page here, then an article from the December 21 sample. This lab never saves
-				articles. Results stay on this device.
+				Test a December 21 article and fresh TheNews pages in this tab. The lab saves only the test
+				controls and results on this device.
 			</p>
 			<section id="flight" hidden>
-				<h2>Three tests, one switch to airplane mode</h2>
+				<h2>Four tests, one switch to airplane mode</h2>
 				<p>
-					Prepare online. Your browser may contact linkdd.github.io for the first Lobsters article.
-					We’ll try a prefetched TheNews page, the article and a fresh page without a hint in this
-					tab.
+					Prepare online. The browser may contact linkdd.github.io for the first Lobsters article.
+					Once offline, open that article first. Then try two TheNews pages with prefetch hints and
+					one without.
 				</p>
 				<p id="ready" role="status">Saving the test controls for offline use…</p>
 				<p id="prior" hidden>
 					You’ve tested this article before. A cached copy could affect the result.
 				</p>
-				<button type="button" class="primary" id="prepare" disabled>Prepare three tests</button>
+				<button type="button" class="primary" id="prepare" disabled>Prepare four tests</button>
 			</section>
 			<details>
 				<summary>How to get a fair comparison</summary>
 				<ol>
 					<li>
-						Use Safari. Start with the same-site control and no hint. Repeat with Speculation Rules.
-						Each control has a fresh URL.
+						Use Safari. For the four tests, wait for the countdown before going offline. Each
+						TheNews page has a fresh URL.
 					</li>
 					<li>
-						Start online. Wait for the timer, then enable airplane mode and turn Wi-Fi off. The
-						network label is only a browser estimate.
+						Enable airplane mode and turn Wi-Fi off. Stay offline until the last result. The network
+						label is only a browser estimate.
 					</li>
 					<li>
 						Open once. Go back or return to this tab to record what you saw. If Safari stays here
