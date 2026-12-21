@@ -18,7 +18,10 @@ const support = {
 	rules: HTMLScriptElement.supports?.('speculationrules') ?? false,
 	link: document.createElement('link').relList.supports('prefetch'),
 }
+if (!support.link) method.querySelector('[value="link"]').remove()
 let catalog = []
+let article
+let returnTimer
 let state = { history: [], trial: null }
 let hint = null
 let timer
@@ -93,6 +96,32 @@ function describe(trial) {
 		.filter(Boolean)
 		.join(' · ')
 }
+function captureTiming(trial) {
+	if (trial.opened || trial.timing) return
+	const entry = performance
+		.getEntriesByName(new URL(trial.url).href.split('#')[0], 'resource')
+		.at(-1)
+	if (entry && entry.startTime + performance.timeOrigin >= trial.started - 1) {
+		trial.timing = {
+			initiator: entry.initiatorType,
+			duration: entry.duration,
+			transfer: entry.transferSize,
+		}
+		save()
+	}
+}
+function seriesStep(trial, left) {
+	if (trial.opened) {
+		if (trial.control) return 'Control loaded. Saving the result…'
+		return trial.position === 3
+			? 'What happened? Tap a result to finish.'
+			: 'What happened? Tap a result to open the next test. Stay offline.'
+	}
+	if (left > 0) return `Stay online for ${left} s while the browser considers both hints.`
+	if (trial.position === 1)
+		return 'Turn on airplane mode and turn Wi-Fi off. Stay offline for all three tests. Use Back if an article or error page opens.'
+	return 'Stay in airplane mode with Wi-Fi off. Use Back after the article or an error.'
+}
 function inspect() {
 	const trial = state.trial
 	if (!trial) return
@@ -105,16 +134,21 @@ function inspect() {
 		}
 		if (control?.trial === trial.id) trial.control = control
 	}
+	captureTiming(trial)
+	for (const pending of state.queue ?? []) captureTiming(pending)
 	const left = Math.ceil((trial.started + waitMs - Date.now()) / 1000)
 	const opened = Boolean(trial.opened)
 	visit.hidden = left > 0 || opened
-	byId('record').hidden = !opened
-	byId('withdraw').hidden = opened || !hint || left > 0
-	byId('step').textContent = opened
-		? 'Record what you saw. A browser error counts as failed.'
-		: left > 0
-			? `Wait ${left} s. This timer does not confirm a download.`
-			: 'For offline testing, turn on airplane mode and turn Wi-Fi off now. Then open the test page.'
+	byId('record').hidden = !opened || Boolean(trial.series)
+	byId('quick').hidden = !opened || !trial.series || Boolean(trial.control)
+	byId('withdraw').hidden = Boolean(trial.series) || opened || !hint || left > 0
+	byId('step').textContent = trial.series
+		? seriesStep(trial, left)
+		: opened
+			? 'Record what you saw. A browser error counts as failed.'
+			: left > 0
+				? `Wait ${left} s. This timer does not confirm a download.`
+				: 'For offline testing, turn on airplane mode and turn Wi-Fi off now. Then open the test page.'
 	const evidence = trial.timing
 		? 'Resource timing entry observed.'
 		: 'No resource timing entry observed.'
@@ -126,28 +160,35 @@ function inspect() {
 	]
 		.filter(Boolean)
 		.join(' ')
-	if (!opened) {
-		const entry = performance
-			.getEntriesByName(new URL(trial.url).href.split('#')[0], 'resource')
-			.at(-1)
-		if (entry && !trial.timing && entry.startTime + performance.timeOrigin >= trial.started - 1) {
-			trial.timing = {
-				initiator: entry.initiatorType,
-				duration: entry.duration,
-				transfer: entry.transferSize,
-			}
-			save()
-		}
+	if (trial.series && trial.opened && trial.control && !returnTimer) {
+		returnTimer = setTimeout(() => {
+			returnTimer = null
+			if (state.trial === trial) advance('Readable', 'control')
+		}, 600)
 	}
 }
 function draw() {
 	clearInterval(timer)
+	clearTimeout(returnTimer)
+	returnTimer = null
 	const trial = state.trial
+	byId('flight').hidden = Boolean(trial) || !support.rules || !article
+	byId('prior').hidden = !state.history.some(
+		(row) => row.url === article || row.scan?.some((r) => r.url === article)
+	)
 	byId('setup').hidden = Boolean(trial)
 	byId('batch').hidden = Boolean(trial) || !support.rules
 	byId('active').hidden = !trial
 	if (trial) {
-		byId('heading').textContent = describe(trial)
+		byId('heading').textContent = trial.series
+			? `${trial.position} of 3 · ${['TheNews with hint', 'Lobsters with hint', 'TheNews without hint'][trial.position - 1]}`
+			: describe(trial)
+		visit.textContent = trial.series
+			? trial.position === 1
+				? 'I’m offline · Run tests'
+				: 'Continue offline'
+			: 'Open test page'
+		byId('cancel').textContent = trial.series ? 'Stop remaining tests' : 'Discard test'
 		byId('target').textContent = trial.url
 		visit.href = trial.url
 		visit.target = trial.tab
@@ -167,32 +208,82 @@ function draw() {
 	}
 	byId('count').textContent = String(state.history.length)
 	byId('tools').hidden = !state.history.length
+	byId('clear').disabled = Boolean(trial?.series)
 	if (exportUrl) URL.revokeObjectURL(exportUrl)
 	byId('json').value = JSON.stringify(state.history, null, 2)
 	exportUrl = URL.createObjectURL(new Blob([byId('json').value], { type: 'application/json' }))
 	byId('export').href = exportUrl
 	preview()
 }
-function start() {
-	notice('')
+function controlUrl(id) {
+	return new URL(`../prefetch-control.html?trial=${id}`, location.href).href
+}
+function makeTrial(sourceId, url, hintMethod, tab = '_self') {
 	const id = crypto.randomUUID()
-	const url = selected() ?? new URL(`../prefetch-control.html?trial=${id}`, location.href).href
-	const trial = {
+	return {
 		id,
-		url,
-		source: source.value || 'control',
-		method: method.value,
-		tab: byId('tab').value,
+		url: url ?? controlUrl(id),
+		source: sourceId,
+		method: hintMethod,
+		tab,
 		started: Date.now(),
 		onlineAtStart: navigator.onLine,
 		agent: navigator.userAgent,
 		support,
 		pageId,
 	}
+}
+function start() {
+	notice('')
+	const trial = makeTrial(source.value || 'control', selected(), method.value, byId('tab').value)
 	state.trial = trial
 	save()
 	submit(trial)
 	draw()
+}
+function prepare() {
+	if (state.trial || scan || !article || !support.rules) return
+	if (!navigator.onLine) {
+		byId('ready').textContent = 'Reconnect to prepare the tests.'
+		byId('ready').hidden = false
+		return
+	}
+	byId('ready').hidden = true
+	notice('')
+	const series = crypto.randomUUID()
+	const trials = [
+		makeTrial('control', null, 'rules'),
+		makeTrial('lobsters', article, 'rules'),
+		makeTrial('control', null, 'none'),
+	].map((t, i) => ({ ...t, series, position: i + 1 }))
+	state.trial = trials[0]
+	state.queue = trials.slice(1)
+	save()
+	submit(trials[0], [trials[0].url, article])
+	draw()
+	byId('active').scrollIntoView({ block: 'center' })
+}
+function advance(result, evidence) {
+	const trial = state.trial
+	if (!trial?.series || !trial.opened) return
+	state.history.unshift({
+		...trial,
+		connection: trial.onlineAtOpen ? 'Uncertain' : 'Offline · airplane mode, Wi-Fi off',
+		outcome: result,
+		evidence,
+	})
+	const next = state.queue.shift()
+	if (!next) {
+		finish()
+		notice('All three results saved. You can reconnect and export JSON.')
+		byId('notice').scrollIntoView({ block: 'center' })
+		return
+	}
+	state.trial = next
+	if (next.pageId !== pageId) next.reopened = true
+	save()
+	draw()
+	if (!navigator.onLine && !document.hidden && !visit.hidden) visit.click()
 }
 function finish() {
 	hint?.remove()
@@ -200,6 +291,7 @@ function finish() {
 	connection.value = ''
 	outcome.value = ''
 	state.trial = null
+	state.queue = undefined
 	save()
 	draw()
 }
@@ -220,6 +312,7 @@ async function load() {
 	const response = await fetch('./sample.json')
 	if (!response.ok) throw new Error('Sample unavailable')
 	catalog = await response.json()
+	article = catalog.find((s) => s.id === 'lobsters')?.items[0]
 	byId('scan').disabled = !support.rules
 	for (const s of catalog) source.add(new Option(s.name, s.id))
 	try {
@@ -228,16 +321,30 @@ async function load() {
 			state = saved
 			const t = state.trial
 			if (t) {
-				const ok =
-					t.source === 'control'
-						? t.url === new URL(`../prefetch-control.html?trial=${t.id}`, location.href).href
+				const valid = (row) =>
+					row.source === 'control'
+						? row.url === controlUrl(row.id)
 						: catalog.some(
 								(s) =>
-									s.id === t.source &&
-									s.items.some((url) => url.replace(httpScheme, 'https:') === t.url)
+									s.id === row.source &&
+									s.items.some((url) => url.replace(httpScheme, 'https:') === row.url)
 							)
-				if (!ok) state.trial = null
-				else if (!t.opened && t.pageId !== pageId) t.reopened = true
+				const ok = t.series
+					? Array.isArray(state.queue) &&
+						state.queue.length === 3 - t.position &&
+						[t, ...state.queue].every(
+							(row, i) =>
+								row.series === t.series &&
+								row.position === t.position + i &&
+								row.tab === '_self' &&
+								row.url === (row.position === 2 ? article : controlUrl(row.id)) &&
+								valid(row)
+						)
+					: valid(t)
+				if (!ok) {
+					state.trial = null
+					state.queue = undefined
+				} else if (!t.opened && t.pageId !== pageId) t.reopened = true
 			}
 		}
 	} catch {
@@ -246,11 +353,22 @@ async function load() {
 	showItems()
 	draw()
 	if ('serviceWorker' in navigator) {
-		await navigator.serviceWorker.register('./worker.js')
+		const registration = await navigator.serviceWorker.register('./worker.js')
+		if (registration.installing) {
+			const worker = registration.installing
+			await new Promise((resolve, reject) => {
+				worker.addEventListener('statechange', () => {
+					if (worker.state === 'installed' || worker.state === 'activated') resolve()
+					if (worker.state === 'redundant') reject(new Error('Offline cache unavailable'))
+				})
+			})
+		}
 		await navigator.serviceWorker.ready
+		byId('prepare').disabled = false
+		byId('ready').hidden = true
 		byId('shell').textContent =
 			'Test controls cached for offline return. Article URLs and the control are excluded.'
-	}
+	} else byId('ready').textContent = 'Offline return unavailable. Use an individual test below.'
 }
 const batchSize = 4
 const observationMs = 3000
@@ -316,6 +434,7 @@ function runScan() {
 		controlUrl: new URL(`../prefetch-control.html?trial=${crypto.randomUUID()}`, location.href)
 			.href,
 	}
+	byId('flight').hidden = true
 	byId('setup').hidden = true
 	byId('scanOptions').hidden = true
 	byId('stop').hidden = false
@@ -335,6 +454,11 @@ function runScan() {
 		scanTimer = setTimeout(next, observationMs)
 	}
 	next()
+}
+byId('prepare').onclick = prepare
+byId('quick').onclick = (event) => {
+	const result = event.target.dataset.result
+	if (result) advance(result, 'user')
 }
 byId('json').onclick = () => byId('json').select()
 byId('scan').onclick = runScan
@@ -359,6 +483,13 @@ visit.onclick = () => {
 	const t = state.trial
 	t.opened = Date.now()
 	t.onlineAtOpen = navigator.onLine
+	if (t.series && t.source === 'control') {
+		try {
+			sessionStorage.setItem('thenews:lab:return', t.id)
+		} catch {
+			notice('Use Back to return after each test.')
+		}
+	}
 	save()
 	clearInterval(timer)
 	setTimeout(inspect, 0)
@@ -377,10 +508,11 @@ window.addEventListener('pageshow', () => {
 })
 window.addEventListener('focus', inspect)
 network()
-load().catch(() =>
+load().catch(() => {
+	byId('ready').textContent = 'Offline return unavailable. Use an individual test below.'
 	notice(
 		catalog.length
 			? 'Offline return unavailable. Keep the lab open.'
 			: 'Could not load sample. Reconnect and reload.'
 	)
-)
+})

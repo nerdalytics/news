@@ -21,6 +21,19 @@
 				Try a fresh page here, then an article from the December 21 sample. This lab never saves
 				articles. Results stay on this device.
 			</p>
+			<section id="flight" hidden>
+				<h2>Three tests, one switch to airplane mode</h2>
+				<p>
+					Prepare online. Your browser may contact linkdd.github.io for the first Lobsters article.
+					We’ll try a prefetched TheNews page, the article and a fresh page without a hint in this
+					tab.
+				</p>
+				<p id="ready" role="status">Saving the test controls for offline use…</p>
+				<p id="prior" hidden>
+					You’ve tested this article before. A cached copy could affect the result.
+				</p>
+				<button type="button" class="primary" id="prepare" disabled>Prepare three tests</button>
+			</section>
 			<details>
 				<summary>How to get a fair comparison</summary>
 				<ol>
@@ -109,6 +122,12 @@
 				<p id="signal"></p>
 				<a href="./" id="visit" class="primary" rel="noopener noreferrer" hidden>Open test page</a>
 				<button id="withdraw" type="button">Withdraw hint</button>
+				<div id="quick" hidden>
+					<button type="button" data-result="Failed to open">Failed to open</button>
+					<button type="button" data-result="Readable">Readable</button>
+					<button type="button" data-result="Partial page">Partial page</button>
+					<button type="button" data-result="Other / unclear">Unsure</button>
+				</div>
 				<div id="record" hidden>
 					<label for="connection">Connection when you opened it</label>
 					<select id="connection">
