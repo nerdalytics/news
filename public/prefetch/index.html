@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="robots" content="noindex,nofollow">
+		<meta name="referrer" content="no-referrer">
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="object-src 'none'; frame-src 'none'; img-src 'none'; style-src 'self'; connect-src 'self' https:; worker-src 'self'; base-uri 'none'; form-action 'none'"
+		>
+		<title>Prefetch test · TheNews</title>
+		<link rel="stylesheet" href="lab.css">
+		<script type="module" src="lab.js"></script>
+	</head>
+	<body>
+		<main>
+			<header><strong>TheNews</strong> / Browser lab <span id="network"></span></header>
+			<h1>What opens offline?</h1>
+			<p>
+				Try a fresh page here, then an article from the December 21 sample. This lab never saves
+				articles. Results stay on this device.
+			</p>
+			<details>
+				<summary>How to get a fair comparison</summary>
+				<ol>
+					<li>
+						Use Safari. Start with the same-site control and no hint. Repeat with Speculation Rules.
+						Each control has a fresh URL.
+					</li>
+					<li>
+						Start online. Wait for the timer, then enable airplane mode and turn Wi-Fi off. The
+						network label is only a browser estimate.
+					</li>
+					<li>
+						Open once. Go back or return to this tab to record what you saw. If Safari stays here
+						after an error, record it here.
+					</li>
+					<li>
+						Try a new article. Earlier visits, cookies and link previews can affect results. Use
+						separate clean sessions for the same URL.
+					</li>
+					<li>
+						For retention tests, withdraw the hint to simulate leaving a feed, or close and reopen
+						this page before going offline. No hint will be reissued.
+					</li>
+				</ol>
+				<p>
+					A timing entry can show activity. Only the destination knows how it loaded. Check Safari
+					Web Inspector for requests carrying Sec-Purpose: prefetch. Missing timing data is
+					inconclusive.
+				</p>
+			</details>
+			<section id="batch">
+				<details id="scanOptions">
+					<summary>Scan a feed or all 383 destinations</summary>
+					<p>
+						Check for Resource Timing entries from Speculation Rules. This does not open articles or
+						prove offline availability. No entry means unknown. Try the individual test below to
+						check offline reading.
+					</p>
+					<label for="scope">Scan sample</label
+					><select id="scope">
+						<option value="lobsters">Lobsters · 20</option>
+						<option value="hn">Hacker News · 20</option>
+						<option value="all">All destinations · 383</option>
+					</select>
+					<p>
+						Use Wi-Fi. Starting may download pages from every selected site, expose your IP and use
+						substantial data. Keep this tab visible. The full scan takes about five minutes.
+					</p>
+					<button type="button" class="primary" id="scan" disabled>Start online scan</button>
+				</details>
+				<p id="progress" role="status"></p>
+				<button type="button" id="stop" hidden>Stop and save partial scan</button>
+			</section>
+			<section id="setup">
+				<label for="source">Source</label
+				><select id="source">
+					<option value="">TheNews · same-origin control</option>
+				</select>
+				<div id="items" hidden><label for="item">Article</label><select id="item"></select></div>
+				<label for="method">Browser hint</label>
+				<select id="method">
+					<option value="none">None · baseline</option>
+					<option value="rules">Speculation Rules · immediate</option>
+					<option value="link">Link prefetch</option>
+				</select>
+				<label for="tab">Open in</label>
+				<select id="tab">
+					<option value="_self">This tab</option>
+					<option value="_blank">New tab</option>
+				</select>
+				<p id="destination"></p>
+				<p id="repeat" hidden>
+					This destination was already tested. Prior visits may affect the result.
+				</p>
+				<p id="support"></p>
+				<p>
+					Starting may contact the selected site before you open it. This can use data and reveal
+					your IP address.
+				</p>
+				<button type="button" class="primary" id="start" disabled>Start test</button>
+			</section>
+			<section id="active" hidden>
+				<h2 id="heading">Current test</h2>
+				<p id="target"></p>
+				<p id="step" role="status"></p>
+				<p id="signal"></p>
+				<a href="./" id="visit" class="primary" rel="noopener noreferrer" hidden>Open test page</a>
+				<button id="withdraw" type="button">Withdraw hint</button>
+				<div id="record" hidden>
+					<label for="connection">Connection when you opened it</label>
+					<select id="connection">
+						<option value="">Choose connection</option>
+						<option>Offline · airplane mode, Wi-Fi off</option>
+						<option>Online</option>
+						<option>Uncertain</option>
+					</select>
+					<label for="outcome">What loaded?</label>
+					<select id="outcome">
+						<option value="">Choose result</option>
+						<option>Readable</option>
+						<option>Partial page</option>
+						<option>Failed to open</option>
+						<option>Other / unclear</option>
+					</select>
+					<button type="button" class="primary" id="save">Record result</button>
+				</div>
+				<button type="button" id="cancel">Discard test</button>
+			</section>
+			<p id="notice" role="status"></p>
+			<p id="shell"></p>
+			<section>
+				<h2>Recorded tests <span id="count">0</span></h2>
+				<div id="history"></div>
+				<div id="tools" hidden>
+					<a download="thenews-prefetch.json" href="./" id="export">Export JSON</a>
+					<details>
+						<summary>Copy results manually</summary>
+						<label for="json">Tap to select the JSON, then choose Copy.</label>
+						<textarea id="json" rows="6" readonly></textarea>
+					</details>
+					<details>
+						<summary>Clear results</summary>
+						<button type="button" id="clear">Delete all recorded tests</button>
+					</details>
+				</div>
+			</section>
+			<footer>
+				121 sources · 397 entries · 383 destinations<br>December 21, 2026 · Two HTTP links upgraded
+				to HTTPS. Ingenieur.de uses three public articles because its feed was unavailable.
+			</footer>
+		</main>
+	</body>
+</html>
