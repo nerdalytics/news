@@ -41,19 +41,11 @@ export function enableSwipe(options: SwipeOptions): void {
 
 	const enabled = (): boolean => Object.values(options.settings()).some(Boolean)
 
-	const applicable = (target: HTMLElement): SwipeSettings => {
-		const settings = options.settings()
-		const filtered: SwipeSettings = {}
-		for (const [slot, action] of Object.entries(settings)) {
-			if (action && options.applies(target, action)) filtered[slot as keyof SwipeSettings] = action
-		}
-		return filtered
-	}
-
 	const showHint = (
 		target: HTMLElement,
 		container: HTMLElement,
-		action: SwipeAction | undefined
+		action: SwipeAction | undefined,
+		direction: 'left' | 'right'
 	): void => {
 		rowHint.classList.remove('is-visible')
 		viewHint.classList.remove('is-visible')
@@ -61,12 +53,13 @@ export function enableSwipe(options: SwipeOptions): void {
 		const onColumn = movesSource(action)
 		const hint = onColumn ? viewHint : rowHint
 		hint.textContent = options.label(target, action)
+		hint.classList.toggle('is-unavailable', !options.applies(target, action))
 		const rowRect = target.getBoundingClientRect()
 		const rect = onColumn ? container.getBoundingClientRect() : rowRect
 		const pad = onColumn ? getComputedStyle(container) : undefined
 		const start = rect.left + (pad ? Number.parseFloat(pad.paddingLeft) : 0)
 		const end = rect.right - (pad ? Number.parseFloat(pad.paddingRight) : 0)
-		const x = dx < 0 ? end - hint.offsetWidth : start
+		const x = direction === 'left' ? end - hint.offsetWidth : start
 		const y = rowRect.top + rowRect.height / 2 - document.documentElement.clientHeight / 2
 		hint.style.setProperty('--hint-x', `${x}px`)
 		hint.style.setProperty('--hint-y', `${y}px`)
@@ -75,9 +68,10 @@ export function enableSwipe(options: SwipeOptions): void {
 
 	const draw = (target: HTMLElement): void => {
 		if (!column) return
-		const settings = applicable(target)
+		const settings = options.settings()
+		const direction = dx < 0 ? 'left' : 'right'
 		const track = swipeTrack(dx, settings)
-		const mode = track && (track.kind === 'row' ? 'row' : dx < 0 ? 'source-left' : 'source-right')
+		const mode = track && (track.kind === 'row' ? 'row' : `source-${direction}`)
 		if (mode !== lastMode) {
 			if (mode) root.dataset.swipeMode = mode
 			else delete root.dataset.swipeMode
@@ -90,7 +84,7 @@ export function enableSwipe(options: SwipeOptions): void {
 		root.style.setProperty('--dx', `${dx}px`)
 		const action = swipeAction(dx, settings)
 		if (action !== lastAction) {
-			showHint(target, column, action)
+			showHint(target, column, action, direction)
 			lastAction = action
 		}
 	}
@@ -115,7 +109,8 @@ export function enableSwipe(options: SwipeOptions): void {
 
 	const release = (commit: boolean): void => {
 		if (!row || pointer === undefined) return
-		const action = commit && swiping ? swipeAction(dx, applicable(row)) : undefined
+		const selected = commit && swiping ? swipeAction(dx, options.settings()) : undefined
+		const action = selected && options.applies(row, selected) ? selected : undefined
 		if (swiping) suppressClicksUntil = performance.now() + CLICK_SUPPRESS_MS
 		rowHint.classList.remove('is-visible')
 		viewHint.classList.remove('is-visible')

@@ -153,6 +153,26 @@ describe('Column reading controls', () => {
 		return { column, refresh, resolve, reject }
 	}
 
+	it('keeps article swipes available but omits domain actions on a source’s own story', async () => {
+		const url = 'https://news.ycombinator.com/item?id=1'
+		const { column } = await controlledColumn(
+			{
+				fetchedAt: Date.now(),
+				items: [
+					{ ...item(url), description: 'Discussion on Hacker News' },
+					{ ...item('https://www.example.org/story'), id: '2' },
+				],
+			},
+			true
+		)
+		await column.activate()
+		const rows = column.el.querySelectorAll<HTMLElement>('.item')
+		expect(rows[0]?.dataset.url).toBe(url)
+		expect(rows[0]?.querySelector('.desc')?.textContent).toBe('Discussion on Hacker News')
+		expect(rows[0]?.hasAttribute('data-site')).toBe(false)
+		expect(rows[1]?.dataset.site).toBe('example.org')
+	})
+
 	it('keeps refreshing on demand without a source-header refresh button', async () => {
 		const { column, refresh, resolve } = await controlledColumn(cached, true)
 		expect(column.el.querySelector('.col-refresh')).toBeNull()

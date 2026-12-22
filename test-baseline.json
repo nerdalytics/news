@@ -1,9 +1,9 @@
 {
-	"mutation": 99.2773261065944,
+	"mutation": 99.36823104693141,
 	"coverage": {
-		"lines": 98.75,
-		"statements": 96.61,
+		"lines": 98.82,
+		"statements": 96.68,
 		"functions": 96.69,
-		"branches": 89.22
+		"branches": 89.41
 	}
 }
