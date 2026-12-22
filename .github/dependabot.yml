@@ -9,6 +9,16 @@ updates:
         patterns:
           - "arktype"
           - "@ark/aot"
+      stryker:
+        patterns:
+          - "@stryker-mutator/*"
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+      biome:
+        patterns:
+          - "@biomejs/*"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
