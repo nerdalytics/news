@@ -5,6 +5,10 @@ on:
     - cron: "37 5 * * *"
   workflow_dispatch:
     inputs:
+      verify_app:
+        description: Test publishing with a temporary draft PR instead of proposing upgrades
+        type: boolean
+        default: false
       publish:
         description: Open a pull request if the audit finds a safe upgrade
         type: boolean
@@ -33,7 +37,7 @@ jobs:
           package-manager-cache: false
 
       - name: Audit the locked tree and validate scoped upgrades
-        id: plan
+        if: ${{ !inputs.verify_app }}
         run: |
           expected=$(node -p "require('./package.json').packageManager")
           [[ "$expected" =~ ^npm@[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -41,6 +45,20 @@ jobs:
           test "npm@$(npm --version)" = "$expected"
           npm ci --ignore-scripts --strict-peer-deps --no-audit --no-fund
           node scripts/security-overrides.mjs
+
+      - name: Prepare a description-only test change
+        if: inputs.verify_app
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs'
+          const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'))
+          manifest.description = `Test override publishing ${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`
+          fs.writeFileSync('package.json', JSON.stringify(manifest, null, '\t') + '\n')
+          JS
+
+      - name: Export the proposed changes
+        id: plan
+        run: |
           git diff -- package.json package-lock.json
           patch=$(git diff -- package.json package-lock.json | base64 -w0)
           test "${#patch}" -lt 100000
@@ -48,9 +66,12 @@ jobs:
 
   publish:
     needs: plan
-    if: needs.plan.outputs.patch != '' && (github.event_name == 'schedule' || inputs.publish)
+    if: needs.plan.outputs.patch != '' && (github.event_name == 'schedule' || inputs.publish || inputs.verify_app)
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
     environment: dependency-overrides
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,4 +98,6 @@ jobs:
       - name: Open a signed pull request for verification
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERIFY_APP: ${{ inputs.verify_app }}
+          RUNS_TOKEN: ${{ github.token }}
         run: bash scripts/publish-overrides.sh

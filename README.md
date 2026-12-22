@@ -43,4 +43,6 @@ The [daily audit](.github/workflows/security-overrides.yml) proposes exact overr
 
 Reserve version-qualified parent objects in `overrides` for the audit. It removes them when that parent version leaves the lockfile. Run `node scripts/security-overrides.mjs` after a clean install to apply a proposal locally. Manual workflow runs preview changes unless you enable publishing. Closing a proposal suppresses that same patch.
 
+To test the App, run the workflow on `main` with `verify_app` enabled. This replaces the audit with a temporary change to the package description, opens a signed draft PR, waits for Verify and CodeQL, then closes the draft and removes its branch.
+
 For publishing, restrict the `dependency-overrides` Actions environment to `main`. Install a private GitHub App only on this repository with read/write access to Contents and Pull requests. Set the environment variable `OVERRIDES_APP_CLIENT_ID` and environment secret `OVERRIDES_APP_PRIVATE_KEY` (PEM). Only the publishing job uses the App. It never runs npm or merges changes.
