@@ -553,7 +553,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		body.scrollTop = 0
 	})
 	const settingsSection = el('details', 'sheet-section')
-	const sourcesHead = el('summary', 'section-head', m.common.sources)
+	const sourcesHead = el('summary', 'section-head sources-head', m.common.sources)
 	const settingsHead = el('summary', 'section-head', m.common.settings)
 	let sourceScrollTop = 0
 	let sourcesOpen = sourcesSection.open
