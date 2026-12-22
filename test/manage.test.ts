@@ -900,10 +900,13 @@ describe('sheet sections', () => {
 		expect(settingsSection().open).toBe(false)
 	})
 
-	it('collapses only the source list and restores it from the same control', () => {
+	it('collapses only Sources and restores the filtered list when reopened', () => {
 		openManageDialog()
 		const toggle = sourcesToggle()
 		const sources = sheet().querySelector<HTMLElement>('.sources-wrap')!
+		const search = sources.querySelector<HTMLInputElement>('.src-search')!
+		search.value = 'github'
+		search.dispatchEvent(new Event('input'))
 		toggle.click()
 		expect(sources.hidden).toBe(true)
 		expect(toggle.getAttribute('aria-expanded')).toBe('false')
@@ -911,6 +914,9 @@ describe('sheet sections', () => {
 		toggle.click()
 		expect(sources.hidden).toBe(false)
 		expect(toggle.getAttribute('aria-expanded')).toBe('true')
+		expect(sheet().querySelector<HTMLInputElement>('.src-search')?.value).toBe('github')
+		expect(row('github').hidden).toBe(false)
+		expect(row('hn').hidden).toBe(true)
 	})
 
 	it('toggles Settings from its header', () => {
