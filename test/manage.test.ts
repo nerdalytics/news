@@ -358,10 +358,10 @@ describe('focusSource', () => {
 		expect(sheet().querySelector<HTMLButtonElement>('.temp-sort')?.disabled).toBe(true)
 	})
 
-	it('highlights and scrolls to the requested row, cleared on the next pointerdown', () => {
+	it('highlights the requested row, scrolls only as needed and clears the highlight on pointerdown', () => {
 		openManageDialog('hn')
 		expect(row('hn').classList.contains('is-highlighted')).toBe(true)
-		expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+		expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
 		sheet().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
 		expect(row('hn').classList.contains('is-highlighted')).toBe(false)
 	})
