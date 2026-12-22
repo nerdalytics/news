@@ -629,7 +629,7 @@ export function openManageDialog(focusSource?: string, onEnable?: (id: string) =
 			(item) => item.dataset.id === focusSource
 		)
 		row?.classList.add('is-highlighted')
-		row?.scrollIntoView({ block: 'center' })
+		row?.scrollIntoView({ block: 'nearest' })
 	}
 	void checkHosted()
 }
