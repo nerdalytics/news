@@ -312,16 +312,7 @@ describe('focusSource', () => {
 		openManageDialog('github')
 		const sources = sheet().querySelector<HTMLDetailsElement>('.sheet-section')!
 		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
-		body.scrollTo = vi.fn()
-		vi.spyOn(sources.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 0, 400, 56)
-		)
-		vi.spyOn(sources.querySelector('.strip-preview')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 0, 400, 104)
-		)
-		vi.spyOn(sources.querySelector('.src-search-wrap')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 380, 400, 150)
-		)
+		body.scrollTop = 380
 		sources.open = false
 		const button = sheet().querySelector<HTMLButtonElement>(
 			'.sheet-head [aria-label="Search sources"]'
@@ -330,7 +321,7 @@ describe('focusSource', () => {
 		const search = sheet().querySelector<HTMLInputElement>('.src-search')!
 		expect(sources.open).toBe(true)
 		expect(document.activeElement).toBe(search)
-		expect(body.scrollTo).toHaveBeenCalledWith({ top: 220, behavior: 'instant' })
+		expect(body.scrollTop).toBe(0)
 		expect(button.getAttribute('aria-controls')).toBe(search.id)
 		search.value = 'githbu'
 		search.dispatchEvent(new Event('input'))
@@ -346,6 +337,25 @@ describe('focusSource', () => {
 				.sources.filter((source) => source.enabled)
 				.map((source) => source.id)
 		).toEqual(['hn'])
+	})
+
+	it('keeps search and sorting with the reading order and shows the first result from deep in the list', () => {
+		openManageDialog('github')
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		const preview = sheet().querySelector<HTMLElement>('.strip-preview')!
+		const query = preview.querySelector<HTMLInputElement>('.src-search')!
+		const sort = preview.querySelector<HTMLButtonElement>('.source-sort')!
+		expect(sort.popoverTargetElement).toBe(sheet().querySelector('.source-tools'))
+		body.scrollTop = 800
+		query.focus()
+		expect(body.scrollTop).toBe(800)
+		query.value = 'github'
+		query.dispatchEvent(new Event('input'))
+		expect(body.scrollTop).toBe(0)
+		expect(document.activeElement).toBe(query)
+		expect(row('github').hidden).toBe(false)
+		expect(row('hn').hidden).toBe(true)
+		expect(sheet().querySelector<HTMLButtonElement>('.temp-sort')?.disabled).toBe(true)
 	})
 
 	it('highlights and scrolls to the requested row, cleared on the next pointerdown', () => {
@@ -510,15 +520,18 @@ describe('bulk actions', () => {
 		return sheet().querySelector<HTMLButtonElement>('.bulk-toggle') as HTMLButtonElement
 	}
 
-	it('opens sorting tools without collapsing the sources section', () => {
+	it('offers sorting and bulk actions without changing the source position', () => {
 		openManageDialog()
-		const tools = sheet().querySelector<HTMLDetailsElement>('.source-tools')!
-		const sources = sheet().querySelector<HTMLDetailsElement>('.sheet-section')!
-		expect(tools.open).toBe(false)
-		tools.querySelector('summary')?.click()
-		expect(tools.open).toBe(true)
-		expect(sources.open).toBe(true)
+		const tools = sheet().querySelector<HTMLElement>('.source-tools')!
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		body.scrollTop = 320
+		expect(tools.popover).toBe('auto')
+		for (const action of tools.querySelectorAll('button')) {
+			expect(action.popoverTargetElement).toBe(tools)
+			expect(action.popoverTargetAction).toBe('hide')
+		}
 		bulkToggle().click()
+		expect(body.scrollTop).toBe(320)
 		expect(getSettings().sources.every((source) => source.enabled)).toBe(true)
 	})
 
