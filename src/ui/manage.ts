@@ -505,8 +505,6 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 
 	const body = el('div', 'sheet-body')
 	const toolsBody = el('div', 'source-tools-body')
-	const sourcesSection = el('details', 'sheet-section')
-	sourcesSection.open = true
 	sources = createSourceList({
 		grouped: false,
 		onChange: (next) => {
@@ -553,10 +551,20 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		body.scrollTop = 0
 	})
 	const settingsSection = el('details', 'sheet-section')
-	const sourcesHead = el('summary', 'section-head sources-head', m.common.sources)
+	const sourcesHead = el('button', 'section-head sources-head', m.common.sources)
+	sourcesHead.type = 'button'
+	sourcesWrap.id = 'manage-sources'
+	sourcesHead.setAttribute('aria-controls', sourcesWrap.id)
+	sourcesHead.setAttribute('aria-expanded', 'true')
 	const settingsHead = el('summary', 'section-head', m.common.settings)
 	let sourceScrollTop = 0
-	let sourcesOpen = sourcesSection.open
+	const showSources = (expanded: boolean): void => {
+		sourcesWrap.hidden = !expanded
+		sourcesHead.setAttribute('aria-expanded', String(expanded))
+		sourceScrollTop = 0
+		body.scrollTop = 0
+	}
+	sourcesHead.addEventListener('click', () => showSources(sourcesWrap.hasAttribute('hidden')))
 	const find = el('button', 'icon-btn find-source')
 	find.type = 'button'
 	find.title = m.common.search
@@ -564,31 +572,15 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	find.setAttribute('aria-controls', search.id)
 	find.append(icon('search'))
 	find.addEventListener('click', () => {
-		sourcesSection.open = true
-		sourcesOpen = true
+		showSources(true)
 		search.focus({ preventScroll: true })
-		body.scrollTop = 0
 	})
 	done.before(find)
-	sourcesSection.addEventListener('toggle', () => {
-		if (sourcesSection.open === sourcesOpen) return
-		sourcesOpen = sourcesSection.open
-		if (!sheet.isConnected || !sheet.open) return
-		sourceScrollTop = 0
-		body.scrollTo({ top: 0, behavior: 'instant' })
-	})
 	settingsSection.addEventListener('toggle', () => {
 		if (!sheet.isConnected || !sheet.open) return
 		if (settingsSection.open) {
 			sourceScrollTop = body.scrollTop
-			const headers =
-				sourcesHead.getBoundingClientRect().height + settingsHead.getBoundingClientRect().height
-			const top =
-				sourceScrollTop +
-				prefs.getBoundingClientRect().top -
-				body.getBoundingClientRect().top -
-				headers
-			body.scrollTo({ top: Math.ceil(top), behavior: 'instant' })
+			prefs.scrollIntoView({ block: 'start', behavior: 'instant' })
 		} else {
 			body.scrollTo({ top: sourceScrollTop, behavior: 'instant' })
 		}
@@ -597,7 +589,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		const readingSettings =
 			settingsSection.open &&
 			Math.floor(settingsHead.getBoundingClientRect().top) <=
-				Math.ceil(sourcesHead.getBoundingClientRect().bottom)
+				Math.ceil(body.getBoundingClientRect().top)
 		const top = readingSettings ? Math.floor(prefs.getBoundingClientRect().top) : undefined
 		sources?.render(listedSources(), activeWindow)
 		renderPreview()
@@ -606,12 +598,8 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	}
 	settingsSection.append(settingsHead, prefs)
 	sourcesWrap.append(previewWrap, languageFilter, renderGroupLegend(), ...sources.nodes, tools)
-	sourcesSection.append(sourcesHead, sourcesWrap)
-	const sections = el('div', 'sheet-sections')
-	sections.append(sourcesSection, settingsSection)
-	body.append(sections)
-
-	sheet.append(head, body)
+	body.append(sourcesWrap, settingsSection)
+	sheet.append(head, sourcesHead, body)
 	document.body.append(sheet)
 	return sheet
 }
