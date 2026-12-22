@@ -36,3 +36,11 @@ At the local address Vite prints, open `/app/` for the reader or `/welcome/` for
 [test-baseline.json](test-baseline.json) sets a separate minimum for each coverage measure and the focused mutation score. A successful local `npm run ci` raises the minimums that improved. Commit the updated file with your changes. GitHub Actions rejects lower minimums and unrecorded gains. Partial runs and the wider audit leave the baseline alone.
 
 Open `reports/mutation/mutation.html` and `coverage/index.html` locally or download the `test-reports` artifact from GitHub Actions.
+
+## npm security overrides
+
+The [daily audit](.github/workflows/security-overrides.yml) proposes exact overrides for vulnerable development dependencies with a single path back to a pinned tool. It prefers the lowest patched major and can cross a major boundary. Review the diff and the normal PR checks before merging. Direct dependencies, runtime packages, ambiguous paths and unresolved advisories need manual review. Dependabot stays enabled.
+
+Reserve version-qualified parent objects in `overrides` for the audit. It removes them when that parent version leaves the lockfile. Run `node scripts/security-overrides.mjs` after a clean install to apply a proposal locally. Manual workflow runs preview changes unless you enable publishing. Closing a proposal suppresses that same patch.
+
+For publishing, restrict the `dependency-overrides` Actions environment to `main`. Install a private GitHub App only on this repository with read/write access to Contents and Pull requests. Set the environment variable `OVERRIDES_APP_CLIENT_ID` and environment secret `OVERRIDES_APP_PRIVATE_KEY` (PEM). Only the publishing job uses the App. It never runs npm or merges changes.
