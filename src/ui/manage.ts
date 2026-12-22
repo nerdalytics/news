@@ -503,6 +503,8 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	const order = createOrderFeedback()
 	previewWrap.append(preview, order.element)
 
+	const sourcesWrap = el('div', 'sources-wrap')
+	const controls = el('div', 'source-controls')
 	const body = el('div', 'sheet-body')
 	const toolsBody = el('div', 'source-tools-body')
 	sources = createSourceList({
@@ -526,6 +528,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		},
 		onEnable: (id) => onEnable?.(id),
 		scroller: body,
+		artworkRoot: sourcesWrap,
 		refresh: () => sources?.render(listedSources(), activeWindow),
 		onActive: (id) => {
 			activeId = id
@@ -542,13 +545,16 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		renderStatsSection(),
 		renderReset()
 	)
-	const sourcesWrap = el('div', 'sources-wrap')
 	const { search, searchWrap, languageFilter } = sources
 	const { tools, trigger } = sourceTools(order.save, sources.bulk, toolsBody)
 	search.after(trigger)
 	previewWrap.prepend(searchWrap)
-	search.addEventListener('input', () => {
+	const resetList = (): void => {
 		body.scrollTop = 0
+	}
+	search.addEventListener('input', resetList)
+	languageFilter.addEventListener('click', (event) => {
+		if (event.target instanceof HTMLButtonElement) resetList()
 	})
 	const settingsSection = el('details', 'sheet-section')
 	const sourcesHead = el('button', 'section-head sources-head', m.common.sources)
@@ -557,14 +563,21 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	sourcesHead.setAttribute('aria-controls', sourcesWrap.id)
 	sourcesHead.setAttribute('aria-expanded', 'true')
 	const settingsHead = el('summary', 'section-head', m.common.settings)
-	let sourceScrollTop = 0
+	let sourceScrollTop: number | undefined
 	const showSources = (expanded: boolean): void => {
 		sourcesWrap.hidden = !expanded
 		sourcesHead.setAttribute('aria-expanded', String(expanded))
-		sourceScrollTop = 0
-		body.scrollTop = 0
 	}
-	sourcesHead.addEventListener('click', () => showSources(sourcesWrap.hasAttribute('hidden')))
+	const openSources = (position = sourceScrollTop ?? 0): void => {
+		settingsSection.open = false
+		showSources(true)
+		body.scrollTop = position
+		sourceScrollTop = undefined
+	}
+	sourcesHead.addEventListener('click', () => {
+		if (sourcesWrap.hidden) openSources()
+		else showSources(false)
+	})
 	const find = el('button', 'icon-btn find-source')
 	find.type = 'button'
 	find.title = m.common.search
@@ -572,34 +585,29 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	find.setAttribute('aria-controls', search.id)
 	find.append(icon('search'))
 	find.addEventListener('click', () => {
-		showSources(true)
+		openSources(0)
+		controls.scrollTop = 0
 		search.focus({ preventScroll: true })
 	})
 	done.before(find)
 	settingsSection.addEventListener('toggle', () => {
 		if (!sheet.isConnected || !sheet.open) return
 		if (settingsSection.open) {
-			sourceScrollTop = body.scrollTop
-			prefs.scrollIntoView({ block: 'start', behavior: 'instant' })
-		} else {
-			body.scrollTo({ top: sourceScrollTop, behavior: 'instant' })
-		}
+			sourceScrollTop = sourcesWrap.hidden ? undefined : body.scrollTop
+			showSources(false)
+			prefs.scrollTop = 0
+		} else if (sourceScrollTop !== undefined) openSources()
 	})
 	refreshAvailableSources = () => {
-		const readingSettings =
-			settingsSection.open &&
-			Math.floor(settingsHead.getBoundingClientRect().top) <=
-				Math.ceil(body.getBoundingClientRect().top)
-		const top = readingSettings ? Math.floor(prefs.getBoundingClientRect().top) : undefined
 		sources?.render(listedSources(), activeWindow)
 		renderPreview()
 		updateSourceCount()
-		if (top !== undefined) body.scrollTop += Math.floor(prefs.getBoundingClientRect().top) - top
 	}
 	settingsSection.append(settingsHead, prefs)
-	sourcesWrap.append(previewWrap, languageFilter, renderGroupLegend(), ...sources.nodes, tools)
-	body.append(sourcesWrap, settingsSection)
-	sheet.append(head, sourcesHead, body)
+	controls.append(previewWrap, languageFilter, renderGroupLegend())
+	body.append(...sources.nodes)
+	sourcesWrap.append(controls, body, tools)
+	sheet.append(head, sourcesHead, sourcesWrap, settingsSection)
 	document.body.append(sheet)
 	return sheet
 }
