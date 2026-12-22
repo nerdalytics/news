@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const PROBES = [
+	['anriku', 'https://anriku.com/en/patterns/feed.xml'],
 	['computerbaseforum', 'https://www.computerbase.de/forum/forums/-/index.rss'],
 	['huggingnews', 'https://huggingnews.com/feed.xml'],
 	['awwwards', 'http://feeds.feedburner.com/awwwards-sites-of-the-day'],
@@ -119,7 +120,7 @@ describe('hosted feed probes', () => {
 it('separates the BetaList tagline and removes only tracking parameters from alternate links', async () => {
 	const feed = `<feed><entry>
 		<title type="text"> Reader &amp; Co – Local – Offline </title>
-		<id>one</id><published>2026-12-16T18:00:00Z</published>
+		<id>one</id><published>2026-12-16T18:00:00Z</published><updated>2026-12-17T18:00:00Z</updated>
 		<link rel="self" href="https://example.org/feed"/>
 		<link type="text/html" rel="alternate" title="Visit" href="https://example.org/story?utm_source=a&amp;id=2&amp;utm_medium=b#top"/>
 	</entry><entry><title>Standalone</title><link rel="alternate" href="https://example.org/"/></entry><entry><title>Missing URL</title></entry></feed>`
@@ -138,6 +139,7 @@ it('separates the BetaList tagline and removes only tracking parameters from alt
 		title: 'Reader & Co',
 		description: 'Local – Offline',
 		time: Date.parse('2026-12-16T18:00:00Z'),
+		modifiedAt: Date.parse('2026-12-17T18:00:00Z'),
 		url: 'https://example.org/story?id=2#top',
 	})
 	expect(items).toHaveLength(3)
@@ -164,4 +166,51 @@ it.each([
 	expect(items[0].url).toBe(
 		id === 'netflixtech' ? 'https://example.com/1?id=7' : 'https://example.com/1?source=stream&id=7'
 	)
+})
+
+it('selects the same 20 Anriku URLs from 27 simultaneous publications regardless of edits or feed order', async () => {
+	const { default: load } = await import('../scripts/hosted/sources/anriku.mjs')
+	const { validate } = await import('../scripts/hosted/lib.mjs')
+	const entry = (index: number) => `<entry><title>Article ${index}</title>
+		<link rel="alternate" href="https://anriku.com/en/patterns/article${index}"/>
+		<published>${index === 0 ? '2026-10-12' : '2026-11-15'}T00:00:00Z</published>
+		<updated>${index === 0 || index === 27 || index === 9 ? '2026-12-12' : '2026-11-15'}T00:00:00Z</updated></entry>`
+	const entries = Array.from({ length: 28 }, (_, index) => entry(index))
+	for (const order of [entries, entries.toReversed()]) {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(`<feed>${order.join('')}</feed>`))
+		)
+		const items = validate(await load())
+		expect(items.map((item: { title: string }) => item.title)).toEqual(
+			Array.from({ length: 20 }, (_, i) => `Article ${i + 1}`)
+		)
+		expect(items[8]).toMatchObject({
+			time: Date.UTC(2026, 10, 15),
+			modifiedAt: Date.UTC(2026, 11, 12),
+		})
+	}
+})
+
+it('retains the upstream order of ordinary RSS feeds', async () => {
+	const entry = (day: number) =>
+		`<item><title>Article ${day}</title><link>https://example.org/${day}</link><pubDate>2026-12-${day}</pubDate></item>`
+	const xml = `<rss><channel>${entry(10)}${entry(12)}</channel></rss>`
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async () => new Response(xml))
+	)
+	const { default: load } = await import('../scripts/hosted/sources/wired.mjs')
+	expect((await load())[0]?.title).toBe('Article 10')
+})
+
+it('orders BetaList entries by publication even when an older listing has a newer edit', async () => {
+	const entry = (day: number) =>
+		`<entry><title>Listing ${day}</title><link rel="alternate" href="https://example.org/${day}"/><published>2026-12-${day}</published><updated>2026-12-${day === 10 ? 22 : 14}</updated></entry>`
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async () => new Response(`<feed>${entry(10)}${entry(12)}</feed>`))
+	)
+	const { default: load } = await import('../scripts/hosted/sources/betalist.mjs')
+	expect((await load())[0]?.title).toBe('Listing 12')
 })

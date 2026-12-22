@@ -22,8 +22,9 @@ describe('source languages', () => {
 		vi.stubGlobal('fetch', fetch)
 		for (const { id, home } of PUBLICATIONS) {
 			await adapterFor(id).fetch({ priority: 'low' })
+			const dates = ['graffica', 'ingenieur'].includes(id) ? 'date_gmt' : 'date_gmt,modified_gmt'
 			expect(fetch).toHaveBeenLastCalledWith(
-				`${home}wp-json/wp/v2/posts?per_page=${LIMIT}&_fields=id,link,title,date_gmt,excerpt`,
+				`${home}wp-json/wp/v2/posts?per_page=${LIMIT}&_fields=id,link,title,${dates},excerpt`,
 				expect.objectContaining({ credentials: 'omit', priority: 'low' })
 			)
 		}
@@ -139,6 +140,7 @@ describe('browser Atom feeds', () => {
 				title: 'Chips & Geräte',
 				url: 'https://www.heise.de/news/42',
 				time: Date.UTC(2026, 11, 15, 14),
+				modifiedAt: Date.UTC(2026, 11, 15, 15),
 				description: 'Ein Überblick für 2027.',
 			},
 		])
@@ -221,4 +223,24 @@ describe('WordPress posts', () => {
 		}))
 		expect(parse(posts)).toHaveLength(LIMIT)
 	})
+})
+
+it('chooses the latest published download for a shared URL before applying the limit', async () => {
+	const entry = (
+		id: number,
+		day: number,
+		path: number
+	) => `<entry><id>download-${id}</id><title>Release ${id}</title>
+ <link href="https://www.computerbase.de/downloads/${path}/"/>
+ <published>2026-12-${day}T08:00:00Z</published><updated>2026-12-22T00:00:00Z</updated></entry>`
+	const entries = Array.from({ length: LIMIT }, (_, i) => entry(i, 10, i)).join('')
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async () => new Response(`<feed>${entries}${entry(42, 15, 0)}</feed>`))
+	)
+	const result = await adapterFor('computerbasedownloads').fetch({ priority: 'low' })
+	expect(result).toHaveLength(LIMIT)
+	expect(result[0]?.id).toBe('download-42')
+	expect(result.at(-1)?.id).toBe('download-19')
+	expect(result.some((item) => item.id === 'download-0')).toBe(false)
 })

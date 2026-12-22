@@ -1,6 +1,7 @@
 import { type } from 'arktype'
 import { safeUrl } from '../format.ts'
 import { getJson } from '../net.ts'
+import { revision } from '../publication.ts'
 import { feedRows, integer, optionalCount, optionalText, text } from './schema.ts'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
@@ -9,6 +10,7 @@ const ENDPOINT = `https://dev.to/api/articles?top=${TOP_DAYS}&per_page=${LIMIT}`
 
 const articleSchema = type({
 	'+': 'delete',
+	'edited_at?': optionalText,
 	id: integer,
 	title: text,
 	url: text,
@@ -30,7 +32,10 @@ function toItem(article: Article): FeedItem | undefined {
 		score: { label: 'reaction', value: article.public_reactions_count ?? 0 },
 	}
 	if (article.description) item.description = article.description
-	if (article.published_at) item.time = Date.parse(article.published_at)
+	if (article.published_at) {
+		item.time = Date.parse(article.published_at)
+		Object.assign(item, revision(item.time, Date.parse(article.edited_at ?? article.published_at)))
+	}
 	return item
 }
 

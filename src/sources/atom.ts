@@ -1,5 +1,6 @@
 import { htmlToText, safeUrl } from '../format.ts'
 import { getText } from '../net.ts'
+import { byPublication, revision } from '../publication.ts'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
 function plainText(field: Element | null): string {
@@ -11,23 +12,29 @@ function parse(xml: string, uniqueByUrl: boolean): FeedItem[] {
 	const feed = new DOMParser().parseFromString(xml, 'application/xml')
 	if (feed.documentElement.localName !== 'feed' || feed.querySelector('parsererror'))
 		throw new Error('Invalid Atom feed')
-	const items: FeedItem[] = []
-	const seen = new Set<string>()
+	const candidates: Array<{ entry: Element; url: string; time: number; modifiedAt?: number }> = []
 	for (const entry of feed.querySelectorAll('feed > entry')) {
 		const link = entry.querySelector('link[rel="alternate"], link:not([rel])')
 		const url = safeUrl(link?.getAttribute('href'))
-		const title = plainText(entry.querySelector('title'))
-		if (!url || !title) continue
+		if (!url) continue
+		const published = Date.parse(entry.querySelector('published')?.textContent ?? '')
+		const updated = Date.parse(entry.querySelector('updated')?.textContent ?? '')
+		const time = Number.isFinite(published) ? published : updated
+		candidates.push({ entry, url, time, ...revision(published, updated) })
+	}
+	const items: FeedItem[] = []
+	const seen = new Set<string>()
+	for (const { entry, url, time, ...dates } of candidates.sort(byPublication)) {
 		const id = entry.querySelector('id')?.textContent?.trim() || url
 		const key = uniqueByUrl ? url : id
 		if (seen.has(key)) continue
+		const title = plainText(entry.querySelector('title'))
+		if (!title) continue
 		seen.add(key)
-		const item: FeedItem = { id, title, url }
+		const item: FeedItem = { id, title, url, ...dates }
+		if (Number.isFinite(time)) item.time = time
 		const description = plainText(entry.querySelector('summary'))
 		if (description) item.description = description
-		const date = entry.querySelector('published') ?? entry.querySelector('updated')
-		const time = Date.parse(date?.textContent ?? '')
-		if (Number.isFinite(time)) item.time = time
 		items.push(item)
 		if (items.length === LIMIT) break
 	}

@@ -1,6 +1,7 @@
 import { type } from 'arktype'
 import { htmlToText, safeUrl } from '../format.ts'
 import { getJson } from '../net.ts'
+import { byPublication, revision } from '../publication.ts'
 import { feedRows, feedValue, integer, optionalText, text } from './schema.ts'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
@@ -13,9 +14,10 @@ const postSchema = type({
 	link: text,
 	'excerpt?': type('unknown').pipe((value) => feedValue(value, rendered)),
 	'date_gmt?': optionalText,
+	'modified_gmt?': optionalText,
 })
 
-export function parse(input: unknown): FeedItem[] {
+export function parse(input: unknown, edits = true): FeedItem[] {
 	const posts = feedRows(input, postSchema)
 	const items: FeedItem[] = []
 	const seen = new Set<string>()
@@ -33,17 +35,19 @@ export function parse(input: unknown): FeedItem[] {
 		if (description) item.description = description
 		const time = Date.parse(`${post.date_gmt}Z`)
 		if (Number.isFinite(time)) item.time = time
+		if (edits) Object.assign(item, revision(time, Date.parse(`${post.modified_gmt}Z`)))
 		items.push(item)
-		if (items.length === LIMIT) break
 	}
-	return items
+	if (edits) items.sort(byPublication)
+	return items.slice(0, LIMIT)
 }
 
-export function wordpress(home: string): SourceAdapter {
-	const url = `${home}wp-json/wp/v2/posts?per_page=${LIMIT}&_fields=id,link,title,date_gmt,excerpt`
+export function wordpress(home: string, edits: boolean): SourceAdapter {
+	const fields = edits ? 'date_gmt,modified_gmt,excerpt' : 'date_gmt,excerpt'
+	const url = `${home}wp-json/wp/v2/posts?per_page=${LIMIT}&_fields=id,link,title,${fields}`
 	return {
 		async fetch(ctx) {
-			return parse(await getJson(url, ctx))
+			return parse(await getJson(url, ctx), edits)
 		},
 	}
 }

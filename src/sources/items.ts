@@ -37,7 +37,10 @@ function toItem(entry: unknown): FeedItem | undefined {
 	const tag = field(entry.tag, MAX_LABEL)
 	if (description) item.description = description
 	if (tag) item.tag = tag
-	if (timestamp(entry.time)) item.time = entry.time
+	if (timestamp(entry.time)) {
+		item.time = entry.time
+		if (timestamp(entry.modifiedAt)) item.modifiedAt = Math.max(entry.time, entry.modifiedAt)
+	}
 	if (counter(entry.rank) && Number.isInteger(entry.rank)) item.rank = entry.rank
 	copyCounts(item, entry.score, entry.comments)
 	return item
