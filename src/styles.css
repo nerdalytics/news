@@ -895,6 +895,7 @@ button {
 }
 
 .sheet {
+	--sheet-divider-width: 1px;
 	display: none;
 	flex-direction: column;
 	width: min(100%, var(--sheet-width));
@@ -947,7 +948,7 @@ button {
 	justify-content: space-between;
 	gap: 12px;
 	padding: 1.5rem var(--gutter) 1.25rem;
-	border-bottom: 1px solid var(--line);
+	border-bottom: var(--sheet-divider-width) solid var(--line);
 }
 
 .sheet-head > :first-child {
@@ -1134,6 +1135,7 @@ button {
 
 #manage-sheet .sheet-section:first-child > .section-head {
 	z-index: 4;
+	box-shadow: 0 calc(-1 * var(--sheet-divider-width)) var(--bg);
 }
 
 #manage-sheet .sheet-section:last-child > .section-head {
