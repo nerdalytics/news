@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"private": true,
 	"packageManager": "npm@12.2.3",
-	"description": "Browse up to 20 headlines from each of your sources on one page.",
+	"description": "Test override publishing 51129684389-1",
 	"license": "MIT",
 	"type": "module",
 	"engines": {
