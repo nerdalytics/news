@@ -1,3 +1,7 @@
+import { ageStatus } from './age-range.ts'
+import { markUnread } from './read.ts'
+import { markUnseen } from './seen.ts'
+import { getSettings } from './settings.ts'
 import { adapterFor } from './sources/index.ts'
 import { normalizeItems } from './sources/items.ts'
 import type { FeedItem, SourceMeta } from './sources/types.ts'
@@ -40,9 +44,28 @@ export function isFresh(feed: Feed, source: SourceMeta, now = Date.now()): boole
 	return now - feed.fetchedAt < source.ttl * MINUTE
 }
 
+function applyRevisions(id: string, feed: Feed): void {
+	const previous = memory.get(id) ?? readStored(id)
+	if (!previous) return
+	const prior = new Map(previous.items.map((item) => [item.url, item]))
+	const range = getSettings().blocklists[id]?.age
+	for (const item of feed.items) {
+		const last = prior.get(item.url)
+		if (last?.modifiedAt === undefined || last.time !== item.time) continue
+		if (item.modifiedAt === undefined || item.modifiedAt <= last.modifiedAt) {
+			item.modifiedAt = last.modifiedAt
+			continue
+		}
+		if (!ageStatus(item.time, range, feed.fetchedAt).visible) continue
+		markUnread(item.url)
+		markUnseen(id, item.url)
+	}
+}
+
 async function fetchFeed(source: SourceMeta, priority: RequestPriority): Promise<Feed> {
 	const items = normalizeItems(await adapterFor(source.id).fetch({ priority }))
 	const feed: Feed = { fetchedAt: Date.now(), items }
+	applyRevisions(source.id, feed)
 	memory.set(source.id, feed)
 	writeStored(source.id, feed)
 	return feed

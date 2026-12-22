@@ -555,6 +555,22 @@ export const SOURCES: readonly SourceMeta[] = [
 		ttl: 60,
 	},
 	{
+		id: 'anriku',
+		group: 'blogs',
+		language: 'en',
+		name: 'Anriku Patterns',
+		tagline: m.taglines.anriku,
+		mark: 'AN',
+		badge: ['#10283a', '#4af4fd'],
+		icon: 'https://anriku.com/favicon.svg',
+		accent: ['#007681', '#4af4fd'],
+		home: 'https://anriku.com/en/patterns',
+		comments: false,
+		fetch: 'rss',
+		hosted: true,
+		ttl: 60,
+	},
+	{
 		id: 'netflixtech',
 		group: 'blogs',
 		language: 'en',
@@ -1661,7 +1677,12 @@ export function sourceById(id: string): SourceMeta | undefined {
 }
 
 const ADAPTERS: Record<string, SourceAdapter> = {
-	...Object.fromEntries(PUBLICATIONS.map(({ id, home }) => [id, wordpress(home)])),
+	...Object.fromEntries(
+		PUBLICATIONS.map(({ id, home }) => [
+			id,
+			wordpress(home, id !== 'graffica' && id !== 'ingenieur'),
+		])
+	),
 	fedditdach: community('https://lemmy.world', 'dach@feddit.org'),
 	jlaifrance: community('https://jlai.lu', 'france'),
 	devto,

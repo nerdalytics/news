@@ -20,3 +20,7 @@ export function isSeen(sourceId: string, url: string): boolean {
 export function markSeen(sourceId: string, urls: readonly string[]): void {
 	if (urls.length > 0) listFor(sourceId).addAll(urls)
 }
+
+export function markUnseen(sourceId: string, url: string): void {
+	listFor(sourceId).delete(url)
+}

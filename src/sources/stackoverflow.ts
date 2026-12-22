@@ -1,6 +1,7 @@
 import { type } from 'arktype'
 import { decodeEntities, safeUrl } from '../format.ts'
 import { getJson } from '../net.ts'
+import { revision } from '../publication.ts'
 import { SECOND } from '../time.ts'
 import { feedRows, feedValue, integer, optionalCount, text } from './schema.ts'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
@@ -10,6 +11,7 @@ const ENDPOINT = `https://api.stackexchange.com/2.3/questions?site=stackoverflow
 
 const questionSchema = type({
 	'+': 'delete',
+	'last_edit_date?': optionalCount,
 	question_id: integer,
 	title: text,
 	link: text,
@@ -30,7 +32,13 @@ function toItem(question: Question): FeedItem | undefined {
 		comments: { count: question.answer_count, label: 'answer', url: `${url}#answers` },
 		score: { label: 'vote', value: question.score },
 	}
-	if (question.creation_date) item.time = question.creation_date * SECOND
+	if (question.creation_date) {
+		item.time = question.creation_date * SECOND
+		Object.assign(
+			item,
+			revision(item.time, (question.last_edit_date ?? question.creation_date) * SECOND)
+		)
+	}
 	const tag = question.tags?.[0]
 	if (tag) item.tag = tag
 	return item

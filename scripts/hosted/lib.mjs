@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { env, stderr } from 'node:process'
 import { responseBytes, webUrl } from '../../src/feed-input.mjs'
+import { byPublication, revision } from '../../src/publication.ts'
 
 const XML_CHARSET_PATTERN = /<\?xml[^>]*encoding=["']([\w-]+)["']/i
 const HTTP_CHARSET_PATTERN = /charset=([\w-]+)/i
@@ -90,11 +91,12 @@ export async function getText(url, init) {
 	return new TextDecoder(charset ?? 'utf-8').decode(buffer)
 }
 
-export async function fetchFeed(endpoint) {
+export async function fetchFeed(endpoint, { chronological = false } = {}) {
 	const feed = await getText(endpoint, {
 		headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9' },
 	})
-	return parseFeed(feed)
+	const items = parseFeed(feed)
+	return chronological ? items.sort(byPublication) : items
 }
 
 export function validate(items) {
@@ -157,9 +159,10 @@ export function parseFeed(xml) {
 		const url = xmlTag(block, 'link') || atomLink(block)
 		if (!title || !url) continue
 		const item = { id: xmlTag(block, 'guid') || xmlTag(block, 'id') || url, title, url }
-		const time = Date.parse(
-			xmlTag(block, 'pubDate') || xmlTag(block, 'published') || xmlTag(block, 'updated')
-		)
+		const published = Date.parse(xmlTag(block, 'pubDate') || xmlTag(block, 'published'))
+		const updated = Date.parse(xmlTag(block, 'updated') || xmlTag(block, 'atom:updated'))
+		const time = Number.isFinite(published) ? published : updated
+		Object.assign(item, revision(published, updated))
 		if (!Number.isNaN(time)) item.time = time
 		const description = stripHtml(
 			xmlTag(block, 'description') || xmlTag(block, 'summary') || xmlTag(block, 'content')

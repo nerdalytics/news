@@ -76,7 +76,14 @@ describe('hosted feed parser', () => {
 		</feed>`
 		const url = 'https://example.org/story'
 		expect(parseFeed(xml)).toEqual([
-			{ title: 'One', id: url, url, time: Date.parse('2026-12-01'), description: 'More news' },
+			{
+				title: 'One',
+				id: url,
+				url,
+				time: Date.parse('2026-12-01'),
+				modifiedAt: Date.parse('2026-12-02'),
+				description: 'More news',
+			},
 			{ title: 'Two', id: 'https://example.org/b', url: 'https://example.org/b' },
 		])
 	})
@@ -321,4 +328,31 @@ describe('hosted source retries', () => {
 			'example.com answered HTTP 429, retrying once after 0 ms\n'
 		)
 	})
+})
+
+it('reads the RSS publication date separately from a namespaced Atom revision', () => {
+	const [item] = parseFeed(`<rss><channel><item><title>A</title><link>https://example.org/a</link>
+	<pubDate>Mon, 21 Dec 2026 18:20:37 GMT</pubDate>
+	<atom:updated>2026-12-22T18:20:38.625Z</atom:updated></item></channel></rss>`)
+	expect(item).toMatchObject({
+		time: Date.UTC(2026, 11, 21, 18, 20, 37),
+		modifiedAt: Date.UTC(2026, 11, 22, 18, 20, 38, 625),
+	})
+})
+
+it('preserves the original publication when a feed supplies an earlier revision or none', () => {
+	const story = (dates: string) =>
+		parseFeed(
+			`<feed><entry><title>News</title><link href="https://example.org/a"/>${dates}</entry></feed>`
+		)[0]
+	const published = '<published>2026-12-10</published>'
+	const time = Date.parse('2026-12-10')
+	expect(story(`${published}<updated>2026-12-05</updated>`)).toMatchObject({
+		time,
+		modifiedAt: time,
+	})
+	expect(story(`${published}<updated>invalid</updated>`)).not.toHaveProperty('modifiedAt')
+	expect(story('<updated>2026-12-08</updated>')).not.toHaveProperty('modifiedAt')
+	expect(story(published)).toMatchObject({ time })
+	expect(story('')).not.toHaveProperty('time')
 })
