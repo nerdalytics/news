@@ -1,0 +1,80 @@
+name: npm security overrides
+
+on:
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Open a pull request if the audit finds a safe upgrade
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: security-overrides
+
+jobs:
+  plan:
+    if: github.repository == 'nerdalytics/news' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    outputs:
+      patch: ${{ steps.plan.outputs.patch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Audit the locked tree and validate scoped upgrades
+        id: plan
+        run: |
+          expected=$(node -p "require('./package.json').packageManager")
+          [[ "$expected" =~ ^npm@[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          npm install --global --ignore-scripts --no-audit --no-fund "$expected"
+          test "npm@$(npm --version)" = "$expected"
+          npm ci --ignore-scripts --strict-peer-deps --no-audit --no-fund
+          node scripts/security-overrides.mjs
+          git diff -- package.json package-lock.json
+          patch=$(git diff -- package.json package-lock.json | base64 -w0)
+          test "${#patch}" -lt 100000
+          echo "patch=$patch" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.patch != '' && (github.event_name == 'schedule' || inputs.publish)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment: dependency-overrides
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Stage only the reviewed file types
+        env:
+          PATCH: ${{ needs.plan.outputs.patch }}
+        run: |
+          printf '%s' "$PATCH" | base64 -d | git apply --index -
+          git diff --cached --exit-code -- . ':!package.json' ':!package-lock.json'
+          test -f package.json && test ! -L package.json
+          test -f package-lock.json && test ! -L package-lock.json
+
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.OVERRIDES_APP_CLIENT_ID }}
+          private-key: ${{ secrets.OVERRIDES_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open a signed pull request for verification
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: bash scripts/publish-overrides.sh
