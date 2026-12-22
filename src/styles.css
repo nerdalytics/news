@@ -1133,7 +1133,7 @@ button {
 	}
 }
 
-#manage-sheet .sheet-section:first-child > .section-head {
+#manage-sheet .sources-head {
 	z-index: 4;
 	box-shadow: 0 calc(-1 * var(--sheet-divider-width)) var(--bg);
 }
