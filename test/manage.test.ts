@@ -310,27 +310,18 @@ describe('start fresh', () => {
 describe('focusSource', () => {
 	it('opens search from the header even when Sources is collapsed and filters without changing picks', () => {
 		openManageDialog('github')
-		const sources = sheet().querySelector<HTMLDetailsElement>('.sheet-section')!
+		const sources = sheet().querySelector<HTMLButtonElement>('.sources-head')!
 		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
-		body.scrollTo = vi.fn()
-		vi.spyOn(sources.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 0, 400, 56)
-		)
-		vi.spyOn(sources.querySelector('.strip-preview')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 0, 400, 104)
-		)
-		vi.spyOn(sources.querySelector('.src-search-wrap')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 380, 400, 150)
-		)
-		sources.open = false
+		body.scrollTop = 380
+		sources.click()
 		const button = sheet().querySelector<HTMLButtonElement>(
 			'.sheet-head [aria-label="Search sources"]'
 		)!
 		button.click()
 		const search = sheet().querySelector<HTMLInputElement>('.src-search')!
-		expect(sources.open).toBe(true)
+		expect(sources.getAttribute('aria-expanded')).toBe('true')
 		expect(document.activeElement).toBe(search)
-		expect(body.scrollTo).toHaveBeenCalledWith({ top: 220, behavior: 'instant' })
+		expect(body.scrollTop).toBe(0)
 		expect(button.getAttribute('aria-controls')).toBe(search.id)
 		search.value = 'githbu'
 		search.dispatchEvent(new Event('input'))
@@ -348,10 +339,29 @@ describe('focusSource', () => {
 		).toEqual(['hn'])
 	})
 
-	it('highlights and scrolls to the requested row, cleared on the next pointerdown', () => {
+	it('keeps search and sorting with the reading order and shows the first result from deep in the list', () => {
+		openManageDialog('github')
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		const preview = sheet().querySelector<HTMLElement>('.strip-preview')!
+		const query = preview.querySelector<HTMLInputElement>('.src-search')!
+		const sort = preview.querySelector<HTMLButtonElement>('.source-sort')!
+		expect(sort.popoverTargetElement).toBe(sheet().querySelector('.source-tools'))
+		body.scrollTop = 800
+		query.focus()
+		expect(body.scrollTop).toBe(800)
+		query.value = 'github'
+		query.dispatchEvent(new Event('input'))
+		expect(body.scrollTop).toBe(0)
+		expect(document.activeElement).toBe(query)
+		expect(row('github').hidden).toBe(false)
+		expect(row('hn').hidden).toBe(true)
+		expect(sheet().querySelector<HTMLButtonElement>('.temp-sort')?.disabled).toBe(true)
+	})
+
+	it('highlights the requested row, scrolls only as needed and clears the highlight on pointerdown', () => {
 		openManageDialog('hn')
 		expect(row('hn').classList.contains('is-highlighted')).toBe(true)
-		expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+		expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
 		sheet().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
 		expect(row('hn').classList.contains('is-highlighted')).toBe(false)
 	})
@@ -510,15 +520,18 @@ describe('bulk actions', () => {
 		return sheet().querySelector<HTMLButtonElement>('.bulk-toggle') as HTMLButtonElement
 	}
 
-	it('opens sorting tools without collapsing the sources section', () => {
+	it('offers sorting and bulk actions without changing the source position', () => {
 		openManageDialog()
-		const tools = sheet().querySelector<HTMLDetailsElement>('.source-tools')!
-		const sources = sheet().querySelector<HTMLDetailsElement>('.sheet-section')!
-		expect(tools.open).toBe(false)
-		tools.querySelector('summary')?.click()
-		expect(tools.open).toBe(true)
-		expect(sources.open).toBe(true)
+		const tools = sheet().querySelector<HTMLElement>('.source-tools')!
+		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		body.scrollTop = 320
+		expect(tools.popover).toBe('auto')
+		for (const action of tools.querySelectorAll('button')) {
+			expect(action.popoverTargetElement).toBe(tools)
+			expect(action.popoverTargetAction).toBe('hide')
+		}
 		bulkToggle().click()
+		expect(body.scrollTop).toBe(320)
 		expect(getSettings().sources.every((source) => source.enabled)).toBe(true)
 	})
 
@@ -862,147 +875,161 @@ describe('source activation', () => {
 })
 
 describe('sheet sections', () => {
-	function sections(): HTMLDetailsElement[] {
-		return Array.from(sheet().querySelectorAll<HTMLDetailsElement>('details.sheet-section'))
+	function sourcesToggle(): HTMLButtonElement {
+		return sheet().querySelector<HTMLButtonElement>('.sources-head')!
 	}
 
-	it('opens with sources expanded and settings collapsed', () => {
-		openManageDialog()
-		expect(sections().map((section) => section.querySelector('summary')?.textContent)).toEqual([
-			'Sources',
-			'Settings',
-		])
-		expect(sections()[0]?.open).toBe(true)
-		expect(sections()[1]?.open).toBe(false)
-	})
+	function settingsSection(): HTMLDetailsElement {
+		return sheet().querySelector<HTMLDetailsElement>('details.sheet-section')!
+	}
 
-	it('keeps the source list and the preferences in their own section', () => {
+	it('keeps the source controls and Settings outside the scrolling list', () => {
 		openManageDialog()
-		expect(sections()[0]?.querySelector('.src-list')).not.toBeNull()
-		expect(sections()[0]?.querySelector('.prefs')).toBeNull()
-		expect(sections()[1]?.querySelector('.prefs')).not.toBeNull()
-		expect(sections()[1]?.querySelector('.src-list')).toBeNull()
-	})
-
-	it('toggles a section from its header', () => {
-		openManageDialog()
-		const settings = sections()[1]
-		settings?.querySelector('summary')?.click()
-		expect(settings?.open).toBe(true)
-		settings?.querySelector('summary')?.click()
-		expect(settings?.open).toBe(false)
-	})
-
-	it('opens settings below both headers without collapsing sources', () => {
-		openManageDialog()
-		const [sources, settings] = sections()
-		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
-		const prefs = settings!.querySelector<HTMLElement>('.prefs')!
-		body.scrollTop = 200
-		body.scrollTo = vi.fn()
-		vi.spyOn(body, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 400, 600))
-		vi.spyOn(prefs, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1000, 400, 800))
-		for (const section of sections()) {
-			vi.spyOn(section.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
-				new DOMRect(0, 0, 400, 48)
-			)
+		const toggle = sourcesToggle()
+		const sources = sheet().querySelector<HTMLElement>('.sources-wrap')!
+		const body = sources.querySelector<HTMLElement>('.sheet-body')!
+		expect(toggle.textContent).toBe('Sources')
+		expect(toggle.nextElementSibling).toBe(sources)
+		expect(toggle.getAttribute('aria-expanded')).toBe('true')
+		expect(toggle.getAttribute('aria-controls')).toBe(sources.id)
+		expect(sources.hidden).toBe(false)
+		expect(body.contains(row('hn'))).toBe(true)
+		for (const selector of [
+			'.src-search',
+			'.source-sort',
+			'.strip-row',
+			'.language-filter',
+			'.src-legend',
+		]) {
+			const control = sources.querySelector(selector)
+			expect(control).not.toBeNull()
+			expect(body.contains(control)).toBe(false)
 		}
-		settings!.open = true
-		settings!.dispatchEvent(new Event('toggle'))
-		expect(body.scrollTo).toHaveBeenCalledWith({ top: 1004, behavior: 'instant' })
-		expect(sources!.open).toBe(true)
+		expect(sources.nextElementSibling).toBe(settingsSection())
+		expect(settingsSection().querySelector('summary')?.textContent).toBe('Settings')
+		expect(settingsSection().open).toBe(false)
 	})
 
-	it('returns to the previous source position when settings closes', () => {
+	it('collapses only Sources and restores the filtered list when reopened', () => {
 		openManageDialog()
-		const settings = sections()[1]!
-		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
+		const toggle = sourcesToggle()
+		const sources = sheet().querySelector<HTMLElement>('.sources-wrap')!
+		const search = sources.querySelector<HTMLInputElement>('.src-search')!
+		search.value = 'github'
+		search.dispatchEvent(new Event('input'))
+		toggle.click()
+		expect(sources.hidden).toBe(true)
+		expect(toggle.getAttribute('aria-expanded')).toBe('false')
+		expect(sources.contains(settingsSection())).toBe(false)
+		toggle.click()
+		expect(sources.hidden).toBe(false)
+		expect(toggle.getAttribute('aria-expanded')).toBe('true')
+		expect(sheet().querySelector<HTMLInputElement>('.src-search')?.value).toBe('github')
+		expect(row('github').hidden).toBe(false)
+		expect(row('hn').hidden).toBe(true)
+	})
+
+	it('toggles Settings from its header', () => {
+		openManageDialog()
+		const settings = settingsSection()
+		settings.querySelector('summary')?.click()
+		expect(settings.open).toBe(true)
+		settings.querySelector('summary')?.click()
+		expect(settings.open).toBe(false)
+	})
+
+	it('gives preferences their own scroll area and restores the source position', () => {
+		openManageDialog()
+		const settings = settingsSection()
+		const body = sheet().querySelector<HTMLElement>('.sources-wrap .sheet-body')!
+		const prefs = settings.querySelector<HTMLElement>('.prefs')!
 		body.scrollTop = 200
-		body.scrollTo = vi.fn()
 		settings.open = true
 		settings.dispatchEvent(new Event('toggle'))
-		body.scrollTop = 1200
+		expect(sourcesToggle().getAttribute('aria-expanded')).toBe('false')
+		expect(body.closest('[hidden]')).not.toBeNull()
+		prefs.scrollTop = 1200
 		settings.open = false
 		settings.dispatchEvent(new Event('toggle'))
-		expect(body.scrollTo).toHaveBeenLastCalledWith({ top: 200, behavior: 'instant' })
+		expect(sourcesToggle().getAttribute('aria-expanded')).toBe('true')
+		expect(body.scrollTop).toBe(200)
+		settings.open = true
+		settings.dispatchEvent(new Event('toggle'))
+		expect(prefs.scrollTop).toBe(0)
 	})
 
-	it('shows the remaining section from the top after sources collapses', () => {
+	it('keeps manually collapsed Sources closed after visiting Settings', () => {
 		openManageDialog()
-		const [sources, settings] = sections()
-		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
-		body.scrollTo = vi.fn()
-		settings!.open = true
-		settings!.dispatchEvent(new Event('toggle'))
-		body.scrollTop = 1200
-		sources!.open = false
-		sources!.dispatchEvent(new Event('toggle'))
-		expect(settings!.open).toBe(true)
-		expect(body.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
+		sourcesToggle().click()
+		const settings = settingsSection()
+		settings.open = true
+		settings.dispatchEvent(new Event('toggle'))
+		settings.open = false
+		settings.dispatchEvent(new Event('toggle'))
+		expect(sourcesToggle().getAttribute('aria-expanded')).toBe('false')
 	})
 
-	it('preserves the requested source position when the initial toggle arrives', () => {
+	it('switches directly from Settings to Sources', () => {
+		openManageDialog()
+		const settings = settingsSection()
+		settings.open = true
+		settings.dispatchEvent(new Event('toggle'))
+		sourcesToggle().click()
+		expect(settings.open).toBe(false)
+		expect(sourcesToggle().getAttribute('aria-expanded')).toBe('true')
+	})
+
+	it('keeps search at the top after using the search shortcut in Settings', () => {
 		openManageDialog('github')
+		const settings = settingsSection()
 		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
-		body.scrollTo = vi.fn()
-		sections()[0]!.dispatchEvent(new Event('toggle'))
-		expect(body.scrollTo).not.toHaveBeenCalled()
+		const controls = sheet().querySelector<HTMLElement>('.source-controls')!
+		controls.scrollTop = 100
+		body.scrollTop = 500
+		settings.open = true
+		settings.dispatchEvent(new Event('toggle'))
+		sheet().querySelector<HTMLButtonElement>('.find-source')!.click()
+		expect(document.activeElement).toBe(sheet().querySelector('.src-search'))
+		expect(controls.scrollTop).toBe(0)
+		expect(settings.open).toBe(false)
+		settings.dispatchEvent(new Event('toggle'))
+		expect(body.scrollTop).toBe(0)
 	})
 
-	it('keeps settings in view when a hosted source becomes available', () => {
+	it('keeps preferences in place when a hosted source becomes available', () => {
 		setGeneratedAt('lobsters', undefined)
 		updateSettings({
 			sources: [...getSettings().sources, { id: 'lobsters', enabled: false }],
 		})
 		openManageDialog()
-		const [sources, settings] = sections()
-		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
-		const prefs = settings!.querySelector<HTMLElement>('.prefs')!
-		body.scrollTop = 500
-		body.scrollTo = vi.fn()
-		settings!.open = true
-		vi.spyOn(sources!.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 100, 400, 48)
-		)
-		vi.spyOn(settings!.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 148, 400, 48)
-		)
-		vi.spyOn(prefs, 'getBoundingClientRect')
-			.mockReturnValueOnce(new DOMRect(0, 196, 400, 800))
-			.mockReturnValue(new DOMRect(0, 496, 400, 800))
+		const settings = settingsSection()
+		const prefs = settings.querySelector<HTMLElement>('.prefs')!
+		settings.open = true
+		settings.dispatchEvent(new Event('toggle'))
+		prefs.scrollTop = 500
 		setGeneratedAt('lobsters', Date.now())
 		expect(row('lobsters')).not.toBeNull()
-		expect(body.scrollTop).toBe(800)
+		expect(prefs.scrollTop).toBe(500)
+		expect(settings.open).toBe(true)
 	})
 
-	it('does not snap back to settings while the reader has scrolled into sources', () => {
-		setGeneratedAt('lobsters', undefined)
+	it('starts at the first result after changing languages deep in the list', () => {
 		openManageDialog()
-		const [sources, settings] = sections()
 		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
 		body.scrollTop = 500
-		body.scrollTo = vi.fn()
-		settings!.open = true
-		vi.spyOn(sources!.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 100, 400, 48)
-		)
-		vi.spyOn(settings!.querySelector('summary')!, 'getBoundingClientRect').mockReturnValue(
-			new DOMRect(0, 400, 400, 48)
-		)
-		setGeneratedAt('lobsters', Date.now())
+		sheet().querySelector<HTMLElement>('.language-filter summary')!.click()
 		expect(body.scrollTop).toBe(500)
-		expect(body.scrollTo).not.toHaveBeenCalled()
+		sheet().querySelector<HTMLButtonElement>('.language-options [value=en]')!.click()
+		expect(body.scrollTop).toBe(0)
 	})
 
 	it('ignores a queued section toggle after the sheet is closed', () => {
 		openManageDialog()
-		const settings = sections()[1]!
-		const body = sheet().querySelector<HTMLElement>('.sheet-body')!
-		body.scrollTo = vi.fn()
+		const settings = settingsSection()
 		sheet().close()
 		settings.open = true
 		settings.dispatchEvent(new Event('toggle'))
-		expect(body.scrollTo).not.toHaveBeenCalled()
+		expect(sourcesToggle().getAttribute('aria-expanded')).toBe('true')
 	})
 })
 
@@ -1054,11 +1081,13 @@ it('leaves hidden sources in place when selecting, sorting and shuffling a langu
 describe('lazy settings artwork', () => {
 	function observe() {
 		const targets = new Set<Element>()
+		let root: IntersectionObserverInit['root']
 		let notify: (entries: { target: Element; isIntersecting: boolean }[]) => void
 		vi.stubGlobal(
 			'IntersectionObserver',
 			class {
-				constructor(callback: typeof notify) {
+				constructor(callback: typeof notify, options: IntersectionObserverInit) {
+					root = options.root
 					notify = callback
 				}
 				observe(target: Element) {
@@ -1074,6 +1103,9 @@ describe('lazy settings artwork', () => {
 		)
 		return {
 			targets,
+			get root() {
+				return root
+			},
 			intersect(target: Element, isIntersecting = true) {
 				notify([{ target, isIntersecting }])
 			},
@@ -1113,6 +1145,8 @@ describe('lazy settings artwork', () => {
 		openManageDialog()
 		const badge = sheet().querySelector('.preview-badge')!
 		expect(observer.targets.has(badge)).toBe(true)
+		expect(observer.root?.contains(badge)).toBe(true)
+		expect(observer.root?.contains(row('hn'))).toBe(true)
 		setChecked(row('github').querySelector<HTMLInputElement>('.check')!, true)
 		expect(sheet().querySelector('.preview-badge')).toBe(badge)
 		setChecked(row('hn').querySelector<HTMLInputElement>('.check')!, false)
