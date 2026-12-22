@@ -707,6 +707,11 @@ button {
 	transition: opacity var(--fast) ease;
 }
 
+.swipe-hint.is-unavailable {
+	color: var(--muted);
+	text-decoration: line-through;
+}
+
 .swipe-hint.is-visible {
 	opacity: 1;
 }

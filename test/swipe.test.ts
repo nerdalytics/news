@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import type { SwipeSettings } from '../src/ui/gestures.ts'
+import type { SwipeAction, SwipeSettings } from '../src/ui/gestures.ts'
 import { enableSwipe } from '../src/ui/swipe.ts'
 
 afterEach(() => {
@@ -8,7 +8,10 @@ afterEach(() => {
 	document.body.replaceChildren()
 })
 
-function feed(settings: SwipeSettings, applies = () => true) {
+function feed(
+	settings: SwipeSettings,
+	applies: (row: HTMLElement, action: SwipeAction) => boolean = () => true
+) {
 	vi.useFakeTimers()
 	const root = document.createElement('main')
 	const column = document.createElement('section')
@@ -291,4 +294,70 @@ it('moves the feed without rewriting the same swipe mode or rebuilding its hint'
 	observer.disconnect()
 	expect(root.style.getPropertyValue('--dx')).toBe('-90px')
 	expect(changes).toHaveLength(0)
+})
+
+it.each([
+	[-1, 'browser', 'favorite'],
+	[1, 'hide', 'block'],
+] as const)(
+	'shows the configured long action in direction %i even when unavailable',
+	(direction, short, long) => {
+		const settings: SwipeSettings = {
+			left: 'browser',
+			right: 'hide',
+			leftLong: 'favorite',
+			rightLong: 'block',
+		}
+		let available = false
+		const { root, row, pointer, hint, onAction } = feed(
+			settings,
+			(_, action) => action !== long || available
+		)
+		pointer('pointerdown')
+		pointer('pointermove', direction * 159)
+		expect(hint()).toBe(short)
+		pointer('pointermove', direction * 160)
+		expect(hint()).toBe(long)
+		const unavailable = () => root.querySelector('.swipe-hint.is-visible.is-unavailable')
+		expect(unavailable()).not.toBeNull()
+		pointer('pointermove', direction * 100)
+		expect(hint()).toBe(short)
+		expect(unavailable()).toBeNull()
+		pointer('pointermove', direction * 160)
+		pointer('pointerup', direction * 160)
+		expect(onAction).not.toHaveBeenCalled()
+		available = true
+		pointer('pointerdown')
+		pointer('pointermove', direction * 208)
+		expect(hint()).toBe(long)
+		expect(unavailable()).toBeNull()
+		pointer('pointerup', direction * 208)
+		expect(onAction).toHaveBeenCalledExactlyOnceWith(row, long)
+	}
+)
+
+it('does not execute a short action when the long action becomes unavailable at release', () => {
+	let allowed = true
+	const { pointer, hint, onAction } = feed(
+		{ right: 'hide', rightLong: 'comments' },
+		(_, action) => action !== 'comments' || allowed
+	)
+	pointer('pointerdown')
+	pointer('pointermove', 190)
+	expect(hint()).toBe('comments')
+	allowed = false
+	pointer('pointerup', 190)
+	expect(onAction).not.toHaveBeenCalled()
+})
+
+it('keeps a disabled source gesture visible without committing or settling into navigation', () => {
+	const { root, pointer, hint, onAction } = feed({ leftLong: 'next' }, () => false)
+	const settle = vi.spyOn(root, 'offsetWidth', 'get')
+	pointer('pointerdown')
+	pointer('pointermove', -190)
+	expect(hint()).toBe('next')
+	expect(root.querySelector('.is-unavailable.is-visible')).not.toBeNull()
+	pointer('pointerup', -190)
+	expect(onAction).not.toHaveBeenCalled()
+	expect(settle).not.toHaveBeenCalled()
 })
