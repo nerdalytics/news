@@ -1,7 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { env, stdout } from 'node:process'
-import { calculateMetrics } from 'mutation-testing-metrics'
+
+const requireFromStryker = createRequire(import.meta.resolve('@stryker-mutator/core'))
+const { calculateMetrics } = requireFromStryker('mutation-testing-metrics')
 
 const path = 'test-baseline.json'
 const metrics = ['lines', 'statements', 'functions', 'branches']
