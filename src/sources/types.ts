@@ -18,6 +18,7 @@ export interface FeedItem {
 	score?: Count
 	comments?: Comments
 	time?: number
+	modifiedAt?: number
 	tag?: string
 	rank?: number
 }
