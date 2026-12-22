@@ -213,6 +213,7 @@
 		"sortShown": "Sort matches by temperature",
 		"shuffleShown": "Shuffle enabled matches",
 		"drag": "Drag a source by its handle to move it.",
+		"sort": "Sort",
 		"tools": "Sort and select",
 		"available": "{enabled} enabled · {total} available"
 	},

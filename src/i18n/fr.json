@@ -213,6 +213,7 @@
 		"sortShown": "Trier les résultats par température",
 		"shuffleShown": "Mélanger les résultats actifs",
 		"drag": "Pour déplacer une source, faites glisser sa poignée.",
+		"sort": "Trier",
 		"tools": "Trier et sélectionner",
 		"available": "{enabled} actives · {total} disponibles"
 	},

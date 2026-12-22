@@ -37,6 +37,7 @@ export interface SourceList {
 	nodes: [HTMLUListElement, HTMLElement, HTMLElement, HTMLAnchorElement]
 	search: HTMLInputElement
 	searchWrap: HTMLElement
+	languageFilter: HTMLDetailsElement
 	bulk: HTMLButtonElement
 	visible(): SourceSetting[]
 	setAll(enabled: boolean): void
@@ -317,6 +318,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		nodes: [list, empty, live, sourceSuggestion()],
 		search,
 		searchWrap,
+		languageFilter: languages.element,
 		bulk,
 		visible,
 		setAll,
