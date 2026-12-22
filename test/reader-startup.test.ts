@@ -83,6 +83,19 @@ it('restores a cached reader, adds the enabled hosted feed when ready and saves 
 		)
 	}
 	expect(row.classList.contains('is-read')).toBe(true)
+	fetch.mockRejectedValueOnce(new Error('offline'))
+	for (const [type, clientY] of [
+		['touchstart', 0],
+		['touchmove', 300],
+		['touchend', 300],
+	] as const) {
+		row.dispatchEvent(
+			Object.assign(new Event(type, { bubbles: true }), { touches: [{ clientX: 0, clientY }] })
+		)
+	}
+	expect(document.querySelector('.pull.is-refreshing')).not.toBeNull()
+	await vi.waitFor(() => expect(document.querySelector('.pull.is-refreshing')).toBeNull())
+	expect(deck.querySelector('#source-hn .title')?.textContent).toBe(article.title)
 	window.dispatchEvent(new Event('pagehide'))
 	expect(JSON.parse(localStorage.getItem(READING_KEY)!).sources.hn.days).toBe('1')
 	localStorage.removeItem(READING_KEY)

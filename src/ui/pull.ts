@@ -1,9 +1,5 @@
-import { el, icon, prefersReducedMotion } from './dom.ts'
+import { el, icon } from './dom.ts'
 import { PULL_COMMIT_PX, pullCommits, pullDistance, SLOP_PX } from './gestures.ts'
-import { SPIN_MS, TICK_MS } from './motion.ts'
-
-const PULL_DEG_PER_PX = 4
-const FULL_TURN_DEG = 360
 
 interface PullOptions {
 	root: HTMLElement
@@ -23,23 +19,11 @@ export function enablePullToRefresh(options: PullOptions): void {
 	let distance = 0
 	let pulling = false
 	let refreshing = false
-	let spin: Animation | undefined
 
 	const place = (value: number): void => {
 		distance = value
-		indicator.style.setProperty('--pull', `${value}px`)
-		indicator.style.rotate = `${value * PULL_DEG_PER_PX}deg`
+		indicator.style.setProperty('--pull', String(value))
 		indicator.classList.toggle('is-ready', pullCommits(value))
-	}
-
-	const spinFrom = (from: number, loop: boolean): void => {
-		if (prefersReducedMotion()) return
-		spin?.cancel()
-		const to = loop ? from - FULL_TURN_DEG : -FULL_TURN_DEG
-		spin = indicator.animate([{ rotate: `${from}deg` }, { rotate: `${to}deg` }], {
-			duration: SPIN_MS,
-			iterations: loop ? Infinity : 1,
-		})
 	}
 
 	const release = (): void => {
@@ -53,22 +37,13 @@ export function enablePullToRefresh(options: PullOptions): void {
 	async function refresh(target: HTMLElement): Promise<void> {
 		refreshing = true
 		indicator.classList.add('is-refreshing')
-		spinFrom(distance * PULL_DEG_PER_PX, true)
 		try {
 			await options.onRefresh(target)
-			const completed = spin
-			setTimeout(() => {
-				if (spin !== completed) return
-				spin?.cancel()
-				spin = undefined
-			}, TICK_MS)
-		} catch {
-			spin?.cancel()
-			spin = undefined
+		} finally {
+			indicator.classList.remove('is-refreshing')
+			refreshing = false
+			place(0)
 		}
-		indicator.classList.remove('is-refreshing')
-		refreshing = false
-		place(0)
 	}
 
 	function onMove(event: TouchEvent): void {
@@ -91,14 +66,12 @@ export function enablePullToRefresh(options: PullOptions): void {
 
 	function onEnd(): void {
 		const commit = pulling && pullCommits(distance) && column
-		const from = distance * PULL_DEG_PER_PX
 		release()
 		if (commit) {
-			void refresh(commit)
+			void refresh(commit).catch(() => undefined)
 			return
 		}
 		place(0)
-		spinFrom(from, false)
 	}
 
 	options.root.addEventListener(
@@ -106,7 +79,6 @@ export function enablePullToRefresh(options: PullOptions): void {
 		(event) => {
 			const touch = event.touches[0]
 			if (!touch || event.touches.length > 1 || refreshing || scrollY > 0) return
-			spin?.cancel()
 			column = (event.target as Element).closest<HTMLElement>('.column')
 			if (!column) return
 			startX = touch.clientX

@@ -213,6 +213,7 @@
 		"sortShown": "Ordenar resultados por temperatura",
 		"shuffleShown": "Mezclar resultados activos",
 		"drag": "Arrastra el tirador de una fuente para moverla.",
+		"sort": "Ordenar",
 		"tools": "Ordenar y seleccionar",
 		"available": "{enabled} activas · {total} disponibles"
 	},

@@ -453,6 +453,29 @@ function renderBulkBar(save: SaveSources, toggle: HTMLButtonElement): HTMLElemen
 	return bar
 }
 
+function sourceTools(save: SaveSources, bulk: HTMLButtonElement, toolsBody: HTMLElement) {
+	const tools = el('div', 'source-tools')
+	tools.popover = 'auto'
+	tools.setAttribute('role', 'group')
+	tools.setAttribute('aria-label', m.order.tools)
+	const trigger = el('button', 'link-btn source-sort', m.order.sort)
+	trigger.type = 'button'
+	trigger.title = m.order.tools
+	trigger.setAttribute('aria-label', m.order.tools)
+	trigger.popoverTargetElement = tools
+	const toolsHead = el('div', 'source-tools-head')
+	const close = el('button', 'link-btn', m.common.close)
+	close.type = 'button'
+	toolsHead.append(el('h3', undefined, m.order.tools), close)
+	toolsBody.append(renderTemperatureBar(save), renderBulkBar(save, bulk))
+	tools.append(toolsHead, el('p', 'source-count'), toolsBody, el('p', 'source-hint', m.order.drag))
+	for (const action of tools.querySelectorAll('button')) {
+		action.popoverTargetElement = tools
+		action.popoverTargetAction = 'hide'
+	}
+	return { tools, trigger }
+}
+
 function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	const sheet = el('dialog', 'sheet')
 	sheet.id = 'manage-sheet'
@@ -480,10 +503,10 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 	const order = createOrderFeedback()
 	previewWrap.append(preview, order.element)
 
+	const sourcesWrap = el('div', 'sources-wrap')
+	const controls = el('div', 'source-controls')
 	const body = el('div', 'sheet-body')
 	const toolsBody = el('div', 'source-tools-body')
-	const sourcesSection = el('details', 'sheet-section')
-	sourcesSection.open = true
 	sources = createSourceList({
 		grouped: false,
 		onChange: (next) => {
@@ -505,6 +528,7 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		},
 		onEnable: (id) => onEnable?.(id),
 		scroller: body,
+		artworkRoot: sourcesWrap,
 		refresh: () => sources?.render(listedSources(), activeWindow),
 		onActive: (id) => {
 			activeId = id
@@ -521,83 +545,69 @@ function build(onEnable?: (id: string) => void): HTMLDialogElement {
 		renderStatsSection(),
 		renderReset()
 	)
-	const sourcesWrap = el('div', 'sources-wrap')
-	const sourceIntro = el('div', 'source-intro')
-	sourceIntro.append(el('p', 'source-count'), el('p', 'source-hint', m.order.drag))
-	const tools = el('details', 'source-tools')
-	toolsBody.append(renderTemperatureBar(order.save), renderBulkBar(order.save, sources.bulk))
-	tools.append(el('summary', 'source-tools-head', m.order.tools), toolsBody)
-	const settingsSection = el('details', 'sheet-section')
-	const sourcesHead = el('summary', 'section-head', m.common.sources)
-	const settingsHead = el('summary', 'section-head', m.common.settings)
-	let sourceScrollTop = 0
-	let sourcesOpen = sourcesSection.open
-	const scrollBelowHeaders = (target: HTMLElement, secondHeader: HTMLElement): void => {
-		const headers =
-			sourcesHead.getBoundingClientRect().height + secondHeader.getBoundingClientRect().height
-		const top =
-			body.scrollTop +
-			target.getBoundingClientRect().top -
-			body.getBoundingClientRect().top -
-			headers
-		body.scrollTo({ top: Math.ceil(top), behavior: 'instant' })
+	const { search, searchWrap, languageFilter } = sources
+	const { tools, trigger } = sourceTools(order.save, sources.bulk, toolsBody)
+	search.after(trigger)
+	previewWrap.prepend(searchWrap)
+	const resetList = (): void => {
+		body.scrollTop = 0
 	}
-	const { search, searchWrap } = sources
-	const find = el('button', 'icon-btn')
+	search.addEventListener('input', resetList)
+	languageFilter.addEventListener('click', (event) => {
+		if (event.target instanceof HTMLButtonElement) resetList()
+	})
+	const settingsSection = el('details', 'sheet-section')
+	const sourcesHead = el('button', 'section-head sources-head', m.common.sources)
+	sourcesHead.type = 'button'
+	sourcesWrap.id = 'manage-sources'
+	sourcesHead.setAttribute('aria-controls', sourcesWrap.id)
+	sourcesHead.setAttribute('aria-expanded', 'true')
+	const settingsHead = el('summary', 'section-head', m.common.settings)
+	let sourceScrollTop: number | undefined
+	const showSources = (expanded: boolean): void => {
+		sourcesWrap.hidden = !expanded
+		sourcesHead.setAttribute('aria-expanded', String(expanded))
+	}
+	const openSources = (position = sourceScrollTop ?? 0): void => {
+		settingsSection.open = false
+		showSources(true)
+		body.scrollTop = position
+		sourceScrollTop = undefined
+	}
+	sourcesHead.addEventListener('click', () => {
+		if (sourcesWrap.hidden) openSources()
+		else showSources(false)
+	})
+	const find = el('button', 'icon-btn find-source')
 	find.type = 'button'
 	find.title = m.common.search
 	find.setAttribute('aria-label', m.common.search)
 	find.setAttribute('aria-controls', search.id)
 	find.append(icon('search'))
 	find.addEventListener('click', () => {
-		sourcesSection.open = true
-		sourcesOpen = true
+		openSources(0)
+		controls.scrollTop = 0
 		search.focus({ preventScroll: true })
-		scrollBelowHeaders(searchWrap, previewWrap)
 	})
 	done.before(find)
-	sourcesSection.addEventListener('toggle', () => {
-		if (sourcesSection.open === sourcesOpen) return
-		sourcesOpen = sourcesSection.open
-		if (!sheet.isConnected || !sheet.open) return
-		sourceScrollTop = 0
-		body.scrollTo({ top: 0, behavior: 'instant' })
-	})
 	settingsSection.addEventListener('toggle', () => {
 		if (!sheet.isConnected || !sheet.open) return
 		if (settingsSection.open) {
-			sourceScrollTop = body.scrollTop
-			scrollBelowHeaders(prefs, settingsHead)
-		} else {
-			body.scrollTo({ top: sourceScrollTop, behavior: 'instant' })
-		}
+			sourceScrollTop = sourcesWrap.hidden ? undefined : body.scrollTop
+			showSources(false)
+			prefs.scrollTop = 0
+		} else if (sourceScrollTop !== undefined) openSources()
 	})
 	refreshAvailableSources = () => {
-		const readingSettings =
-			settingsSection.open &&
-			Math.floor(settingsHead.getBoundingClientRect().top) <=
-				Math.ceil(sourcesHead.getBoundingClientRect().bottom)
-		const top = readingSettings ? Math.floor(prefs.getBoundingClientRect().top) : undefined
 		sources?.render(listedSources(), activeWindow)
 		renderPreview()
 		updateSourceCount()
-		if (top !== undefined) body.scrollTop += Math.floor(prefs.getBoundingClientRect().top) - top
 	}
 	settingsSection.append(settingsHead, prefs)
-	sourcesWrap.append(
-		sourceIntro,
-		tools,
-		previewWrap,
-		searchWrap,
-		renderGroupLegend(),
-		...sources.nodes
-	)
-	sourcesSection.append(sourcesHead, sourcesWrap)
-	const sections = el('div', 'sheet-sections')
-	sections.append(sourcesSection, settingsSection)
-	body.append(sections)
-
-	sheet.append(head, body)
+	controls.append(previewWrap, languageFilter, renderGroupLegend())
+	body.append(...sources.nodes)
+	sourcesWrap.append(controls, body, tools)
+	sheet.append(head, sourcesHead, sourcesWrap, settingsSection)
 	document.body.append(sheet)
 	return sheet
 }
@@ -615,7 +625,7 @@ export function openManageDialog(focusSource?: string, onEnable?: (id: string) =
 			(item) => item.dataset.id === focusSource
 		)
 		row?.classList.add('is-highlighted')
-		row?.scrollIntoView({ block: 'center' })
+		row?.scrollIntoView({ block: 'nearest' })
 	}
 	void checkHosted()
 }

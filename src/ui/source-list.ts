@@ -25,6 +25,7 @@ import { thermo } from './thermo.ts'
 interface SourceListOptions {
 	grouped: boolean
 	scroller: HTMLElement
+	artworkRoot?: HTMLElement
 	onChange: (sources: SourceSetting[]) => void
 	onFilter?: (filtered: boolean, count: number) => void
 	onEnable?: (id: string) => void
@@ -37,6 +38,7 @@ export interface SourceList {
 	nodes: [HTMLUListElement, HTMLElement, HTMLElement, HTMLAnchorElement]
 	search: HTMLInputElement
 	searchWrap: HTMLElement
+	languageFilter: HTMLDetailsElement
 	bulk: HTMLButtonElement
 	visible(): SourceSetting[]
 	setAll(enabled: boolean): void
@@ -114,7 +116,7 @@ function renderRow(
 }
 
 export function createSourceList(options: SourceListOptions): SourceList {
-	const artwork = sourceArtwork(options.grouped ? undefined : options.scroller)
+	const artwork = sourceArtwork(options.artworkRoot)
 	const prefix = `source-list-${++listSequence}`
 	const list = el('ul', 'src-list')
 	list.classList.toggle('is-grouped', options.grouped)
@@ -317,6 +319,7 @@ export function createSourceList(options: SourceListOptions): SourceList {
 		nodes: [list, empty, live, sourceSuggestion()],
 		search,
 		searchWrap,
+		languageFilter: languages.element,
 		bulk,
 		visible,
 		setAll,

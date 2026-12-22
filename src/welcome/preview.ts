@@ -3,7 +3,7 @@ import { locale, m } from '../i18n/index.ts'
 import { sourceById } from '../sources/index.ts'
 import type { SourceMeta } from '../sources/types.ts'
 import { HOUR } from '../time.ts'
-import { el, mountBadgeIcon, prefersReducedMotion } from '../ui/dom.ts'
+import { el, mountBadgeIcon } from '../ui/dom.ts'
 
 const example = m.examples
 function discussion(points: number, comments: number, hours?: number): string {
@@ -115,16 +115,7 @@ export function preview(stage: HTMLElement): void {
 			tab.setAttribute('aria-pressed', String(active))
 			trace.parentElement?.classList.toggle('selected', active)
 		}
-		const { source, id, pulse } = current
-		if (!prefersReducedMotion() && stage.classList.contains('in-view')) {
-			pulse.animate(
-				[
-					{ strokeDashoffset: 100, opacity: 1 },
-					{ strokeDashoffset: 0, opacity: 1 },
-				],
-				{ duration: 380 }
-			)
-		}
+		const { source, id } = current
 		const head = el('div', 'sample-title')
 		head.append(badge(source, true), el('strong', undefined, source.name))
 		const rows = el('ol')

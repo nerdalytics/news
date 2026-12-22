@@ -56,7 +56,7 @@ it('previews samples through both source controls without a reader session', () 
 	expect(document.querySelectorAll('.paths .selected')).toHaveLength(1)
 })
 
-it('routes preview lines to the nearest side of the phone and only animates visible selections', () => {
+it('routes preview lines to the nearest side of the phone and tracks selection and visibility', () => {
 	const stage = document.querySelector<HTMLElement>('.stage')!
 	const phone = stage.querySelector<HTMLElement>('.phone')!
 	const [left, right] = stage.querySelectorAll<HTMLElement>('.tile')
@@ -74,17 +74,13 @@ it('routes preview lines to the nearest side of the phone and only animates visi
 	})
 	expect(start).toMatch(/^M50,200 .* 200,200$/)
 	expect(end).toMatch(/^M550,200 .* 400,200$/)
-	const pulse = routes[1]!.querySelector<SVGElement>('.pulse')!
-	pulse.animate = vi.fn()
 	visibility([{ target: stage, isIntersecting: true }])
 	right!.click()
-	expect(pulse.animate).not.toHaveBeenCalled()
-	vi.stubGlobal('matchMedia', () => ({ matches: false }))
-	right!.click()
-	expect(pulse.animate).toHaveBeenCalledOnce()
+	expect(stage.querySelector('.in-view .selected .pulse')).toBe(routes[1]!.querySelector('.pulse'))
 	visibility([{ target: stage, isIntersecting: false }])
-	right!.click()
-	expect(pulse.animate).toHaveBeenCalledOnce()
+	expect(stage.querySelector('.in-view .selected .pulse')).toBeNull()
+	left!.click()
+	expect(stage.querySelector('.selected')).toBe(routes[0])
 })
 
 it('keeps a pick from the expanded catalogue after collapsing and removes it on a second tap', () => {
@@ -110,14 +106,10 @@ it('keeps a pick from the expanded catalogue after collapsing and removes it on 
 it('announces a manual keyboard reorder after sorting by temperature', () => {
 	const button = document.querySelector<HTMLElement>('#sort')!
 	const original = button.textContent
-	const rows = document.querySelectorAll<HTMLElement>('.sort-list li')
-	for (const row of rows) {
-		row.animate = vi.fn()
-		row.getAnimations = () => []
-	}
+	for (const row of document.querySelectorAll('.sort-list li')) row.getAnimations = () => []
 	vi.stubGlobal('matchMedia', () => ({ matches: false }))
 	button.click()
-	expect(rows[0]!.animate).toHaveBeenCalledOnce()
+	expect(document.querySelector('#order-status')?.textContent).toMatch(/GitHub.*Mastodon/)
 	vi.stubGlobal('matchMedia', () => ({ matches: true }))
 	document
 		.querySelector('.sort-list .handle')!
