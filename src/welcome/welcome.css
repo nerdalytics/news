@@ -341,9 +341,6 @@ figcaption {
 .stories .new {
 	font-weight: 700;
 }
-.stories[data-mode="dim"] [data-match] {
-	text-decoration: line-through;
-}
 .stories[data-mode="hide"] [data-match] {
 	display: none;
 }

@@ -118,15 +118,34 @@ it('announces a manual keyboard reorder after sorting by temperature', () => {
 	expect(document.querySelector('.sort-list li')?.getAttribute('data-id')).toBe('mastodon')
 	expect(document.querySelector('#order-status')?.textContent).toMatch(/Mastodon.*GitHub/)
 })
-it('previews sorting, filtering, new arrivals and activity in isolation', () => {
+it('shows a new headline and marks an edit unread in place, then resets the sample', () => {
+	const rows = () => [...document.querySelectorAll('#fresh li')]
+	const original = rows().map((row) => row.textContent)
+	const replay = document.querySelector('#replay')!
+	const label = replay.textContent
+	expect(rows()[1]?.classList.contains('read')).toBe(true)
+	tap('#replay')
+	const [arrival, edited, unchanged] = rows()
+	expect(arrival?.textContent).toContain('camera')
+	expect(arrival?.classList.contains('new')).toBe(true)
+	expect(edited?.textContent).toBe(original[1])
+	expect(edited?.classList.contains('new')).toBe(true)
+	expect(unchanged?.textContent).toBe(original[2])
+	expect(unchanged?.classList.contains('read')).toBe(true)
+	expect(replay.textContent).not.toBe(label)
+	tap('#replay')
+	expect(rows().map((row) => row.textContent)).toEqual(original)
+	expect(rows()[1]?.classList.contains('read')).toBe(true)
+	expect(replay.textContent).toBe(label)
+})
+
+it('previews sorting, filtering and activity in isolation', () => {
 	tap('#sort')
 	expect(document.querySelector('.sort-list li')?.getAttribute('data-id')).toBe('github')
 	tap('#sort')
 	expect(document.querySelector('.sort-list li')?.getAttribute('data-id')).toBe('hn')
 	tap('button[value=hide]')
 	expect(document.querySelector('#filtered')?.getAttribute('data-mode')).toBe('hide')
-	tap('#replay')
-	expect(document.querySelector('#fresh')?.textContent).toContain('camera')
 	expect(document.querySelector('#privacy')?.textContent).toContain('After 30 days')
 	expect(document.querySelector('.activity figcaption')?.textContent).toContain('Reading days')
 	expect(document.querySelector('.chart strong')?.textContent).toBe('23')
@@ -142,6 +161,23 @@ it('previews sorting, filtering, new arrivals and activity in isolation', () => 
 		'Mastodon has 9 opens and no reading days'
 	)
 })
+it('carries picks through every reader link and leaves installation links intact', () => {
+	const links = [...document.querySelectorAll<HTMLAnchorElement>('a')].filter(
+		(link) => link.pathname === '/news/app/' && !link.hash
+	)
+	expect(links).toContain(document.querySelector('header .pill'))
+	tap('.catalogue button')
+	for (const link of links) expect(link.hash).toBe('#pick=hn')
+	expect(document.querySelector<HTMLAnchorElement>('.devices a:first-child')?.hash).toBe(
+		'#install-apple'
+	)
+	expect(document.querySelector<HTMLAnchorElement>('.devices a:last-child')?.hash).toBe(
+		'#install-android'
+	)
+	tap('.catalogue button')
+	for (const link of links) expect(link.hash).toBe('')
+})
+
 it('keeps picks across searches and passes only source IDs to the reader', () => {
 	const search = document.querySelector('input')!
 	tap('.catalogue button')

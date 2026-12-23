@@ -64,16 +64,21 @@ function sortDemo(): void {
 
 function arrivals(): void {
 	const feed = node('#fresh')
-	let next = false
-	const populate = () => {
-		const titles = next
-			? [m.examples.camera, m.examples.maps, m.examples.screens]
-			: [m.examples.screens, m.examples.garden, m.examples.observatory]
-		feed.replaceChildren(...titles.map((title, i) => el('li', i === 2 ? 'read' : 'new', title)))
-		next = !next
+	const replay = node('#replay')
+	let updated = false
+	const render = () => {
+		feed.replaceChildren(
+			el('li', 'new', updated ? m.examples.camera : m.examples.screens),
+			el('li', updated ? 'new' : 'read', m.examples.garden),
+			el('li', 'read', m.examples.observatory)
+		)
+		replay.textContent = updated ? m.welcome.resetExample : m.welcome.replay
 	}
-	populate()
-	node('#replay').onclick = populate
+	render()
+	replay.onclick = () => {
+		updated = !updated
+		render()
+	}
 }
 
 function segments(group: HTMLElement, change: (i: number) => void): void {
@@ -122,6 +127,7 @@ function catalogue(): void {
 	const grid = node('.catalogue')
 	grid.after(sourceSuggestion())
 	const more = node<HTMLButtonElement>('#more')
+	const readerLinks = document.querySelectorAll<HTMLAnchorElement>('a[href="../app/"]')
 	const link = node<HTMLAnchorElement>('#continue')
 	const results = node('#results')
 
@@ -136,7 +142,8 @@ function catalogue(): void {
 	let expanded = false
 	let matches = SOURCES
 	const update = () => {
-		link.href = readerLink(picks.size ? `#pick=${[...picks].join(',')}` : '')
+		const href = readerLink(picks.size ? `#pick=${[...picks].join(',')}` : '')
+		for (const reader of readerLinks) reader.href = href
 		link.textContent = picks.size
 			? message(m.welcome.continue, { n: picks.size })
 			: m.welcome.openApp
@@ -197,7 +204,7 @@ function readerLink(hash: string): string {
 }
 
 document.title = m.welcome.title
-for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="../app/"]'))
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="../app/#"]'))
 	link.href = readerLink(link.hash)
 for (const element of document.querySelectorAll<HTMLElement>('[data-copy]')) {
 	const text = message(pageCopy(m, element.dataset.copy), { n: SOURCES.length })
