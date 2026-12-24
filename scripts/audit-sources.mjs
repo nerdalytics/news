@@ -1,13 +1,12 @@
+import { randomUUID } from 'node:crypto'
 import { env, stdout } from 'node:process'
-import { setTimeout as delay } from 'node:timers/promises'
 import { HOSTED_MAX_AGE_MS } from '../src/availability.ts'
-import { DAY, MINUTE } from '../src/time.ts'
+import { DAY } from '../src/time.ts'
 
 const api = env.GITHUB_API_URL ?? 'https://api.github.com'
 const repository = env.GITHUB_REPOSITORY ?? ''
 const [owner, repo] = repository.split('/')
 const token = env.GITHUB_TOKEN
-const ISSUE_VISIBILITY_GRACE = MINUTE
 const PER_PAGE = 100
 const SOURCE_WORKFLOW = /^\.github\/workflows\/source-([a-z0-9-]+)\.ya?ml$/
 const REMOVAL_ISSUE = /^Remove the .+ source \(([a-z0-9-]+)\)$/
@@ -23,8 +22,9 @@ function headers() {
 	}
 }
 
-async function request(path, init = {}) {
+async function request(path, init = {}, allowMissing = false) {
 	const response = await fetch(`${api}${path}`, { ...init, headers: headers() })
+	if (allowMissing && response.status === 404) return null
 	if (!response.ok) throw new Error(`${path} answered HTTP ${response.status}`)
 	return response.json()
 }
@@ -71,6 +71,59 @@ function issueBody({ id, name, workflow, failures, days }) {
 	].join('\n')
 }
 
+const root = `/repos/${owner}/${repo}`
+const RECORDED = /^Hosted audit issue #([1-9]\d*)$/
+const PENDING = /^Hosted audit pending ([a-f0-9-]{36})$/
+
+function marker(key) {
+	return `<!-- hosted-audit:${key} -->`
+}
+
+async function remember(label, number) {
+	if (!Number.isSafeInteger(number) || number < 1) throw new Error('Missing audit issue number')
+	await request(`${root}/labels/${label}`, {
+		method: 'PATCH',
+		body: JSON.stringify({ description: `Hosted audit issue #${number}` }),
+	})
+}
+
+async function previousIssue(label, description) {
+	const number = RECORDED.exec(description)?.[1]
+	if (number) return request(`${root}/issues/${number}`)
+	const key = PENDING.exec(description)?.[1]
+	if (!key) throw new Error(`Unexpected label description for ${label}`)
+	const issues = await collect(
+		`${root}/issues?state=all&labels=${label}&per_page=${PER_PAGE}`,
+		(body) => body
+	)
+	const match = issues.find((issue) => !issue.pull_request && issue.body?.includes(marker(key)))
+	if (!match)
+		throw new Error(`${label} is pending. Check for an interrupted issue creation before retrying.`)
+	await remember(label, match.number)
+	return match
+}
+
+async function reserve(id) {
+	const label = `hosted-audit-${id}`
+	const path = `${root}/labels/${label}`
+	const current = await request(path, {}, true)
+	if (current) {
+		const issue = await previousIssue(label, current.description)
+		if (issue.state === 'open') {
+			stdout.write(`${id} already tracked by #${issue.number}\n`)
+			return null
+		}
+		if (issue.state !== 'closed') throw new Error(`Unknown issue state for ${label}`)
+	}
+	const key = randomUUID()
+	const description = `Hosted audit pending ${key}`
+	await request(current ? path : `${root}/labels`, {
+		method: current ? 'PATCH' : 'POST',
+		body: JSON.stringify(current ? { description } : { name: label, color: '57606a', description }),
+	})
+	return { label, key }
+}
+
 async function readRemovalIssues(ids) {
 	const issues = await collect(
 		`/repos/${owner}/${repo}/issues?state=open&per_page=${PER_PAGE}`,
@@ -86,14 +139,11 @@ async function readRemovalIssues(ids) {
 async function removalIssues() {
 	const ids = new Set()
 	await readRemovalIssues(ids)
-	const confirmAt = Date.now() + ISSUE_VISIBILITY_GRACE
 	let confirmed = false
 	return {
 		add: (id) => ids.add(id),
 		async has(id) {
 			if (!confirmed && !ids.has(id)) {
-				const remaining = confirmAt - Date.now()
-				if (remaining > 0) await delay(remaining)
 				await readRemovalIssues(ids)
 				confirmed = true
 			}
@@ -112,24 +162,36 @@ async function audit(entry, hidden, reported) {
 		stdout.write(`${id} already has an open removal issue\n`)
 		return null
 	}
+	const reservation = await reserve(id)
+	if (!reservation) return null
+	const { label, key } = reservation
 	const name = workflow.name.replace(SOURCE_LABEL, '')
 	const issue = await request(`/repos/${owner}/${repo}/issues`, {
 		method: 'POST',
 		body: JSON.stringify({
 			title: `Remove the ${name} source (${id})`,
-			body: issueBody({ id, name, workflow, failures, days: hidden.days }),
+			labels: [label],
+			body: [issueBody({ id, name, workflow, failures, days: hidden.days }), marker(key)].join(
+				'\n\n'
+			),
 		}),
 	})
+	await remember(label, issue.number)
 	reported.add(id)
 	stdout.write(`Filed ${issue.html_url} for ${id} after ${failures.length} failures\n`)
 	return id
 }
 
-async function auditAll(entries, hidden, reported, index = 0) {
+async function auditAll(entries, hidden, reported, errors, index = 0) {
 	const entry = entries[index]
 	if (!entry) return []
-	const id = await audit(entry, hidden, reported)
-	const rest = await auditAll(entries, hidden, reported, index + 1)
+	let id
+	try {
+		id = await audit(entry, hidden, reported)
+	} catch (error) {
+		errors.push(new Error(`${entry.id}: ${error.message}`, { cause: error }))
+	}
+	const rest = await auditAll(entries, hidden, reported, errors, index + 1)
 	return id ? [id].concat(rest) : rest
 }
 
@@ -144,7 +206,10 @@ const sources = workflows
 	.map((workflow) => ({ workflow, id: SOURCE_WORKFLOW.exec(workflow.path)?.[1] }))
 	.filter((source) => source.id)
 const open = await removalIssues()
-const filed = await auditAll(sources, limit, open)
+const auditErrors = []
+const filed = await auditAll(sources, limit, open, auditErrors)
+if (auditErrors.length)
+	throw new AggregateError(auditErrors, auditErrors.map((error) => error.message).join('\n'))
 stdout.write(
 	`Audited ${sources.length} sources against ${limit.days} days, filed ${filed.length} issues\n`
 )
