@@ -1,0 +1,15 @@
+name: "Source: Temporary persistence test"
+on:
+  push:
+    branches: [test/durableffbb3]
+    paths: [.github/workflows/source-durableffbb3.yml]
+permissions: {}
+jobs:
+  fetch:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    steps:
+      - name: Simulate an unavailable feed
+        run: |
+          echo "Intentional failure for isolated persistent audit testing"
+          exit 1
