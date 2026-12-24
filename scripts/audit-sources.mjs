@@ -1,11 +1,13 @@
 import { env, stdout } from 'node:process'
+import { setTimeout as delay } from 'node:timers/promises'
 import { HOSTED_MAX_AGE_MS } from '../src/availability.ts'
-import { DAY } from '../src/time.ts'
+import { DAY, MINUTE } from '../src/time.ts'
 
 const api = env.GITHUB_API_URL ?? 'https://api.github.com'
 const repository = env.GITHUB_REPOSITORY ?? ''
 const [owner, repo] = repository.split('/')
 const token = env.GITHUB_TOKEN
+const ISSUE_VISIBILITY_GRACE = MINUTE
 const PER_PAGE = 100
 const SOURCE_WORKFLOW = /^\.github\/workflows\/source-([a-z0-9-]+)\.ya?ml$/
 const REMOVAL_ISSUE = /^Remove the .+ source \(([a-z0-9-]+)\)$/
@@ -69,13 +71,44 @@ function issueBody({ id, name, workflow, failures, days }) {
 	].join('\n')
 }
 
+async function readRemovalIssues(ids) {
+	const issues = await collect(
+		`/repos/${owner}/${repo}/issues?state=open&per_page=${PER_PAGE}`,
+		(body) => body
+	)
+	for (const issue of issues) {
+		if (issue.pull_request) continue
+		const id = REMOVAL_ISSUE.exec(issue.title)?.[1]
+		if (id) ids.add(id)
+	}
+}
+
+async function removalIssues() {
+	const ids = new Set()
+	await readRemovalIssues(ids)
+	const confirmAt = Date.now() + ISSUE_VISIBILITY_GRACE
+	let confirmed = false
+	return {
+		add: (id) => ids.add(id),
+		async has(id) {
+			if (!confirmed && !ids.has(id)) {
+				const remaining = confirmAt - Date.now()
+				if (remaining > 0) await delay(remaining)
+				await readRemovalIssues(ids)
+				confirmed = true
+			}
+			return ids.has(id)
+		},
+	}
+}
+
 async function audit(entry, hidden, reported) {
 	const { workflow, id } = entry
 	const path = `/repos/${owner}/${repo}/actions/workflows/${workflow.id}/runs?status=completed&per_page=${PER_PAGE}`
 	const failures = await consecutiveFailures(path)
 	if (failures.length === 0) return null
 	if (Date.now() - Date.parse(failures.at(-1).created_at) < hidden.ms) return null
-	if (reported.has(id)) {
+	if (await reported.has(id)) {
 		stdout.write(`${id} already has an open removal issue\n`)
 		return null
 	}
@@ -87,6 +120,7 @@ async function audit(entry, hidden, reported) {
 			body: issueBody({ id, name, workflow, failures, days: hidden.days }),
 		}),
 	})
+	reported.add(id)
 	stdout.write(`Filed ${issue.html_url} for ${id} after ${failures.length} failures\n`)
 	return id
 }
@@ -109,13 +143,7 @@ const workflows = await collect(
 const sources = workflows
 	.map((workflow) => ({ workflow, id: SOURCE_WORKFLOW.exec(workflow.path)?.[1] }))
 	.filter((source) => source.id)
-const issues = await collect(
-	`/repos/${owner}/${repo}/issues?state=open&per_page=${PER_PAGE}`,
-	(body) => body
-)
-const open = new Set(
-	issues.filter((issue) => !issue.pull_request).map((issue) => REMOVAL_ISSUE.exec(issue.title)?.[1])
-)
+const open = await removalIssues()
 const filed = await auditAll(sources, limit, open)
 stdout.write(
 	`Audited ${sources.length} sources against ${limit.days} days, filed ${filed.length} issues\n`
