@@ -4,7 +4,7 @@ const now = Date.now()
 Date.now = () => now + HOSTED_MAX_AGE_MS
 globalThis.fetch = async (input, init) => {
  const path = new URL(input).pathname
- if (path.endsWith('/issues') && !init.method) {
+ if (path.endsWith('/issues') && !init.method && !new URL(input).searchParams.has('labels')) {
    console.log('Simulating a stale issue list')
    return Response.json([])
  }

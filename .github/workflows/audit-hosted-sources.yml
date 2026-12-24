@@ -28,11 +28,19 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
 
-      - name: Audit the hosted sources
+      - name: Reproduce loss of the issue creation response
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          label=repos/nerdalytics/news/labels/hosted-audit-durableffbb3
+          test "$(gh api "$label" --jq .description)" = 'Hosted audit issue #98'
+          gh api -X PATCH "$label" -f description='Hosted audit pending c0fd4e24-ea36-4065-8ae6-8b670027ec9f' --silent
+      - name: Recover the issue from its unique marker
         env:
           RETRY: 'yes'
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           node --import ./fixture.mjs scripts/audit-sources.mjs | tee "$RUNNER_TEMP/log"
-          grep -F 'Audited 1 sources against 3 days, filed 0 issues' "$RUNNER_TEMP/log"
           grep -F 'durableffbb3 already tracked by #98' "$RUNNER_TEMP/log"
+          grep -F 'Audited 1 sources against 3 days, filed 0 issues' "$RUNNER_TEMP/log"
+          test "$(gh api repos/nerdalytics/news/labels/hosted-audit-durableffbb3 --jq .description)" = 'Hosted audit issue #98'
