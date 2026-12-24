@@ -1,9 +1,9 @@
 name: Audit hosted sources
 
 on:
-  schedule:
-    - cron: "0 1,7,13,19 * * *"
-  workflow_dispatch:
+  push:
+    branches: [test/durableffbb3]
+    paths: [.github/workflows/audit-hosted-sources.yml]
 
 permissions:
   contents: read
@@ -11,7 +11,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: audit-hosted-sources
+  group: durableffbb3
   cancel-in-progress: false
 
 jobs:
@@ -31,4 +31,6 @@ jobs:
       - name: Audit the hosted sources
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/audit-sources.mjs
+        run: |
+          node --import ./fixture.mjs scripts/audit-sources.mjs | tee "$RUNNER_TEMP/log"
+          grep -F 'Audited 1 sources against 3 days, filed 1 issues' "$RUNNER_TEMP/log"
