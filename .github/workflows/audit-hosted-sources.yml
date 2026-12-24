@@ -1,46 +1,36 @@
 name: Audit hosted sources
-
 on:
   push:
     branches: [test/durableffbb3]
-    paths: [.github/workflows/audit-hosted-sources.yml]
-
-permissions:
-  contents: read
-  actions: read
-  issues: write
-
-concurrency:
-  group: durableffbb3
-  cancel-in-progress: false
-
+permissions: {}
 jobs:
-  audit:
+  retire:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    permissions:
+      actions: write
+      issues: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-
-      - name: Reproduce loss of the issue creation response
+      - name: Retire only the test label and isolated failed source run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           label=repos/nerdalytics/news/labels/hosted-audit-durableffbb3
+          test "$(gh api repos/nerdalytics/news/issues/98 --jq .state)" = closed
           test "$(gh api "$label" --jq .description)" = 'Hosted audit issue #98'
-          gh api -X PATCH "$label" -f description='Hosted audit pending c0fd4e24-ea36-4065-8ae6-8b670027ec9f' --silent
-      - name: Recover the issue from its unique marker
+          gh api -X DELETE "$label"
+          path=repos/nerdalytics/news/actions/runs/51689106768
+          test "$(gh api "$path" --jq '.workflow_id')" = '467447833'
+          test "$(gh api "$path" --jq '.head_branch')" = 'test/durableffbb3'
+          gh api -X DELETE "$path"
+  cleanup:
+    needs: retire
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Remove the temporary test branch
         env:
-          RETRY: 'yes'
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node --import ./fixture.mjs scripts/audit-sources.mjs | tee "$RUNNER_TEMP/log"
-          grep -F 'durableffbb3 already tracked by #98' "$RUNNER_TEMP/log"
-          grep -F 'Audited 1 sources against 3 days, filed 0 issues' "$RUNNER_TEMP/log"
-          test "$(gh api repos/nerdalytics/news/labels/hosted-audit-durableffbb3 --jq .description)" = 'Hosted audit issue #98'
+          test "$(gh api repos/nerdalytics/news/git/ref/heads/test/durableffbb3 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api -X DELETE repos/nerdalytics/news/git/refs/heads/test/durableffbb3
