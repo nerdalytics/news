@@ -30,7 +30,9 @@ jobs:
 
       - name: Audit the hosted sources
         env:
+          RETRY: 'yes'
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           node --import ./fixture.mjs scripts/audit-sources.mjs | tee "$RUNNER_TEMP/log"
-          grep -F 'Audited 1 sources against 3 days, filed 1 issues' "$RUNNER_TEMP/log"
+          grep -F 'Audited 1 sources against 3 days, filed 0 issues' "$RUNNER_TEMP/log"
+          grep -F 'durableffbb3 already tracked by #98' "$RUNNER_TEMP/log"
