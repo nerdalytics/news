@@ -83,3 +83,17 @@ it('only enables matches and keeps a hidden welcome pick when starting to read',
 		)
 	)
 })
+
+it('enables a pending hosted pick when its feed arrives during onboarding', async () => {
+	const { showOnboarding } = await import('../src/ui/onboarding.ts')
+	const { setGeneratedAt } = await import('../src/availability.ts')
+	const settings = await import('../src/settings.ts')
+	showOnboarding(['lobsters'])
+	const start = document.querySelector<HTMLButtonElement>('.onboarding .primary-btn')!
+	expect(start.disabled).toBe(true)
+	setGeneratedAt('lobsters', Date.now())
+	expect(start.disabled).toBe(false)
+	start.click()
+	const enabled = settings.getSettings().sources.filter((source) => source.enabled)
+	expect(enabled.map((source) => source.id)).toEqual(['lobsters'])
+})

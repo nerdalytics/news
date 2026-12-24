@@ -49,7 +49,6 @@ const PROBES = [
 	['mend', 'https://www.mend.io/blog/feed/'],
 	['wiz', 'https://www.wiz.io/blog/rss.xml'],
 	['sysdig', 'https://sysdig.com/feed/'],
-	['upwind', 'https://www.upwind.io/blog/rss-feed'],
 	['censys', 'https://censys.com/feed/'],
 	['vulncheck', 'https://www.vulncheck.com/feed/blog/atom.xml'],
 	['greynoise', 'https://www.greynoise.io/blog/rss.xml'],
