@@ -1,15 +1,15 @@
-import { readFile } from 'node:fs/promises'
 import { env, stdout } from 'node:process'
+import { HOSTED_MAX_AGE_MS } from '../src/availability.ts'
+import { DAY } from '../src/time.ts'
 
 const api = env.GITHUB_API_URL ?? 'https://api.github.com'
 const repository = env.GITHUB_REPOSITORY ?? ''
 const [owner, repo] = repository.split('/')
 const token = env.GITHUB_TOKEN
 const PER_PAGE = 100
-const SOURCE_WORKFLOW = /^\.github\/workflows\/source-([a-z0-9]+)\.ya?ml$/
-const REMOVAL_ISSUE = /^Remove the .+ source \(([a-z0-9]+)\)$/
+const SOURCE_WORKFLOW = /^\.github\/workflows\/source-([a-z0-9-]+)\.ya?ml$/
+const REMOVAL_ISSUE = /^Remove the .+ source \(([a-z0-9-]+)\)$/
 const SOURCE_LABEL = /^Source: /
-const HIDDEN_AFTER = /HOSTED_MAX_AGE_MS\s*=\s*(\d+)\s*\*\s*DAY/
 
 function headers() {
 	return {
@@ -27,30 +27,23 @@ async function request(path, init = {}) {
 	return response.json()
 }
 
-async function collect(path, select, page = 1, found = []) {
+async function collect(path, select, page = 1) {
 	const items = select(await request(`${path}&page=${page}`))
-	const all = found.concat(items)
-	if (items.length < PER_PAGE) return all
+	if (items.length < PER_PAGE) return items
 	const rest = await collect(path, select, page + 1)
-	return all.concat(rest)
+	return items.concat(rest)
 }
 
-async function consecutiveFailures(path, page = 1, found = []) {
+async function consecutiveFailures(path, page = 1) {
 	const runs = (await request(`${path}&page=${page}`)).workflow_runs
-	const completed = runs.filter((run) => run.conclusion !== null)
+	const completed = runs.filter(
+		(run) => run.conclusion && run.conclusion !== 'cancelled' && run.conclusion !== 'skipped'
+	)
 	const end = completed.findIndex((run) => run.conclusion !== 'failure')
-	const all = found.concat(end === -1 ? completed : completed.slice(0, end))
+	const all = end === -1 ? completed : completed.slice(0, end)
 	if (end !== -1 || runs.length < PER_PAGE) return all
 	const rest = await consecutiveFailures(path, page + 1)
 	return all.concat(rest)
-}
-
-async function hiddenAfter() {
-	const availability = await readFile(new URL('../src/availability.ts', import.meta.url), 'utf8')
-	const [, days] = HIDDEN_AFTER.exec(availability) ?? []
-	if (!days) throw new Error('Read HOSTED_MAX_AGE_MS from src/availability.ts')
-	const { DAY } = await import('../src/time.ts')
-	return { days: Number(days), ms: Number(days) * DAY }
 }
 
 function issueBody({ id, name, workflow, failures, days }) {
@@ -108,7 +101,7 @@ async function auditAll(entries, hidden, reported, index = 0) {
 
 if (!owner || !repo || !token) throw new Error('Set GITHUB_REPOSITORY and GITHUB_TOKEN')
 
-const limit = await hiddenAfter()
+const limit = { days: HOSTED_MAX_AGE_MS / DAY, ms: HOSTED_MAX_AGE_MS }
 const workflows = await collect(
 	`/repos/${owner}/${repo}/actions/workflows?per_page=${PER_PAGE}`,
 	(body) => body.workflows
@@ -118,9 +111,11 @@ const sources = workflows
 	.filter((source) => source.id)
 const issues = await collect(
 	`/repos/${owner}/${repo}/issues?state=open&per_page=${PER_PAGE}`,
-	(body) => body.filter((issue) => !issue.pull_request)
+	(body) => body
 )
-const open = new Set(issues.map((issue) => REMOVAL_ISSUE.exec(issue.title)?.[1]))
+const open = new Set(
+	issues.filter((issue) => !issue.pull_request).map((issue) => REMOVAL_ISSUE.exec(issue.title)?.[1])
+)
 const filed = await auditAll(sources, limit, open)
 stdout.write(
 	`Audited ${sources.length} sources against ${limit.days} days, filed ${filed.length} issues\n`
