@@ -9,5 +9,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 2
     steps:
-      - name: Simulate an unavailable feed
-        run: exit 1
+      - name: Verify a successful feed response
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/nerdalytics/news/data-lobsters/feed.json -o feed.json
+          jq -e 'length > 0' feed.json
