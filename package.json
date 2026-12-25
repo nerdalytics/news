@@ -48,7 +48,7 @@
 		"dompurify": "3.5.2",
 		"fast-fuzzy": "1.12.0",
 		"js-cookie": "3.0.8",
-		"re2js": "2.11.0"
+		"re2js": "2.12.0"
 	},
 	"overrides": {
 		"@stryker-mutator/core@10.2.0": {
