@@ -1,9 +1,9 @@
 name: Audit hosted sources
 
 on:
-  schedule:
-    - cron: "0 1,7,13,19 * * *"
-  workflow_dispatch:
+  push:
+    branches: [test/recovery48589]
+    paths: [.github/workflows/audit-hosted-sources.yml]
 
 permissions:
   contents: read
@@ -11,7 +11,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: audit-hosted-sources
+  group: recovery48589
   cancel-in-progress: false
 
 jobs:
@@ -28,7 +28,10 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
 
-      - name: Audit the hosted sources
+      - name: File both removal proposals
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/audit-sources.mjs
+          SIMULATE_AGE: 'yes'
+        run: |
+          node --import ./fixture.mjs scripts/audit-sources.mjs | tee "$RUNNER_TEMP/log"
+          grep -F 'Audited 2 sources against 3 days, filed 2 issues' "$RUNNER_TEMP/log"
