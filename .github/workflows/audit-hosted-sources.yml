@@ -1,50 +1,45 @@
 name: Audit hosted sources
-
 on:
   push:
     branches: [test/recovery48589]
-    paths: [.github/workflows/audit-hosted-sources.yml]
-
-permissions:
-  contents: read
-  actions: read
-  issues: write
-
-concurrency:
-  group: recovery48589
-  cancel-in-progress: false
-
+permissions: {}
 jobs:
-  audit:
+  retire:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    permissions:
+      actions: write
+      issues: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-
-      - name: Interrupt closure after the recovery comment and verify orphan cleanup
+      - name: Confirm both outcomes before retiring the temporary source histories
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TEST_ISSUES: '107,108'
-          INTERRUPT: 'yes'
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if node --import ./fixture.mjs scripts/audit-sources.mjs > "$RUNNER_TEMP/log" 2>&1; then exit 1; fi
-          cat "$RUNNER_TEMP/log"
-          grep -F 'issues/108 answered HTTP 503' "$RUNNER_TEMP/log"
-          grep -F 'Removed hosted-audit-orphan48589' "$RUNNER_TEMP/log"
-      - name: Resume and repeat the audit
+          root=repos/nerdalytics/news
+          for issue in 107 108; do
+            test "$(gh api "$root/issues/$issue" --jq .state_reason)" = completed
+            test "$(gh api "$root/issues/$issue/comments" --jq length)" = 1
+          done
+          gh api "$root/issues/108/comments" --jq '.[0].body' | grep -F 'actions/runs/51825156462'
+          gh api "$root/issues/107/comments" --jq '.[0].body' | grep -F 'removed'
+          test "$(gh api "$root/labels?per_page=100" --jq '[.[] | select(.name == "hosted-audit-recover48589" or .name == "hosted-audit-orphan48589")] | length')" = 0
+          for run in 51824737216 51824737195 51825156462; do
+            path="$root/actions/runs/$run"
+            gh api "$path" --jq '[.id,.path,.head_branch,.conclusion]'
+            test "$(gh api "$path" --jq '.head_branch')" = 'test/recovery48589'
+            case "$(gh api "$path" --jq '.workflow_id')" in
+              468299664|468299665) gh api -X DELETE "$path" ;;
+              *) exit 1 ;;
+            esac
+          done
+  cleanup:
+    needs: retire
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Remove the temporary test branch
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TEST_ISSUES: '107,108'
+          GH_TOKEN: ${{ github.token }}
         run: |
-          sleep 30
-          node --import ./fixture.mjs scripts/audit-sources.mjs | tee "$RUNNER_TEMP/log"
-          grep -F 'Removed hosted-audit-recover48589' "$RUNNER_TEMP/log"
-          node --import ./fixture.mjs scripts/audit-sources.mjs | tee "$RUNNER_TEMP/retry"
-          grep -F 'Audited 1 sources against 3 days, filed 0 issues' "$RUNNER_TEMP/retry"
+          test "$(gh api repos/nerdalytics/news/git/ref/heads/test/recovery48589 --jq .object.sha)" = "$GITHUB_SHA"
+          gh api -X DELETE repos/nerdalytics/news/git/refs/heads/test/recovery48589
