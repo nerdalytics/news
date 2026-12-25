@@ -28,10 +28,23 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
 
-      - name: File both removal proposals
+      - name: Interrupt closure after the recovery comment and verify orphan cleanup
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          SIMULATE_AGE: 'yes'
+          TEST_ISSUES: '107,108'
+          INTERRUPT: 'yes'
         run: |
+          if node --import ./fixture.mjs scripts/audit-sources.mjs > "$RUNNER_TEMP/log" 2>&1; then exit 1; fi
+          cat "$RUNNER_TEMP/log"
+          grep -F 'issues/108 answered HTTP 503' "$RUNNER_TEMP/log"
+          grep -F 'Removed hosted-audit-orphan48589' "$RUNNER_TEMP/log"
+      - name: Resume and repeat the audit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TEST_ISSUES: '107,108'
+        run: |
+          sleep 30
           node --import ./fixture.mjs scripts/audit-sources.mjs | tee "$RUNNER_TEMP/log"
-          grep -F 'Audited 2 sources against 3 days, filed 2 issues' "$RUNNER_TEMP/log"
+          grep -F 'Removed hosted-audit-recover48589' "$RUNNER_TEMP/log"
+          node --import ./fixture.mjs scripts/audit-sources.mjs | tee "$RUNNER_TEMP/retry"
+          grep -F 'Audited 1 sources against 3 days, filed 0 issues' "$RUNNER_TEMP/retry"
