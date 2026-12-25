@@ -12,6 +12,7 @@ globalThis.fetch = async (input, init) => {
    const target = path.match(/\/issues\/(\d+)(?:\/comments)?$/)?.[1]
    if(!allowed && !(target && process.env.TEST_ISSUES?.split(',').includes(target))) throw Error('Blocked unsafe write '+path)
  }
+ if (process.env.INTERRUPT && path.endsWith('/issues/108') && init.method==='PATCH') return new Response(null,{status:503})
  const response = await send(url,init)
  if(!response.ok || init.method)return response
  if(path.endsWith('/labels'))return Response.json((await response.json()).filter(l=>ids.some(id=>l.name==='hosted-audit-'+id)))
