@@ -26,7 +26,7 @@ async function request(path, init = {}, allowMissing = false) {
 	const response = await fetch(`${api}${path}`, { ...init, headers: headers() })
 	if (allowMissing && response.status === 404) return null
 	if (!response.ok) throw new Error(`${path} answered HTTP ${response.status}`)
-	return response.json()
+	return response.status === 204 ? null : response.json()
 }
 
 async function collect(path, select, page = 1) {
@@ -36,16 +36,16 @@ async function collect(path, select, page = 1) {
 	return items.concat(rest)
 }
 
-async function consecutiveFailures(path, page = 1) {
+async function runHistory(path, page = 1) {
 	const runs = (await request(`${path}&page=${page}`)).workflow_runs
 	const completed = runs.filter(
 		(run) => run.conclusion && run.conclusion !== 'cancelled' && run.conclusion !== 'skipped'
 	)
 	const end = completed.findIndex((run) => run.conclusion !== 'failure')
 	const all = end === -1 ? completed : completed.slice(0, end)
-	if (end !== -1 || runs.length < PER_PAGE) return all
-	const rest = await consecutiveFailures(path, page + 1)
-	return all.concat(rest)
+	if (end !== -1 || runs.length < PER_PAGE) return { failures: all, latest: completed[0] }
+	const rest = await runHistory(path, page + 1)
+	return { failures: all.concat(rest.failures), latest: completed[0] ?? rest.latest }
 }
 
 function issueBody({ id, name, workflow, failures, days }) {
@@ -87,9 +87,9 @@ async function remember(label, number) {
 	})
 }
 
-async function previousIssue(label, description) {
+async function previousIssue(label, description, { removed = false, repair = true } = {}) {
 	const number = RECORDED.exec(description)?.[1]
-	if (number) return request(`${root}/issues/${number}`)
+	if (number) return request(`${root}/issues/${number}`, {}, removed)
 	const key = PENDING.exec(description)?.[1]
 	if (!key) throw new Error(`Unexpected label description for ${label}`)
 	const issues = await collect(
@@ -97,9 +97,10 @@ async function previousIssue(label, description) {
 		(body) => body
 	)
 	const match = issues.find((issue) => !issue.pull_request && issue.body?.includes(marker(key)))
+	if (!match && removed) return null
 	if (!match)
 		throw new Error(`${label} is pending. Check for an interrupted issue creation before retrying.`)
-	await remember(label, match.number)
+	if (repair) await remember(label, match.number)
 	return match
 }
 
@@ -152,10 +153,99 @@ async function removalIssues() {
 	}
 }
 
+const AUDIT_LABEL = /^hosted-audit-([a-z0-9-]+)$/
+const AUDIT_MARKER = /<!-- hosted-audit:[a-f0-9-]{36} -->/
+const BOT = 'github-actions[bot]'
+
+function owned(issue, id, label) {
+	return (
+		!issue.pull_request &&
+		issue.user?.login === BOT &&
+		issue.labels?.some((item) => item.name === label) &&
+		issue.body?.includes(`(\`${id}\`) has failed `) &&
+		AUDIT_MARKER.test(issue.body)
+	)
+}
+
+async function resolveIssue(issue, id, success) {
+	const path = `${root}/issues/${issue.number}`
+	const tag = `<!-- hosted-audit-resolution:${id} -->`
+	const comments = await collect(`${path}/comments?per_page=${PER_PAGE}`, (body) => body)
+	if (!comments.some((comment) => comment.user?.login === BOT && comment.body.includes(tag))) {
+		const message = success
+			? `The [hosted fetch](${success.html_url}) succeeded. The source has recovered.`
+			: 'The source was removed from the repository.'
+		await request(`${path}/comments`, {
+			method: 'POST',
+			body: JSON.stringify({ body: `${message}\n\n${tag}` }),
+		})
+	}
+	const closed = await request(path, {
+		method: 'PATCH',
+		body: JSON.stringify({ state: 'closed', state_reason: 'completed' }),
+	})
+	if (closed.state !== 'closed') throw new Error(`Could not close #${issue.number}`)
+	stdout.write(`Closed #${issue.number} for ${id}\n`)
+}
+
+async function retire(id, record, success) {
+	const { name, description } = record
+	const current = await request(`${root}/labels/${name}`, {}, true)
+	if (!current || current.id !== record.id || current.description !== description) return
+	const issue = await previousIssue(name, description, { removed: !success, repair: false })
+	if (issue && !owned(issue, id, name)) {
+		stdout.write(`Skipping ${name} because issue ownership could not be verified\n`)
+		return
+	}
+	if (issue?.state === 'open') {
+		if (success && !(Date.parse(success.created_at) > Date.parse(issue.created_at))) return
+		await resolveIssue(issue, id, success)
+	} else if (issue && issue.state !== 'closed') {
+		throw new Error(`Unknown issue state for ${name}`)
+	}
+	await request(`${root}/labels/${name}`, { method: 'DELETE' }, true)
+	stdout.write(`Removed ${name}\n`)
+}
+
+async function inventory(registered) {
+	const snapshot = await request(`${root}/git/trees/main?recursive=1`)
+	if (snapshot.truncated !== false || !snapshot.tree.length)
+		throw new Error('Incomplete source inventory')
+	const paths = new Set(snapshot.tree.map((item) => item.path))
+	const labels = await collect(`${root}/labels?per_page=${PER_PAGE}`, (body) => body)
+	const records = new Map()
+	for (const label of labels) {
+		const id = AUDIT_LABEL.exec(label.name)?.[1]
+		if (id && (RECORDED.test(label.description) || PENDING.test(label.description)))
+			records.set(id, label)
+	}
+	const entries = registered
+		.filter((workflow) => paths.has(workflow.path))
+		.map((workflow) => ({ workflow, id: SOURCE_WORKFLOW.exec(workflow.path)?.[1] }))
+		.filter((source) => source.id)
+		.map((source) => ({ ...source, record: records.get(source.id) }))
+	for (const [id, record] of records) {
+		const base = `.github/workflows/source-${id}`
+		if (
+			paths.has(`${base}.yml`) ||
+			paths.has(`${base}.yaml`) ||
+			paths.has(`scripts/hosted/sources/${id}.mjs`)
+		)
+			continue
+		entries.push({ id, record })
+	}
+	return entries
+}
+
 async function audit(entry, hidden, reported) {
-	const { workflow, id } = entry
-	const path = `/repos/${owner}/${repo}/actions/workflows/${workflow.id}/runs?status=completed&per_page=${PER_PAGE}`
-	const failures = await consecutiveFailures(path)
+	const { workflow, id, record } = entry
+	if (!workflow) {
+		await retire(id, record)
+		return null
+	}
+	const path = `/repos/${owner}/${repo}/actions/workflows/${workflow.id}/runs?branch=main&status=completed&per_page=${PER_PAGE}`
+	const { failures, latest } = await runHistory(path)
+	if (record && latest?.conclusion === 'success') await retire(id, record, latest)
 	if (failures.length === 0) return null
 	if (Date.now() - Date.parse(failures.at(-1).created_at) < hidden.ms) return null
 	if (await reported.has(id)) {
@@ -202,14 +292,12 @@ const workflows = await collect(
 	`/repos/${owner}/${repo}/actions/workflows?per_page=${PER_PAGE}`,
 	(body) => body.workflows
 )
-const sources = workflows
-	.map((workflow) => ({ workflow, id: SOURCE_WORKFLOW.exec(workflow.path)?.[1] }))
-	.filter((source) => source.id)
+const targets = await inventory(workflows)
 const open = await removalIssues()
 const auditErrors = []
-const filed = await auditAll(sources, limit, open, auditErrors)
+const filed = await auditAll(targets, limit, open, auditErrors)
 if (auditErrors.length)
 	throw new AggregateError(auditErrors, auditErrors.map((error) => error.message).join('\n'))
 stdout.write(
-	`Audited ${sources.length} sources against ${limit.days} days, filed ${filed.length} issues\n`
+	`Audited ${targets.filter((entry) => entry.workflow).length} sources against ${limit.days} days, filed ${filed.length} issues\n`
 )

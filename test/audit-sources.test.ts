@@ -9,6 +9,13 @@ let posts = 0
 let savedBody = ''
 
 afterEach(() => {
+	incomplete = false
+	author = bot
+	failClose = false
+	failDelete = false
+	extraPaths = []
+	comments = []
+	reason = ''
 	loseResponse = false
 	posts = 0
 	savedBody = ''
@@ -31,7 +38,8 @@ async function audit(
 	runs: object[],
 	issues: object[] = [],
 	refreshed: object[] | null = issues,
-	workflows = [workflow]
+	workflows = [workflow],
+	paths = workflows.map((item) => item.path)
 ) {
 	vi.useFakeTimers()
 	vi.setSystemTime(now)
@@ -43,6 +51,25 @@ async function audit(
 		const url = new URL(input)
 		const start = (Number(url.searchParams.get('page')) - 1) * pageSize
 		const label = url.pathname.split('/').at(-1)!
+		if (url.pathname.includes('/git/trees/')) {
+			return Response.json({
+				truncated: incomplete,
+				tree: ['README.md', ...paths, ...extraPaths].map((path) => ({ path })),
+			})
+		}
+		if (url.pathname.endsWith('/labels') && !init.method) {
+			return Response.json([...labels].map(([name, description]) => ({ name, description })))
+		}
+		if (url.pathname.endsWith('/comments')) {
+			if (!init.method) return Response.json(comments)
+			comments.push({ body: JSON.parse(String(init.body)).body, user: { login: bot } })
+			return Response.json({ id: 1 })
+		}
+		if (url.pathname.includes('/labels/') && init.method === 'DELETE') {
+			if (failDelete) return new Response(null, { status: 503 })
+			labels.delete(label)
+			return new Response(null, { status: 204 })
+		}
 		if (url.pathname.endsWith('/labels')) {
 			const { name, description } = JSON.parse(String(init.body))
 			if (labels.has(name)) return new Response(null, { status: 422 })
@@ -55,7 +82,20 @@ async function audit(
 			return Response.json({ description: labels.get(label) })
 		}
 		if (url.pathname.includes('/issues/')) {
-			return Response.json({ number: Number(label), state: issueState })
+			if (init.method === 'PATCH') {
+				if (failClose) return new Response(null, { status: 503 })
+				const update = JSON.parse(String(init.body))
+				issueState = update.state
+				reason = update.state_reason
+			}
+			return Response.json({
+				number: Number(label),
+				state: issueState,
+				user: { login: author },
+				body: savedBody,
+				labels: [{ name: auditLabel }],
+				created_at: new Date(now - 1000).toISOString(),
+			})
 		}
 		if (init.method === 'POST') {
 			posts++
@@ -161,4 +201,123 @@ it('continues checking other sources when one reservation needs attention', asyn
 	const other = { id: 2, name: 'Source: Other', path: '.github/workflows/source-other.yml' }
 	await expect(audit([old], [], [], [workflow, other])).rejects.toThrow('Unexpected label')
 	expect(labels.get('hosted-audit-other')).toBe('Hosted audit issue #1')
+})
+
+const auditLabel = 'hosted-audit-example'
+const success = {
+	conclusion: 'success',
+	created_at: new Date(now).toISOString(),
+	html_url: 'https://github.com/test/news/actions/runs/42',
+}
+const bot = 'github-actions[bot]'
+let author = bot
+let incomplete = false
+let failClose = false
+let failDelete = false
+let extraPaths: string[] = []
+let comments: { body: string; user: { login: string } }[] = []
+let reason = ''
+
+async function reported() {
+	await audit([old])
+	vi.resetModules()
+}
+
+it('links the recovery, closes as completed, removes the label and permits another incident', async () => {
+	await reported()
+	await audit([success, old])
+	expect(comments).toHaveLength(1)
+	expect(comments[0]?.body).toContain(success.html_url)
+	expect(issueState).toBe('closed')
+	expect(reason).toBe('completed')
+	expect(labels.size).toBe(0)
+	vi.resetModules()
+	expect(await audit([old])).toHaveLength(1)
+})
+
+it('resumes after interrupted closure and deletion without duplicating comments', async () => {
+	await reported()
+	failClose = true
+	await expect(audit([success])).rejects.toThrow('HTTP 503')
+	expect(labels.size).toBe(1)
+	vi.resetModules()
+	failClose = false
+	failDelete = true
+	await expect(audit([success])).rejects.toThrow('HTTP 503')
+	expect(issueState).toBe('closed')
+	vi.resetModules()
+	failDelete = false
+	await audit([success])
+	expect(comments).toHaveLength(1)
+	expect(labels.size).toBe(0)
+})
+
+it('preserves a human issue even if a recorded label points at it', async () => {
+	await reported()
+	author = 'maintainer'
+	await audit([success])
+	expect(comments).toEqual([])
+	expect(issueState).toBe('open')
+	expect(labels.size).toBe(1)
+})
+
+it('ignores inconclusive runs and successes older than the issue', async () => {
+	await reported()
+	await audit([{ conclusion: 'cancelled' }, { conclusion: 'skipped' }, { conclusion: 'neutral' }])
+	vi.resetModules()
+	await audit([{ ...success, created_at: old.created_at }])
+	expect(labels.size).toBe(1)
+	expect(comments).toEqual([])
+})
+
+it('retires a removed source despite stale workflow history and keeps unrelated labels', async () => {
+	await reported()
+	labels.set('hosted-audit-manual', 'maintainer label')
+	labels.set('bug', 'general')
+	await audit([old], [], [], [workflow], [])
+	expect(labels.has(auditLabel)).toBe(false)
+	expect(labels.size).toBe(2)
+	expect(posts).toBe(1)
+	expect(comments[0]?.body).toContain('removed')
+})
+
+it('does not treat missing Actions results or an adapter without a workflow as removal', async () => {
+	await reported()
+	extraPaths = [workflow.path]
+	await audit([], [], [], [])
+	vi.resetModules()
+	extraPaths = ['scripts/hosted/sources/example.mjs']
+	await audit([], [], [], [])
+	expect(labels.size).toBe(1)
+	expect(comments).toEqual([])
+})
+
+it('removes an orphaned pending record even when no issue was created', async () => {
+	labels.set(auditLabel, 'Hosted audit pending 952ed457-4bfc-41e9-82cc-de813357a8c9')
+	await audit([], [], [], [])
+	expect(labels.size).toBe(0)
+	expect(comments).toEqual([])
+})
+
+it('does not retire any records when the repository tree is truncated', async () => {
+	await reported()
+	incomplete = true
+	await expect(audit([], [], [], [])).rejects.toThrow('Incomplete source inventory')
+	expect(labels.size).toBe(1)
+	expect(comments).toEqual([])
+})
+
+it('looks past a full page of cancelled runs for a successful fetch', async () => {
+	await reported()
+	const cancelled = Array.from({ length: pageSize }, () => ({ conclusion: 'cancelled' }))
+	await audit([...cancelled, success])
+	expect(issueState).toBe('closed')
+	expect(labels.size).toBe(0)
+})
+
+it('does not close a proposal after another failure follows an older success', async () => {
+	await reported()
+	await audit([recent, success])
+	expect(issueState).toBe('open')
+	expect(labels.size).toBe(1)
 })
