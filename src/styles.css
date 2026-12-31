@@ -1372,6 +1372,10 @@ button {
 	background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
 
+.src.is-highlighted .src-name {
+	font-weight: 700;
+}
+
 .is-sorting,
 .is-sorting *,
 .src.is-dragging,
