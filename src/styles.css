@@ -2485,6 +2485,23 @@ body[data-status="off"] .meta {
 		animation: src-flash calc(var(--micro) * 3) ease-out;
 	}
 
+	.src.is-highlighted::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: 16px;
+		background: linear-gradient(
+			100deg,
+			transparent 42%,
+			color-mix(in srgb, var(--accent) 16%, transparent) 50%,
+			transparent 58%
+		);
+		background-repeat: no-repeat;
+		background-size: 250% 100%;
+		pointer-events: none;
+		animation: flashlight calc(var(--micro) * 4) ease-in-out 2 backwards;
+	}
+
 	@supports (view-transition-name: deck) {
 		.bar {
 			view-transition-name: bar;
