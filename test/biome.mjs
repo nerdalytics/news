@@ -272,9 +272,10 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 			sources: [
 				{ id: 'hn', mark: 'H', group: 'news', language: 'en', hosted: true, cron: '0 */12 * * *' },
 				{ id: 'hn', mark: 'H', group: 'news', language: 'en', fetch: 'browser' },
+				{ id: 'golem', mark: 'GO', group: 'news', language: 'de', hosted: true, cron: '0 * * * *' },
 			],
 			groups: ['news'],
-			languages: ['en'],
+			languages: ['en', 'de'],
 			taglines: ['old'],
 		},
 		messages: {
@@ -345,7 +346,8 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 		'Duplicate badge',
 		'Duplicate source ID',
 		'Missing required source',
-		'Missing direct de',
+		'Missing direct de source for news',
+		'Missing direct fr source for news',
 		'refreshHours',
 		'Missing taglines.hn',
 		'No source for taglines.old',

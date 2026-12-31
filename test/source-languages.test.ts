@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HOSTED_MAX_AGE_MS, isAvailable } from '../src/availability.ts'
 import { parseSources, serializeSources } from '../src/settings.ts'
-import { adapterFor, SOURCES } from '../src/sources/index.ts'
+import { adapterFor, SOURCES, sourceById } from '../src/sources/index.ts'
 import { PUBLICATIONS } from '../src/sources/publications.ts'
 import { LIMIT } from '../src/sources/types.ts'
 import { parse } from '../src/sources/wordpress.ts'
@@ -17,12 +18,34 @@ describe('source languages', () => {
 		expect(serializeSources(parseSources(undefined)).length).toBeLessThan(4000)
 	})
 
+	it('shows ingenieur.de in German Science only while its hosted feed is current', async () => {
+		const source = sourceById('ingenieur')
+		if (!source) throw new Error('Missing ingenieur.de')
+		expect(source).toMatchObject({ group: 'science', language: 'de', hosted: true, fetch: 'rss' })
+		const item = { id: 'iss', title: 'Silvester auf der ISS', url: 'https://www.ingenieur.de/iss/' }
+		const now = Date.now()
+		const fetch = vi
+			.fn()
+			.mockResolvedValueOnce(Response.json({ generatedAt: now, items: [item] }))
+			.mockResolvedValueOnce(Response.json({ generatedAt: now - HOSTED_MAX_AGE_MS, items: [item] }))
+		vi.stubGlobal('fetch', fetch)
+		const adapter = adapterFor(source.id)
+		expect(await adapter.fetch({ priority: 'high' })).toEqual([item])
+		expect(fetch).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining('/data-ingenieur/feed.json'),
+			expect.objectContaining({ credentials: 'omit', priority: 'high' })
+		)
+		expect(isAvailable(source)).toBe(true)
+		await expect(adapter.fetch({ priority: 'low' })).rejects.toThrow('too old')
+		expect(isAvailable(source)).toBe(false)
+	})
+
 	it('requests only the required fields under each publication’s home path', async () => {
 		const fetch = vi.fn(async () => Response.json([]))
 		vi.stubGlobal('fetch', fetch)
 		for (const { id, home } of PUBLICATIONS) {
 			await adapterFor(id).fetch({ priority: 'low' })
-			const dates = ['graffica', 'ingenieur'].includes(id) ? 'date_gmt' : 'date_gmt,modified_gmt'
+			const dates = id === 'graffica' ? 'date_gmt' : 'date_gmt,modified_gmt'
 			expect(fetch).toHaveBeenLastCalledWith(
 				`${home}wp-json/wp/v2/posts?per_page=${LIMIT}&_fields=id,link,title,${dates},excerpt`,
 				expect.objectContaining({ credentials: 'omit', priority: 'low' })
