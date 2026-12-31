@@ -20,9 +20,10 @@ describe('source languages', () => {
 	it('requests only the required fields under each publication’s home path', async () => {
 		const fetch = vi.fn(async () => Response.json([]))
 		vi.stubGlobal('fetch', fetch)
-		for (const { id, home } of PUBLICATIONS) {
+		for (const { id, home, hosted } of PUBLICATIONS) {
+			if (hosted) continue
 			await adapterFor(id).fetch({ priority: 'low' })
-			const dates = ['graffica', 'ingenieur'].includes(id) ? 'date_gmt' : 'date_gmt,modified_gmt'
+			const dates = id === 'graffica' ? 'date_gmt' : 'date_gmt,modified_gmt'
 			expect(fetch).toHaveBeenLastCalledWith(
 				`${home}wp-json/wp/v2/posts?per_page=${LIMIT}&_fields=id,link,title,${dates},excerpt`,
 				expect.objectContaining({ credentials: 'omit', priority: 'low' })

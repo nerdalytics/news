@@ -117,7 +117,7 @@ const sites: readonly Publication[] = [
 	},
 	{
 		id: 'ingenieur',
-		group: 'science',
+		group: 'news',
 		language: 'de',
 		name: 'ingenieur.de',
 		tagline: m.taglines.ingenieur,
@@ -125,6 +125,7 @@ const sites: readonly Publication[] = [
 		icon: 'https://www.ingenieur.de/wp-content/uploads/2026/10/icon-512-300x300.png',
 		accent: ['#166963', '#72d4c7'],
 		home: 'https://www.ingenieur.de/',
+		hosted: true,
 	},
 	{
 		id: 'trustmyscience',
@@ -186,6 +187,6 @@ export const PUBLICATIONS: readonly SourceMeta[] = sites.map((site) => ({
 	...site,
 	badge: [site.accent[0], '#ffffff'],
 	comments: false,
-	fetch: 'browser',
+	fetch: site.hosted ? 'rss' : 'browser',
 	ttl: 30,
 }))

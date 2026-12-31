@@ -272,9 +272,10 @@ const translated = <span className="badge" title={m.common.search}>{source.name}
 			sources: [
 				{ id: 'hn', mark: 'H', group: 'news', language: 'en', hosted: true, cron: '0 */12 * * *' },
 				{ id: 'hn', mark: 'H', group: 'news', language: 'en', fetch: 'browser' },
+				{ id: 'hn', mark: 'H', group: 'news', language: 'de', hosted: true, cron: '0 * * * *' },
 			],
 			groups: ['news'],
-			languages: ['en'],
+			languages: ['en', 'de'],
 			taglines: ['old'],
 		},
 		messages: {

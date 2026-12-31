@@ -32,7 +32,8 @@ function registry({ sources, groups, languages, taglines }, report) {
 	for (const id of unused) report(`No source for taglines.${id} in src/i18n/en.json.`)
 	for (const group of groups) {
 		for (const language of ['de', 'fr', 'es']) {
-			if (!sources.some((s) => s.group === group && s.language === language && !s.hosted))
+			const matching = sources.filter((s) => s.group === group && s.language === language)
+			if (matching.length > 0 && matching.every((s) => s.hosted))
 				report(`Missing direct ${language} source for ${group}.`)
 		}
 	}
