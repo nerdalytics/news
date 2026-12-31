@@ -4,7 +4,21 @@ import { recordHeat, temperature } from '../src/temperature.ts'
 import { HOUR } from '../src/time.ts'
 import { createSourceList } from '../src/ui/source-list.ts'
 
-afterEach(() => document.body.replaceChildren())
+const { opened } = vi.hoisted(() => ({ opened: [] as HTMLDialogElement[] }))
+
+vi.mock('../src/ui/blocklist-dialog.ts', () => ({
+	openBlocklistDialog: (id: string) => {
+		const dialog = document.createElement('dialog')
+		dialog.dataset.source = id
+		opened.push(dialog)
+		return dialog
+	},
+}))
+
+afterEach(() => {
+	document.body.replaceChildren()
+	opened.length = 0
+})
 
 beforeEach(() => {
 	localStorage.clear()
@@ -59,6 +73,22 @@ describe('source list reconcile', () => {
 		expect(filter.classList.contains('has-filter')).toBe(true)
 		expect(filter.getAttribute('aria-label')).toBe('Hacker News has active filters')
 	})
+
+	it('highlights the row while its filter dialog is open', () => {
+		const source = list()
+		source.render(settings)
+		const row = source.nodes[0].querySelector<HTMLElement>('.src[data-id="hn"]')!
+		const other = source.nodes[0].querySelector<HTMLElement>('.src[data-id="github"]')!
+		expect(row.classList.contains('is-highlighted')).toBe(false)
+		row.querySelector<HTMLButtonElement>('.src-filter')!.click()
+		expect(opened).toHaveLength(1)
+		expect(opened[0]!.dataset.source).toBe('hn')
+		expect(row.classList.contains('is-highlighted')).toBe(true)
+		expect(other.classList.contains('is-highlighted')).toBe(false)
+		opened[0]!.dispatchEvent(new Event('close'))
+		expect(row.classList.contains('is-highlighted')).toBe(false)
+	})
+
 	it('keeps new rows locked during a search and restores all drag handles on clearing', () => {
 		const source = list()
 		source.render(settings.slice(0, 1))

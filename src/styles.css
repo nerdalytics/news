@@ -1404,6 +1404,10 @@ button {
 	overflow-wrap: anywhere;
 }
 
+.src.is-highlighted .src-name {
+	font-weight: 700;
+}
+
 .src-tag {
 	color: var(--muted);
 	font-size: 0.6875rem;

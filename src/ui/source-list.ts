@@ -103,7 +103,15 @@ function renderRow(
 	filter.setAttribute('aria-haspopup', 'dialog')
 	filter.addEventListener('click', () => {
 		const dialog = openBlocklistDialog(source.id)
-		dialog.addEventListener('close', () => updateFilter(filter, source), { once: true })
+		row.classList.add('is-highlighted')
+		dialog.addEventListener(
+			'close',
+			() => {
+				row.classList.remove('is-highlighted')
+				updateFilter(filter, source)
+			},
+			{ once: true }
+		)
 	})
 
 	const handle = el('button', 'handle')
