@@ -1378,6 +1378,22 @@ export const SOURCES: readonly SourceMeta[] = [
 		ttl: 30,
 	},
 	{
+		id: 'ingenieur',
+		group: 'science',
+		language: 'de',
+		name: 'ingenieur.de',
+		tagline: m.taglines.ingenieur,
+		mark: 'IN',
+		badge: ['#166963', '#ffffff'],
+		icon: 'https://www.ingenieur.de/wp-content/uploads/2026/10/icon-512-300x300.png',
+		accent: ['#166963', '#72d4c7'],
+		home: 'https://www.ingenieur.de/',
+		comments: false,
+		fetch: 'rss',
+		hosted: true,
+		ttl: 30,
+	},
+	{
 		id: 'spectrum',
 		group: 'science',
 		language: 'en',
@@ -1662,10 +1678,7 @@ export function sourceById(id: string): SourceMeta | undefined {
 
 const ADAPTERS: Record<string, SourceAdapter> = {
 	...Object.fromEntries(
-		PUBLICATIONS.map(({ id, home }) => [
-			id,
-			wordpress(home, id !== 'graffica' && id !== 'ingenieur'),
-		])
+		PUBLICATIONS.map(({ id, home }) => [id, wordpress(home, id !== 'graffica')])
 	),
 	fedditdach: community('https://lemmy.world', 'dach@feddit.org'),
 	jlaifrance: community('https://jlai.lu', 'france'),

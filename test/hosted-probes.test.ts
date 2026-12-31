@@ -58,6 +58,7 @@ const PROBES = [
 	['rustsec', 'https://rustsec.org/feed.xml'],
 	['heise', 'https://www.heise.de/security/rss/news-atom.xml'],
 	['golem', 'https://rss.golem.de/rss.php?feed=RSS2.0'],
+	['ingenieur', 'https://www.ingenieur.de/feed/'],
 	['slashdot', 'https://rss.slashdot.org/Slashdot/slashdotMain'],
 	['spectrum', 'https://spectrum.ieee.org/feeds/feed.rss'],
 	['spectrumai', 'https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss'],
