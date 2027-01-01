@@ -40,8 +40,8 @@ export function feed(
 				...options,
 			})
 		)
-	const click = () =>
-		link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+	const click = (detail = 1) =>
+		link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }))
 	const hint = () => root.querySelector('.swipe-hint.is-visible')?.textContent
 	return { root, row, link, pointer, click, capture, onAction, hint }
 }

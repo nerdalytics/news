@@ -14,7 +14,7 @@ function settingsSection(): HTMLDetailsElement {
 	return requiredElement<HTMLDetailsElement>('details.sheet-section', sheet())
 }
 
-it('keeps the source controls and Settings outside the scrolling list', () => {
+it('keeps one source scroller with a compact toolbar and separate Settings', () => {
 	openManageDialog()
 	const toggle = sourcesToggle()
 	const sources = requiredElement<HTMLElement>('.sources-wrap', sheet())
@@ -25,16 +25,14 @@ it('keeps the source controls and Settings outside the scrolling list', () => {
 	expect(toggle.getAttribute('aria-controls')).toBe(sources.id)
 	expect(sources.hidden).toBe(false)
 	expect(body.contains(row('hn'))).toBe(true)
-	for (const selector of [
-		'.src-search',
-		'.source-sort',
-		'.strip-row',
-		'.language-filter',
-		'.src-legend',
-	]) {
-		const control = sources.querySelector(selector)
-		expect(control).not.toBeNull()
-		expect(body.contains(control)).toBe(false)
+	const toolbar = requiredElement('.src-search-wrap', body)
+	expect(body.firstElementChild).toBe(toolbar)
+	for (const selector of ['.src-search', '.source-sort', '.order-undo']) {
+		expect(toolbar.querySelector(selector)).not.toBeNull()
+	}
+	for (const selector of ['.src-search-note', '.strip-row', '.language-filter', '.src-legend']) {
+		expect(body.querySelector(selector)).not.toBeNull()
+		expect(toolbar.querySelector(selector)).toBeNull()
 	}
 	expect(sources.nextElementSibling).toBe(settingsSection())
 	expect(settingsSection().querySelector('summary')?.textContent).toBe('Settings')
@@ -46,13 +44,17 @@ it('collapses only Sources and restores the filtered list when reopened', () => 
 	const toggle = sourcesToggle()
 	const sources = requiredElement<HTMLElement>('.sources-wrap', sheet())
 	const search = requiredElement<HTMLInputElement>('.src-search', sources)
+	const body = requiredElement<HTMLElement>('.sheet-body', sources)
 	search.value = 'github'
 	search.dispatchEvent(new Event('input'))
+	body.scrollTop = 90
 	toggle.click()
 	expect(sources.hidden).toBe(true)
 	expect(toggle.getAttribute('aria-expanded')).toBe('false')
 	expect(sources.contains(settingsSection())).toBe(false)
+	body.scrollTop = 0
 	toggle.click()
+	expect(body.scrollTop).toBe(90)
 	expect(sources.hidden).toBe(false)
 	expect(toggle.getAttribute('aria-expanded')).toBe('true')
 	expect(sheet().querySelector<HTMLInputElement>('.src-search')?.value).toBe('github')
@@ -114,14 +116,11 @@ it('keeps search at the top after using the search shortcut in Settings', () => 
 	openManageDialog('github')
 	const settings = settingsSection()
 	const body = requiredElement<HTMLElement>('.sheet-body', sheet())
-	const controls = requiredElement<HTMLElement>('.source-controls', sheet())
-	controls.scrollTop = 100
 	body.scrollTop = 500
 	settings.open = true
 	settings.dispatchEvent(new Event('toggle'))
 	requiredElement<HTMLButtonElement>('.find-source', sheet()).click()
 	expect(document.activeElement).toBe(sheet().querySelector('.src-search'))
-	expect(controls.scrollTop).toBe(0)
 	expect(settings.open).toBe(false)
 	settings.dispatchEvent(new Event('toggle'))
 	expect(body.scrollTop).toBe(0)

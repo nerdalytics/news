@@ -9,12 +9,12 @@ function tracked() {
 	return result
 }
 
-function pointer(node: Element, type: string, x: number, y: number): void {
+function pointer(node: Element, type: string, x: number, y: number, pointerId = 1): void {
 	node.dispatchEvent(
 		new PointerEvent(type, {
 			clientX: x,
 			clientY: y,
-			pointerId: 1,
+			pointerId,
 			isPrimary: true,
 			bubbles: true,
 		})
@@ -115,4 +115,44 @@ it('does not toggle or start a reorder from the blocklist button', () => {
 	expect(checked(source)).toBe(true)
 	expect(source.read().map(({ id }) => id)).toEqual(['hn', 'github'])
 	expect(onChange).not.toHaveBeenCalled()
+})
+
+it.each(['pointerup', 'pointercancel'])(
+	'ignores %s retargeted from a filter icon to the source row',
+	(ending) => {
+		const { source, onChange, onEnable } = tracked()
+		const row = requiredElement('.src[data-id="github"]', source.nodes[0])
+		const filter = requiredElement('.src-filter', row)
+		const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+		filter.append(icon)
+		pointer(icon, 'pointerdown', 10, 10)
+		pointer(row, ending, 10, 10)
+		row.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, cancelable: true }))
+		expect(source.read()).toEqual(settings)
+		expect(onChange).not.toHaveBeenCalled()
+		expect(onEnable).not.toHaveBeenCalled()
+	}
+)
+
+it('requires the press and release to belong to the same source checkbox', () => {
+	const { source, onChange } = tracked()
+	const name = requiredElement('.src[data-id="hn"] .src-name', source.nodes[0])
+	const other = requiredElement('.src[data-id="github"]', source.nodes[0])
+	pointer(name, 'pointerdown', 10, 10)
+	pointer(other, 'pointerup', 10, 10)
+	expect(source.read()).toEqual(settings)
+	expect(onChange).not.toHaveBeenCalled()
+})
+
+it('ignores a different pointer without losing the original tap', () => {
+	const { source, onChange } = tracked()
+	const row = requiredElement('.src[data-id="hn"]', source.nodes[0])
+	const name = requiredElement('.src-name', row)
+	pointer(name, 'pointerdown', 10, 10)
+	pointer(name, 'pointermove', 60, 10, 2)
+	pointer(row, 'pointerup', 10, 10, 2)
+	expect(onChange).not.toHaveBeenCalled()
+	pointer(row, 'pointerup', 10, 10)
+	expect(checked(source)).toBe(false)
+	expect(onChange).toHaveBeenCalledTimes(1)
 })

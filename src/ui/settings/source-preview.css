@@ -36,25 +36,18 @@
 	scale: var(--preview-scale);
 }
 
-.order-feedback {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.25rem 0.75rem;
+.order-status {
+	color: var(--muted);
 	font-size: 0.75rem;
 }
 
-.order-status {
-	color: var(--muted);
-}
-
-.order-undo {
-	min-height: var(--tap);
-	padding-inline: 0.5rem;
-	border-radius: 10px;
+.order-undo:not([hidden]) {
+	display: grid;
+	place-items: center;
+	min-width: var(--tap);
+	border-radius: 14px;
+	color: var(--accent);
 	background: var(--surface-strong);
-	pointer-events: auto;
 }
 
 .src-dot {

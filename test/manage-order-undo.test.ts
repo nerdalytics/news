@@ -68,6 +68,25 @@ it('remembers the last manual move and announces the restored order', () => {
 	expect(undo().hidden).toBe(true)
 })
 
+it('keeps Undo beside Sort and returns focus there when the status is scrolled away', () => {
+	recordRead('github')
+	openManageDialog()
+	sort()
+	const body = requiredElement<HTMLElement>('.sheet-body', sheet())
+	const toolbar = requiredElement<HTMLElement>('.src-search-wrap', body)
+	body.scrollTop = 600
+	toolbar.getBoundingClientRect = () => new DOMRect(0, 0, 320, 56)
+	expect(undo().parentElement).toBe(toolbar)
+	expect(undo().getAttribute('aria-label')).toBe('Restore the previous source order')
+	expect(undo().title).toBe('Undo')
+	expect(undo().hidden).toBe(false)
+	undo().click()
+	expect(undo().hidden).toBe(true)
+	expect(ids()).toEqual(['hn', 'github'])
+	expect(body.scrollTop).toBe(600)
+	expect(document.activeElement).toBe(toolbar.querySelector('.source-sort'))
+})
+
 it('undoes a shuffle and preserves a later bulk enable', () => {
 	updateSettings({
 		sources: [

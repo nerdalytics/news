@@ -35,9 +35,18 @@
 }
 
 #manage-sheet {
+	--section-head-h: clamp(var(--tap), 8dvh, 56px);
 	--source-row-height: calc(var(--tap) + 2.75rem + 2px);
 	height: calc(100dvh - var(--safe-top) - 24px);
 	padding-bottom: var(--safe-bottom);
+}
+
+#manage-sheet .sheet-head {
+	padding-block: clamp(0.25rem, 5dvh - 1rem, 1.5rem) clamp(0.25rem, 5dvh - 1rem, 1.25rem);
+}
+
+#manage-sheet .sheet-head h2 {
+	line-height: 1.1;
 }
 
 #manage-sheet:has(.sources-wrap:not([hidden])) .find-source {
@@ -54,7 +63,7 @@
 	gap: var(--gap-s);
 	background: var(--surface-strong);
 	border-radius: 14px;
-	padding-inline: 0.875rem;
+	padding-inline: clamp(0.5rem, 4cqi - 0.25rem, 0.875rem);
 	font-size: 0.875rem;
 }
 
@@ -116,14 +125,11 @@
 	min-height: 0;
 }
 
-.source-controls {
-	padding-inline: var(--gutter);
-	overflow: hidden auto;
-}
-
 .sources-wrap > .sheet-body {
-	flex: 1 1 var(--source-row-height);
+	--source-search-height: max(3rem, var(--tap));
+	flex: 1;
 	padding: 0 var(--gutter) 1.5rem;
+	scroll-padding-top: calc(var(--source-search-height) + 2 * var(--gap-xs));
 }
 
 .sheet-section[open] {
