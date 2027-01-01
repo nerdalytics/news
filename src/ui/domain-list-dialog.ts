@@ -4,28 +4,14 @@ import { dialogCloseButton, el, enableOutsideDismiss } from './dom.ts'
 
 export type DomainListKind = 'favorites' | 'blocked'
 
-export function openDomainListDialog(kind: DomainListKind): HTMLDialogElement {
-	const existing = document.querySelector<HTMLDialogElement>('.domain-list-sheet[open]')
-	if (existing) {
-		existing.querySelector<HTMLButtonElement>('.done')?.focus()
-		return existing
-	}
+function renderDomains(
+	kind: DomainListKind,
+	list: HTMLUListElement,
+	empty: HTMLElement,
+	status: HTMLElement,
+	done: HTMLButtonElement
+) {
 	const blocked = kind === 'blocked'
-	const dialog = el('dialog', 'sheet domain-list-sheet')
-	dialog.dataset.kind = kind
-	dialog.setAttribute('aria-labelledby', 'domain-list-title')
-	dialog.setAttribute('closedby', 'any')
-	const head = el('header', 'sheet-head')
-	const title = el('h2', undefined, blocked ? m.common.blocked : m.common.favorites)
-	title.id = 'domain-list-title'
-	const done = dialogCloseButton(dialog, 'link-btn done', m.common.done)
-	head.append(title, done)
-	const body = el('div', 'sheet-body domain-list-body')
-	const hint = el('p', 'domain-list-hint', blocked ? m.sites.blockedIntro : m.sites.favoriteIntro)
-	const list = el('ul', 'domain-list')
-	const empty = el('p', 'domain-list-empty')
-	const status = el('p', 'domain-list-status')
-	status.setAttribute('role', 'status')
 	const render = (removedIndex?: number): void => {
 		const domains = getSettings()[kind]
 		const buttons: HTMLButtonElement[] = []
@@ -62,6 +48,31 @@ export function openDomainListDialog(kind: DomainListKind): HTMLDialogElement {
 			(buttons[Math.min(removedIndex, buttons.length - 1)] ?? done).focus()
 	}
 	render()
+}
+
+export function openDomainListDialog(kind: DomainListKind): HTMLDialogElement {
+	const existing = document.querySelector<HTMLDialogElement>('.domain-list-sheet[open]')
+	if (existing) {
+		existing.querySelector<HTMLButtonElement>('.done')?.focus()
+		return existing
+	}
+	const blocked = kind === 'blocked'
+	const dialog = el('dialog', 'sheet domain-list-sheet')
+	dialog.dataset.kind = kind
+	dialog.setAttribute('aria-labelledby', 'domain-list-title')
+	dialog.setAttribute('closedby', 'any')
+	const head = el('header', 'sheet-head')
+	const title = el('h2', undefined, blocked ? m.common.blocked : m.common.favorites)
+	title.id = 'domain-list-title'
+	const done = dialogCloseButton(dialog, 'link-btn done', m.common.done)
+	head.append(title, done)
+	const body = el('div', 'sheet-body domain-list-body')
+	const hint = el('p', 'domain-list-hint', blocked ? m.sites.blockedIntro : m.sites.favoriteIntro)
+	const list = el('ul', 'domain-list')
+	const empty = el('p', 'domain-list-empty')
+	const status = el('p', 'domain-list-status')
+	status.setAttribute('role', 'status')
+	renderDomains(kind, list, empty, status, done)
 	body.append(hint, list, empty, status)
 	dialog.append(head, body)
 	dialog.addEventListener('close', () => dialog.remove(), { once: true })

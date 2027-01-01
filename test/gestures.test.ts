@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSwipe } from '../src/settings.ts'
+import { parseSwipe } from '../src/storage/settings-codecs.ts'
 import {
 	BAR_BOTTOM_ZONE_PX,
 	BAR_TOLERANCE_PX,
@@ -25,7 +25,9 @@ import {
 	swipeTrack,
 } from '../src/ui/gestures.ts'
 
-describe('swipe', () => {
+const NON_WHITESPACE = /\S/
+
+describe('swipe distance and actions', () => {
 	const all: SwipeSettings = { left: 'read', leftLong: 'hide', right: 'unread', rightLong: 'block' }
 
 	it('tells short from long swipes by distance', () => {
@@ -66,7 +68,9 @@ describe('swipe', () => {
 		expect(swipeTrack(30, leftOnly)).toBeUndefined()
 		expect(swipeAction(200, leftOnly)).toBeUndefined()
 	})
+})
 
+describe('swipe recognition and preferences', () => {
 	it('starts only for a clearly horizontal movement beyond the slop', () => {
 		expect(startsSwipe(SLOP_PX, 0)).toBe(false)
 		expect(startsSwipe(SLOP_PX + 1, 0)).toBe(true)
@@ -86,12 +90,14 @@ describe('swipe', () => {
 			'browser',
 		])
 		for (const action of SWIPE_ACTIONS) {
-			expect(SWIPE_DESCRIPTIONS[action]).toMatch(/\S/)
-			expect(SWIPE_LABELS[action]).toMatch(/\S/)
+			expect(SWIPE_DESCRIPTIONS[action]).toMatch(NON_WHITESPACE)
+			expect(SWIPE_LABELS[action]).toMatch(NON_WHITESPACE)
 			expect(swipeAction(-64, parseSwipe(`left_${action}`))).toBe(action)
 		}
 	})
+})
 
+describe('source navigation', () => {
 	it('switches the source with the next and previous actions', () => {
 		const navigate: SwipeSettings = { left: 'next', right: 'previous' }
 		expect(swipeAction(-SWIPE_SHORT_PX, navigate)).toBe('next')

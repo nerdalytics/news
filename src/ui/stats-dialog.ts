@@ -1,9 +1,8 @@
-import { decimal, language, locale, m, message } from '../i18n/index.ts'
+import { decimal, locale, m, message } from '../i18n/index.ts'
 import { MAX_SEARCH_LENGTH, searchText } from '../validation.ts'
+import { libraries } from './stats-library.ts'
+import { disclosure, metric, number } from './stats-metrics.ts'
 import './stats.css'
-import { hiddenCount, showAllHidden } from '../hidden.ts'
-import { readCount } from '../read.ts'
-import { getSettings, updateSettings } from '../settings.ts'
 import { SOURCES } from '../sources/index.ts'
 import { GROUPS, type SourceMeta } from '../sources/types.ts'
 import {
@@ -19,10 +18,8 @@ import {
 } from '../stats.ts'
 import { cadenceFactor, temperatures } from '../temperature.ts'
 import { dialogCloseButton, el, enableOutsideDismiss, mountBadgeIcon } from './dom.ts'
-import { type DomainListKind, openDomainListDialog } from './domain-list-dialog.ts'
 import { frequencySection } from './frequency.ts'
 
-const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 })
 const PERIOD_SHORT_LABELS: Record<Period, string> = {
 	day: m.stats.today,
 	week: m.stats.week,
@@ -35,13 +32,6 @@ interface SourceActivity {
 	source: SourceMeta
 	bucket: Bucket
 	heat: number
-}
-
-function metric(label: string, value: string, note?: string): HTMLDivElement {
-	const card = el('div', 'stats-metric')
-	card.append(el('dt', 'stats-label', label), el('dd', 'stats-value', value))
-	if (note) card.append(el('dd', 'stats-note', note))
-	return card
 }
 
 function counters(bucket: Bucket, averages = false, now = Date.now()): HTMLDListElement {
@@ -72,14 +62,6 @@ function section(title: string, className: string, id: string): HTMLElement {
 	heading.id = id
 	node.setAttribute('aria-labelledby', id)
 	node.append(heading)
-	return node
-}
-
-function disclosure(title: string, className: string): HTMLDetailsElement {
-	const node = el('details', `stats-section ${className}`)
-	const summary = el('summary', 'stats-section-head')
-	summary.append(el('h3', 'stats-heading', title))
-	node.append(summary)
 	return node
 }
 
@@ -116,68 +98,6 @@ function activity(store: StatsStore, now: number): HTMLElement {
 	}
 	selectPeriod('week')
 	node.append(periods, content)
-	return node
-}
-
-function libraries(): HTMLElement {
-	const node = disclosure(m.stats.saved, 'stats-library')
-	const list = el('dl', 'stats-library-grid')
-	const hidden = el('div', 'stats-metric stats-hidden')
-	const renderHidden = (): void => {
-		const count = hiddenCount()
-		hidden.replaceChildren(
-			el('dt', 'stats-label', m.stats.hidden),
-			el('dd', 'stats-value', number.format(count))
-		)
-		if (count === 0) return
-		const action = el('dd', 'stats-note')
-		const restore = el('button', 'link-btn stats-restore', m.stats.restore)
-		restore.type = 'button'
-		restore.addEventListener('click', () => {
-			showAllHidden()
-			updateSettings({})
-			renderHidden()
-			hidden.focus()
-		})
-		action.append(restore)
-		hidden.append(action)
-	}
-	hidden.tabIndex = -1
-	hidden.setAttribute('aria-live', 'polite')
-	renderHidden()
-	const domainMetric = (kind: DomainListKind, label: string): HTMLElement => {
-		const card = metric(label, number.format(getSettings()[kind].length))
-		const action = el('dd', 'stats-note')
-		const button = el('button', 'link-btn stats-manage-domains', m.stats.manage)
-		button.type = 'button'
-		button.dataset.kind = kind
-		button.setAttribute(
-			'aria-label',
-			message(m.stats.manageLabel, {
-				label: language === 'de' ? label : label.toLocaleLowerCase(locale),
-			})
-		)
-		button.addEventListener('click', () => {
-			openDomainListDialog(kind).addEventListener(
-				'close',
-				() => {
-					const value = card.querySelector('.stats-value')
-					if (value) value.textContent = number.format(getSettings()[kind].length)
-				},
-				{ once: true }
-			)
-		})
-		action.append(button)
-		card.append(action)
-		return card
-	}
-	list.append(
-		hidden,
-		domainMetric('favorites', m.common.favorites),
-		domainMetric('blocked', m.common.blocked),
-		metric(m.stats.links, number.format(readCount()), m.stats.limit)
-	)
-	node.append(list)
 	return node
 }
 

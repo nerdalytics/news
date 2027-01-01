@@ -1,8 +1,7 @@
 import { ast, defineRule, nodeKinds, registerDiagnostic } from '@biomejs/runtime/plugin'
+import { validSourceId } from './source-id.js'
 
 const declarations = nodeKinds('JS_VARIABLE_DECLARATOR')
-const idPattern = /^[a-z0-9]+$/
-const apiSources = new Set(['lobsters', 'producthunt', 'cisakev', 'discuit'])
 
 function fields(node) {
 	const entries = new Map()
@@ -17,14 +16,32 @@ function literal(node) {
 	return node?.text.replace(/^['"]|['"]$/g, '')
 }
 
+function checkFetchLabel(node, source, id) {
+	const declaration = node.parent?.parent?.parent?.parent
+	if (
+		!source.has('fetch') &&
+		!source.has('hosted') &&
+		declaration?.variableAnnotation?.ty?.text === 'readonly Publication[]'
+	)
+		return
+	const fetch = literal(source.get('fetch'))
+	const hosted = source.get('hosted')?.text === 'true'
+	if (hosted ? !['api', 'rss'].includes(fetch) : fetch !== 'browser')
+		registerDiagnostic(
+			source.get('fetch') ?? node,
+			'error',
+			`Set the fetch label for ${id} to ${hosted ? 'api or rss' : 'browser'}.`
+		)
+}
+
 export const sourceMetadata = defineRule({
 	query: ast('JS_OBJECT_EXPRESSION'),
 	run(node, { filePath }) {
-		if (!filePath.endsWith('index.ts') && !filePath.endsWith('publications.ts')) return
+		if (!filePath.replaceAll('\\', '/').includes('/src/sources/')) return
 		const source = fields(node)
 		if (!source.has('tagline') && !source.has('mark')) return
 		const id = literal(source.get('id'))
-		if (!id || !idPattern.test(id)) {
+		if (!validSourceId(id)) {
 			registerDiagnostic(
 				source.get('id') ?? node,
 				'error',
@@ -38,15 +55,8 @@ export const sourceMetadata = defineRule({
 				'error',
 				`Use m.taglines.${id} for this source.`
 			)
-		if (filePath.endsWith('publications.ts')) return
-		const method =
-			source.get('hosted')?.text === 'true' ? (apiSources.has(id) ? 'api' : 'rss') : 'browser'
-		if (literal(source.get('fetch')) !== method)
-			registerDiagnostic(
-				source.get('fetch') ?? node,
-				'error',
-				`Set the fetch label for ${id} to ${method}.`
-			)
+
+		checkFetchLabel(node, source, id)
 	},
 })
 
@@ -64,6 +74,34 @@ export const gaugeStyles = defineRule({
 	},
 })
 
+function gestureLimits(node, values) {
+	for (const [max, threshold] of [
+		['SWIPE_MAX_PX', 'SWIPE_LONG_PX'],
+		['PULL_MAX_PX', 'PULL_COMMIT_PX'],
+	]) {
+		const limit = values.get(max)
+		if (!(Number(limit?.text) > Number(values.get(threshold)?.text)))
+			registerDiagnostic(limit ?? node, 'error', `Keep ${max} above ${threshold}.`)
+	}
+}
+
+function temperatureLimits(node, values) {
+	const windows = values.get('WINDOWS')
+	if (Array.from(windows?.elements ?? []).length !== 7)
+		registerDiagnostic(
+			windows ?? node,
+			'error',
+			'Keep seven heat windows in the stored temperature format.'
+		)
+	const heat = fields(values.get('HEAT') ?? {})
+	if (!(Number(heat.get('hide')?.text) < Number(heat.get('block')?.text)))
+		registerDiagnostic(
+			heat.get('hide') ?? node,
+			'error',
+			'Hiding an entry must cool its source more than blocking it.'
+		)
+}
+
 export const readerLimits = defineRule({
 	query: ast('JS_MODULE'),
 	run(node, { filePath }) {
@@ -73,30 +111,8 @@ export const readerLimits = defineRule({
 			const expr = child.initializer?.expression
 			if (expr) values.set(child.id.text, expr.kind === 'TS_AS_EXPRESSION' ? expr.expression : expr)
 		}
-		if (filePath.endsWith('gestures.ts')) {
-			for (const [max, threshold] of [
-				['SWIPE_MAX_PX', 'SWIPE_LONG_PX'],
-				['PULL_MAX_PX', 'PULL_COMMIT_PX'],
-			]) {
-				const limit = values.get(max)
-				if (!(Number(limit?.text) > Number(values.get(threshold)?.text)))
-					registerDiagnostic(limit ?? node, 'error', `Keep ${max} above ${threshold}.`)
-			}
-			return
-		}
-		const windows = values.get('WINDOWS')
-		if (Array.from(windows?.elements ?? []).length !== 7)
-			registerDiagnostic(
-				windows ?? node,
-				'error',
-				'Keep seven heat windows in the stored temperature format.'
-			)
-		const heat = fields(values.get('HEAT') ?? {})
-		if (!(Number(heat.get('hide')?.text) < Number(heat.get('block')?.text)))
-			registerDiagnostic(
-				heat.get('hide') ?? node,
-				'error',
-				'Hiding an entry must cool its source more than blocking it.'
-			)
+
+		if (filePath.endsWith('gestures.ts')) gestureLimits(node, values)
+		else temperatureLimits(node, values)
 	},
 })

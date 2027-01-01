@@ -1,4 +1,4 @@
-import { byPublication, revision } from '../../../src/publication.ts'
+import { byPublication, revision } from '../../../src/article-dates.ts'
 import { decodeXml, getText } from '../lib.mjs'
 
 const ALTERNATE_LINK_PATTERN = /<link[^>]*rel="alternate"[^>]*href="([^"]+)"/

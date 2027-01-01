@@ -1,0 +1,82 @@
+.onboarding {
+	display: none;
+	grid-template-rows: minmax(0, 1fr) auto;
+	width: min(calc(100% - 1rem - 2 * var(--safe-inline)), var(--onboarding-width));
+	max-width: 100%;
+	max-height: min(
+		calc(100dvh - var(--safe-top) - var(--safe-bottom) - 1.5rem),
+		var(--onboarding-height)
+	);
+	margin: auto;
+	padding: 0;
+	overflow: hidden;
+	color: var(--text);
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: var(--sheet-radius);
+	box-shadow: 0 16px 60px rgb(0 0 0 / 0.3);
+}
+
+.onboarding[open] {
+	display: grid;
+}
+
+.onboarding::backdrop {
+	background: var(--bg);
+}
+
+.onboarding-body {
+	position: relative;
+	min-height: 0;
+	padding: calc(var(--safe-top) + 32px) var(--gutter) 16px;
+	overflow: hidden auto;
+	@supports (overscroll-behavior: contain) {
+		overscroll-behavior: contain;
+	}
+}
+
+.onboarding-mark {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.onboarding-mark button {
+	min-height: var(--tap);
+	font-size: 0.875rem;
+}
+
+.onboarding h1 {
+	margin: 20px 0 8px;
+	font-family: var(--editorial);
+	font-size: clamp(2rem, 4vw, 3rem);
+	font-weight: 500;
+	letter-spacing: -0.05em;
+	line-height: 1.1;
+}
+
+.onboarding-intro {
+	margin-bottom: 20px;
+	color: var(--muted);
+}
+
+.onboarding-foot {
+	display: grid;
+	gap: 10px;
+	padding: 12px var(--gutter) calc(var(--safe-bottom) + 16px);
+	border-top: 1px solid var(--line);
+	background: var(--surface);
+}
+
+.onboarding-foot .primary-btn {
+	justify-self: center;
+	width: min(100%, 28rem);
+}
+
+.onboarding-hint {
+	color: var(--muted);
+	font-size: 0.875rem;
+	text-align: center;
+}

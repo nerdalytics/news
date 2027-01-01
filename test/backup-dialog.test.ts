@@ -3,6 +3,7 @@ import { exportBackup, MAX_BACKUP_BYTES } from '../src/backup.ts'
 import { readCookie, replaceCookie } from '../src/cookies.ts'
 import { m } from '../src/i18n/index.ts'
 import { openBackupDialog } from '../src/ui/backup-dialog.ts'
+import { required, requiredElement } from './required.ts'
 
 beforeEach(() => {
 	HTMLDialogElement.prototype.showModal = function () {
@@ -22,21 +23,21 @@ afterEach(() => {
 
 function importer() {
 	const sheet = openBackupDialog()
-	const input = sheet.querySelector('input')!
-	const status = sheet.querySelector('[role=status]')!
-	const restore = sheet.querySelector<HTMLButtonElement>('.warning-btn')!
-	const choose = sheet.querySelector<HTMLButtonElement>('.secondary-btn')!
+	const input = requiredElement('input', sheet)
+	const status = requiredElement('[role=status]', sheet)
+	const restore = requiredElement<HTMLButtonElement>('.warning-btn', sheet)
+	const choose = requiredElement<HTMLButtonElement>('.secondary-btn', sheet)
 	async function select(file: Pick<File, 'size' | 'text'>) {
 		Object.defineProperty(input, 'files', { value: [file], configurable: true })
 		input.dispatchEvent(new Event('change'))
-		await vi.waitFor(() => expect(choose.disabled).toBe(false))
+		await vi.waitUntil(() => !choose.disabled)
 	}
 	return { select, status, restore, input, choose, sheet }
 }
 
 it('opens the file picker, handles cancellation and removes the closed dialog', () => {
 	const { input, choose, sheet, restore } = importer()
-	const pick = vi.spyOn(input, 'click').mockImplementation(() => {})
+	const pick = vi.spyOn(input, 'click').mockImplementation(() => undefined)
 	choose.click()
 	expect(pick).toHaveBeenCalledOnce()
 	input.dispatchEvent(new Event('change'))
@@ -51,7 +52,7 @@ it('warns about an export failure and withdraws a pending restore', async () => 
 	await select(new File([exportBackup()], 'saved.json'))
 	expect(restore.hidden).toBe(false)
 	localStorage.setItem('thenews:read:v1', 'invalid')
-	sheet.querySelector<HTMLButtonElement>('.primary-btn')!.click()
+	requiredElement<HTMLButtonElement>('.primary-btn', sheet).click()
 	expect(status.textContent).toBe(m.backup.exportError)
 	expect(restore.hidden).toBe(true)
 })
@@ -121,15 +122,15 @@ it('downloads a JSON snapshot and releases its temporary URL after a minute', as
 			static override revokeObjectURL = revoke
 		}
 	)
-	const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-	openBackupDialog().querySelector<HTMLButtonElement>('.primary-btn')!.click()
+	const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+	requiredElement<HTMLButtonElement>('.primary-btn', openBackupDialog()).click()
 	expect(click).toHaveBeenCalledOnce()
 	expect(click.mock.contexts[0]).toMatchObject({
 		download: 'TheNews-2026-12-17.json',
 		href: 'blob:backup',
 		isConnected: false,
 	})
-	const blob = create.mock.calls[0]![0]
+	const blob = required(create.mock.calls[0])[0]
 	expect(blob.type).toBe('application/json')
 	expect(JSON.parse(await blob.text()).preferences.thenews_sources).toBe('hn')
 	expect(revoke).not.toHaveBeenCalled()

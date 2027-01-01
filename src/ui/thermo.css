@@ -1,0 +1,34 @@
+.thermo {
+	display: block;
+	height: 100%;
+	width: auto;
+}
+
+.thermo-glass {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1;
+	opacity: 0.45;
+}
+
+.thermo-fill {
+	y: calc(var(--thermo-bottom) - var(--heat) * var(--thermo-tube));
+	height: calc(var(--heat) * var(--thermo-tube));
+	fill: hsl(calc((1 - var(--heat)) * var(--thermo-hue)) 80% 55%);
+}
+
+.thermo-bulb {
+	fill: hsl(calc((1 - var(--heat)) * var(--thermo-hue)) 80% 55%);
+}
+
+.src-thermo {
+	display: grid;
+	height: 30px;
+	aspect-ratio: 12 / 32;
+	place-items: center;
+	color: var(--muted);
+}
+
+.src-thermo.is-cold {
+	opacity: var(--dim-disabled);
+}

@@ -1,0 +1,130 @@
+.sheet.stats-sheet {
+	width: min(100%, 56rem);
+}
+
+.stats-body {
+	display: grid;
+	gap: clamp(24px, 3cqi, 36px);
+	padding-top: 16px;
+}
+
+.stats-heading {
+	margin: 0 0 12px;
+	font-size: 1.0625rem;
+	font-weight: 750;
+	letter-spacing: -0.02em;
+}
+
+.stats-periods {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 4px;
+	margin-bottom: 12px;
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	background: var(--surface);
+}
+
+.stats-period {
+	flex: 1 1 3rem;
+	min-height: 44px;
+	padding: 8px;
+	border-radius: 12px;
+	color: var(--muted);
+	font-size: 0.875rem;
+	font-weight: 600;
+	white-space: nowrap;
+	transition:
+		background-color var(--fast),
+		color var(--fast),
+		box-shadow var(--fast);
+}
+
+.stats-period[aria-pressed="true"] {
+	color: var(--accent);
+	background: var(--bg);
+	box-shadow: 0 2px 6px color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.stats-metrics,
+.stats-library-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+	gap: 0;
+	margin: 0;
+}
+
+.stats-metric {
+	display: grid;
+	grid-template-rows: subgrid;
+	grid-row: span 3;
+	align-content: start;
+	gap: 5px;
+	min-width: 0;
+	padding: 16px;
+	border-bottom: 1px solid var(--line);
+}
+
+.stats-label,
+.stats-note,
+.stats-explainer,
+.stats-cadence,
+.stats-result-count {
+	color: var(--muted);
+	font-size: 0.8125rem;
+	line-height: 1.55;
+}
+
+.stats-value {
+	margin: 0;
+	font-size: clamp(1.375rem, 1.1rem + 1cqi, 2rem);
+	font-weight: 750;
+	letter-spacing: -0.04em;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+
+.stats-metric dd {
+	margin: 0;
+}
+
+.stats-period-content :where(.stats-metric:first-child) {
+	border-bottom-color: var(--accent);
+}
+
+.stats-period-content :where(.stats-metric:first-child) .stats-value {
+	color: var(--accent);
+}
+
+.stats-library-grid {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.stats-library-grid .stats-metric {
+	grid-template-columns: minmax(0, 1fr) max-content;
+	grid-template-rows: auto auto;
+	grid-row: auto;
+	align-items: center;
+	padding: 0.75rem 0;
+}
+
+.stats-library-grid .stats-value {
+	font-size: 1.125rem;
+}
+
+.stats-library-grid .stats-note {
+	grid-column: 1 / -1;
+}
+
+.stats-library-grid .stats-metric:where(:last-child) {
+	border-bottom: 0;
+}
+
+.stats-restore,
+.stats-manage-domains {
+	min-height: 44px;
+	text-align: left;
+	font-size: 0.8125rem;
+}

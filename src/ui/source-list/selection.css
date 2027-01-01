@@ -1,0 +1,58 @@
+.check {
+	display: grid;
+	place-content: center;
+	flex: none;
+	width: 24px;
+	height: 24px;
+	margin: 0;
+	border-radius: 50%;
+	background: var(--surface-strong);
+	appearance: none;
+	cursor: pointer;
+	transition: background-color var(--micro);
+}
+
+.check::after {
+	content: "";
+	width: 11px;
+	height: 6px;
+	margin-top: -2px;
+	border: solid var(--on-accent);
+	border-width: 0 0 2px 2px;
+	rotate: -45deg;
+	opacity: 0;
+}
+
+.check:checked {
+	background: var(--accent);
+}
+
+.check:checked::after {
+	opacity: 1;
+}
+
+.handle {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: var(--tap);
+	height: var(--tap);
+	color: var(--muted);
+	cursor: grab;
+	touch-action: none;
+}
+
+.onboarding .bulk-toggle {
+	min-height: var(--tap);
+}
+
+.handle:disabled,
+.link-btn:disabled {
+	cursor: default;
+	touch-action: auto;
+	opacity: 0.5;
+}
+
+.is-dragging .handle {
+	cursor: grabbing;
+}

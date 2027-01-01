@@ -8,10 +8,12 @@ import {
 	replaceCookie,
 	writeCookie,
 } from '../src/cookies.ts'
+import { getSettings, subscribe, updateSettings } from '../src/settings.ts'
 
 afterEach(() => {
 	vi.restoreAllMocks()
 	vi.unstubAllGlobals()
+	localStorage.clear()
 	replaceCookie('thenews_theme', null)
 })
 
@@ -79,4 +81,35 @@ it('treats denied cookie access as absent preferences', () => {
 		throw new DOMException('Blocked', 'SecurityError')
 	})
 	expect(readCookie('thenews_theme')).toBeUndefined()
+})
+
+function denyWrite(): never {
+	throw new DOMException('Blocked', 'SecurityError')
+}
+
+it('keeps the rest of a settings patch and notifies once when a cookie write fails', () => {
+	const notify = vi.fn()
+	subscribe(notify)
+	vi.spyOn(document, 'cookie', 'set').mockImplementation(denyWrite)
+	const patch = { theme: 'dark', blocked: ['example.org'] } as const
+	updateSettings(patch)
+	expect(getSettings()).toMatchObject(patch)
+	expect(localStorage.getItem('thenews:blocked:v1')).toBe('["example.org"]')
+	expect(notify).toHaveBeenCalledOnce()
+	expect(notify).toHaveBeenCalledWith(getSettings())
+})
+
+it('tries document cookies when Cookie Store throws synchronously', () => {
+	vi.stubGlobal('cookieStore', { set: denyWrite })
+	writeCookie('thenews_theme', 'dark')
+	expect(readCookie('thenews_theme')).toBe('dark')
+})
+
+it('contains a denied fallback after a rejected preference write but propagates restore errors', async () => {
+	vi.stubGlobal('cookieStore', { set: vi.fn().mockRejectedValue(new Error('unavailable')) })
+	const setter = vi.spyOn(document, 'cookie', 'set').mockImplementation(denyWrite)
+	writeCookie('thenews_theme', 'dark')
+	await Promise.resolve()
+	expect(setter).toHaveBeenCalledOnce()
+	expect(() => replaceCookie('thenews_theme', 'dark')).toThrow('Blocked')
 })

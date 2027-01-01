@@ -1,0 +1,36 @@
+.pull {
+	position: fixed;
+	inset: 0 auto auto 50%;
+	z-index: 20;
+	display: grid;
+	place-items: center;
+	width: var(--tap);
+	height: var(--tap);
+	margin-top: var(--safe-top);
+	border-radius: 50%;
+	color: var(--muted);
+	background: var(--surface);
+	box-shadow: 0 2px 10px rgb(0 0 0 / 0.2);
+	--offset: calc(var(--pull, 0) * 1px);
+	translate: -50% calc(var(--offset) - 100% - var(--safe-top) - 12px);
+	transition:
+		translate var(--tick) ease,
+		rotate calc(var(--tick) * 10) linear,
+		color var(--fast),
+		scale var(--fast),
+		background-color var(--micro);
+}
+
+.pull.is-pulling {
+	transition: none;
+}
+
+.pull.is-ready {
+	color: var(--accent);
+	scale: 1.15;
+}
+
+.pull.is-refreshing {
+	--offset: var(--pull-rest);
+	color: var(--accent);
+}

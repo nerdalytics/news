@@ -2,19 +2,16 @@ import { parseCookies } from './cookies.ts'
 import { MAX_URL_LENGTH } from './feed-input.mjs'
 import { isLanguage } from './i18n/languages.ts'
 import { validPath } from './project.ts'
+import { COOKIE_NAMES, READER_KEYS, SEEN_PREFIX } from './storage/keys.ts'
 import { isSourceId } from './validation.ts'
 
-const READER_COOKIE_PATTERN =
-	/^thenews_(sources|newtab|swipe|theme|layout|desclines|status|blockedmode)$/
-const READER_DATA_PATTERN =
-	/^thenews:(stats|heat|read|seen|hidden|favorites|blocked|blocklists):v1(?:$|:)/
 const REFERENCE = /^[a-zA-Z0-9_.-]{1,64}$/
 const WELCOME_ANCHORS = new Set(['#sources', '#top', '#privacy'])
 
 function hasReaderCookie(): boolean {
 	try {
 		return Array.from(parseCookies(document.cookie).keys()).some((name) =>
-			READER_COOKIE_PATTERN.test(name)
+			COOKIE_NAMES.includes(name)
 		)
 	} catch {
 		return false
@@ -24,10 +21,19 @@ function hasReaderCookie(): boolean {
 function hasReaderData(): boolean {
 	if (hasReaderCookie()) return true
 	try {
-		return Object.keys(localStorage).some((key) => READER_DATA_PATTERN.test(key))
+		return Object.keys(localStorage).some(
+			(key) => READER_KEYS.includes(key) || key.startsWith(SEEN_PREFIX)
+		)
 	} catch {
 		return false
 	}
+}
+
+function queryField(key: string, value: string): string | undefined {
+	if (key === 'debug' && (value === '' || value === '1')) return 'debug'
+	if (key === 'lang' && (value === 'auto' || isLanguage(value))) return `lang=${value}`
+	if ((key === 'ref' || key === 'test') && REFERENCE.test(value)) return `${key}=${value}`
+	return undefined
 }
 
 export function navigationQuery(search: string): string {
@@ -35,10 +41,8 @@ export function navigationQuery(search: string): string {
 	const fields = new Map<string, string>()
 	for (const [key, value] of new URLSearchParams(search)) {
 		if (fields.has(key)) continue
-		if (key === 'debug' && (value === '' || value === '1')) fields.set(key, 'debug')
-		if (key === 'lang' && (value === 'auto' || isLanguage(value))) fields.set(key, `lang=${value}`)
-		if ((key === 'ref' || key === 'test') && REFERENCE.test(value))
-			fields.set(key, `${key}=${value}`)
+		const field = queryField(key, value)
+		if (field) fields.set(key, field)
 	}
 	return fields.size ? `?${[...fields.values()].join('&')}` : ''
 }

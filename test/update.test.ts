@@ -45,7 +45,9 @@ it('checks when returning to the reader, throttles checks and reloads only once 
 		expect(fetch).toHaveBeenCalledTimes(interval + 1)
 		expect(reload).toHaveBeenCalledTimes(expectedReloads)
 	}
-	for (const interval of [1, 2, 3]) await checkAgain(interval, 0)
+	await checkAgain(1, 0)
+	await checkAgain(2, 0)
+	await checkAgain(3, 0)
 	await checkAgain(4, 1)
 	await checkAgain(5, 1)
 	await checkAgain(6, 2)

@@ -5,15 +5,11 @@ import {
 	isKeywordBlocked,
 	keywordsToPattern,
 } from '../src/blocklist.ts'
-import {
-	getBlocklist,
-	getSettings,
-	parseBlocklists,
-	setBlocklist,
-	updateSettings,
-} from '../src/settings.ts'
+import { getBlocklist, getSettings, setBlocklist, updateSettings } from '../src/settings.ts'
+import { parseBlocklists } from '../src/storage/settings-codecs.ts'
 import { HOUR } from '../src/time.ts'
 import { parseKeywords } from '../src/ui/blocklist-dialog.ts'
+import { required } from './required.ts'
 
 beforeEach(() => {
 	localStorage.clear()
@@ -83,23 +79,25 @@ describe('per-source blocklists', () => {
 		})
 		expect(parseBlocklists(null)).toEqual({})
 	})
+})
 
+describe('saved blocklist modes', () => {
 	it('accepts hide and defaults unknown stored modes to dim', () => {
 		const parsed = parseBlocklists({
 			hn: { keywords: ['rust'], mode: 'hide' },
 			github: { keywords: ['rust'], mode: 'unexpected' },
 			devto: { keywords: ['rust'], mode: 42 },
 		})
-		expect(parsed.hn?.mode).toBe('hide')
-		expect(parsed.github?.mode).toBe('dim')
-		expect(parsed.devto?.mode).toBe('dim')
+		expect(parsed.hn).toMatchObject({ mode: 'hide' })
+		expect(parsed.github).toMatchObject({ mode: 'dim' })
+		expect(parsed.devto).toMatchObject({ mode: 'dim' })
 		expect(getBlocklist('missing').mode).toBe('dim')
 	})
 
 	it('persists an empty hide preference without turning it into an active filter', () => {
 		const blocklist = { keywords: [], advanced: '', mode: 'hide' } as const
 		setBlocklist('hn', blocklist)
-		const stored = JSON.parse(localStorage.getItem('thenews:blocklists:v1')!)
+		const stored = JSON.parse(required(localStorage.getItem('thenews:blocklists:v1')))
 		expect(parseBlocklists(stored).hn).toEqual(blocklist)
 		expect(isKeywordBlocked('hn', 'Rust', 'https://a.example')).toBe(false)
 		updateSettings({ blocklists: parseBlocklists(stored) })
@@ -109,7 +107,7 @@ describe('per-source blocklists', () => {
 	it('applies cross-tab mode changes without overwriting another source', () => {
 		setBlocklist('hn', { keywords: ['rust'], advanced: '', mode: 'dim' })
 		setBlocklist('github', { keywords: ['typescript'], advanced: '', mode: 'dim' })
-		const stored = JSON.parse(localStorage.getItem('thenews:blocklists:v1')!)
+		const stored = JSON.parse(required(localStorage.getItem('thenews:blocklists:v1')))
 		stored.hn.mode = 'hide'
 		localStorage.setItem('thenews:blocklists:v1', JSON.stringify(stored))
 		window.dispatchEvent(new StorageEvent('storage', { key: 'thenews:blocklists:v1' }))

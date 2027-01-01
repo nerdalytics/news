@@ -1,20 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sourceById } from '../src/sources/index.ts'
+import { required } from './required.ts'
 
 const HOUR = 60 * 60 * 1000
-const lobsters = sourceById('lobsters')!
-const github = sourceById('github')!
+const lobsters = required(sourceById('lobsters'))
+const github = required(sourceById('github'))
 
 function load(): Promise<typeof import('../src/availability.ts')> {
 	vi.resetModules()
 	return import('../src/availability.ts')
 }
 
-describe('availability of sources', () => {
-	beforeEach(() => {
-		localStorage.clear()
-	})
+beforeEach(() => {
+	localStorage.clear()
+})
 
+describe('source availability', () => {
 	it('recovers availability after a corrupt cache and a failed storage write', async () => {
 		localStorage.setItem('thenews:hosted:v1', '{')
 		const availability = await load()
@@ -58,7 +59,9 @@ describe('availability of sources', () => {
 		availability.setGeneratedAt('lobsters', undefined)
 		expect(availability.isAvailable(lobsters)).toBe(false)
 	})
+})
 
+describe('availability notifications', () => {
 	it('makes feed status available immediately and groups network updates by frame', async () => {
 		const availability = await load()
 		const listener = vi.fn()

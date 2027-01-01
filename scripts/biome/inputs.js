@@ -1,94 +1,30 @@
-import { ast, defineRule, registerDiagnostic } from '@biomejs/runtime/plugin'
+import { ast, defineRule } from '@biomejs/runtime/plugin'
+import { checkParser, feedConsumer, parserName } from './feed-parsers.js'
+import { argumentOf, binding, imported, quotes, report, xmlTypes } from './input-bindings.js'
 
-const parserName = /^parse(?:[A-Z]|$)/
-const quotes = /^['"]|['"]$/g
 const wrappers = new Set([
 	'JS_PARENTHESIZED_EXPRESSION',
 	'JS_AWAIT_EXPRESSION',
 	'TS_NON_NULL_ASSERTION_EXPRESSION',
 ])
-const xmlTypes = new Set(['application/xml', 'text/xml'])
 const unsafeHtml = new Set(['innerHTML', 'outerHTML', 'srcdoc'])
 const rawJson = new Set(['getJson', 'parseJson', 'storedJson'])
-
-function report(node, message) {
-	registerDiagnostic(node, 'error', message)
-}
 
 function member(node) {
 	return node?.member?.text.replace(quotes, '')
 }
 
-function binding(node, model) {
-	return node?.kind === 'JS_IDENTIFIER_EXPRESSION' ? model.binding(node.name) : undefined
-}
-
-function imported(node, model) {
-	const spec = binding(node, model)?.syntax().parent
-	const clause = spec?.parent?.parent?.parent
-	if (clause?.kind !== 'JS_IMPORT_NAMED_CLAUSE') return undefined
-	return { name: spec.name?.text ?? spec.text, from: clause.source.text.replace(quotes, '') }
-}
-
-function argumentOf(value) {
-	const list = value?.parent
-	return list?.kind === 'JS_CALL_ARGUMENT_LIST' ? list.parent?.parent : undefined
-}
-
-function checkParser(fn, model) {
-	const params = Array.from(fn.parameters?.items ?? [])
-	const input = params.find((p) => p.typeAnnotation?.ty?.kind === 'TS_UNKNOWN_TYPE') ?? params[0]
-	const kind = input?.typeAnnotation?.ty?.kind
-	const xml = kind === 'TS_STRING_TYPE'
-	if (input?.binding?.kind !== 'JS_IDENTIFIER_BINDING' || (!xml && kind !== 'TS_UNKNOWN_TYPE')) {
-		report(fn, 'Accept untrusted feed JSON as unknown and decode it before using its fields.')
-		return
-	}
-	let decoded = false
-	for (const reference of model.asBinding(input.binding)?.allReferences() ?? []) {
-		const value = reference.syntax().parent
-		const parent = argumentOf(value)
-		const callee = parent?.callee
-		const source = imported(callee, model)
-		const args = Array.from(parent?.arguments?.args ?? [])
-		if (
-			xml &&
-			callee?.text === 'new DOMParser().parseFromString' &&
-			xmlTypes.has(args[1]?.text.replace(quotes, ''))
-		) {
-			decoded = true
-			continue
-		}
-		if (
-			!xml &&
-			source?.from === './schema.ts' &&
-			(source.name === 'feedRows' || source.name === 'feedValue') &&
-			args[0]?.text === value.text &&
-			args.length >= 2
-		) {
-			decoded = true
-			continue
-		}
-		if (callee?.text === 'Object.hasOwn' || source?.name === 'isRecord') continue
-		report(
-			value,
-			'Use only decoded feed data here. Pass the original input directly to feedRows or feedValue.'
-		)
-	}
-	if (!decoded)
-		report(input, 'Validate the feed parameter with feedRows, feedValue or the XML parser.')
-}
-
 export const publicFeedParsers = defineRule({
 	query: ast('JS_MODULE', { semantic: true }),
 	run(_node, { filePath, model }) {
-		if (!filePath.replaceAll('\\', '/').includes('/src/sources/')) return
+		const path = filePath.replaceAll('\\', '/')
+		if (!path.includes('/src/sources/')) return
 		for (const exported of model.allExportedBindings()) {
 			const id = exported.syntax()
 			if (!parserName.test(id.text)) continue
 			const declaration = id.parent
 			const fn = declaration.initializer?.expression ?? declaration
-			checkParser(fn, model)
+			checkParser(fn, model, path)
 		}
 	},
 })
@@ -118,45 +54,34 @@ function checkedUrl(expr, model, path) {
 		const parts = Array.from(value.elements)
 		if (parts[0]?.text === '#') return true
 		return (
-			path.endsWith('/ui/open.ts') &&
+			path.endsWith('/src/ui/open.ts') &&
 			parts.length === 2 &&
 			parts[0]?.text === 'x-safari-' &&
 			checkedUrl(parts[1].expression, model, path)
 		)
 	}
 	if (value.kind !== 'JS_CALL_EXPRESSION') return false
-	const fn = imported(value.callee, model)
-	if (fn?.name === 'safeUrl' && ['../format.ts', './format.ts'].includes(fn.from)) return true
-	if (fn?.name === 'currentPage' && ['../project.ts', './project.ts'].includes(fn.from)) return true
-	if (fn?.name === 'destination' && fn.from === './route.ts') return true
+	const fn = imported(value.callee, model, path)
+	if (fn?.name === 'safeUrl' && fn.from === 'format.ts') return true
+	if (fn?.name === 'currentPage' && fn.from === 'project.ts') return true
+	if (fn?.name === 'destination' && fn.from === 'route.ts') return true
 	return (
-		(value.callee.text === 'URL.createObjectURL' && path.endsWith('/ui/backup-dialog.ts')) ||
-		(value.callee.text === 'readerLink' && path.endsWith('/welcome/main.ts'))
+		(value.callee.text === 'URL.createObjectURL' && path.endsWith('/src/ui/backup-dialog.ts')) ||
+		(value.callee.text === 'readerLink' && path.endsWith('/src/welcome/main.ts'))
 	)
 }
 
-function feedConsumer(node, model, path) {
-	if (node.parent?.kind !== 'JS_AWAIT_EXPRESSION' || !path.includes('/src/sources/')) return false
-	const callee = argumentOf(node.parent)?.callee
-	const source = imported(callee, model)
-	if (source) {
-		if (source.from === './schema.ts')
-			return source.name === 'feedRows' && imported(node.callee, model)?.name === 'getJson'
-		return source.from.startsWith('./') && parserName.test(source.name)
-	}
-	if (!parserName.test(callee?.text ?? '')) return false
-	const parser = binding(callee, model)
-	if (parser?.isExported()) return true
-	const declaration = parser?.syntax().parent
-	if (declaration?.kind !== 'JS_FUNCTION_DECLARATION') return false
-	checkParser(declaration, model)
-	return true
-}
-
 function checkCall(node, model, path) {
-	const name = imported(node.callee, model)?.name ?? member(node.callee) ?? node.callee.text
+	const name = imported(node.callee, model, path)?.name ?? member(node.callee) ?? node.callee.text
 	const receiver = node.callee.object?.text
 	const args = Array.from(node.arguments.args)
+	checkStorage(node, name, receiver, path)
+	checkRemote(node, name, receiver, model, path)
+	checkHtml(node, name, receiver, args, path)
+	checkNavigation(node, name, receiver, args, model, path)
+}
+
+function checkStorage(node, name, receiver, path) {
 	if (
 		name === 'getItem' &&
 		['sessionStorage', 'window.sessionStorage', 'globalThis.sessionStorage'].includes(receiver) &&
@@ -172,6 +97,9 @@ function checkCall(node, model, path) {
 		!path.endsWith('/src/backup.ts')
 	)
 		report(node, 'Use storedJson and validate the returned unknown value.')
+}
+
+function checkRemote(node, name, receiver, model, path) {
 	if (
 		name === 'json' ||
 		(name === 'fetch' &&
@@ -185,6 +113,9 @@ function checkCall(node, model, path) {
 		(node.typeArguments || !feedConsumer(node, model, path))
 	)
 		report(node, 'Pass the response to a feed parser without a type argument or cast.')
+}
+
+function checkHtml(node, name, receiver, args, path) {
 	if (name === 'parseFromString') {
 		const mime = args[1]?.text.replace(quotes, '')
 		if (!xmlTypes.has(mime) && !(mime === 'image/svg+xml' && path.endsWith('/src/ui/dom.ts')))
@@ -196,6 +127,9 @@ function checkCall(node, model, path) {
 		name === 'setHTMLUnsafe'
 	)
 		report(node, 'Use textContent or DOM nodes instead of an HTML string.')
+}
+
+function checkNavigation(node, name, receiver, args, model, path) {
 	const attribute =
 		name === 'setAttribute' ? args[0]?.text.replace(quotes, '')?.toLowerCase() : undefined
 	if (attribute === 'srcdoc') report(node, 'Do not set HTML attributes from strings.')
@@ -217,36 +151,48 @@ function checkRead(node, model, path) {
 		report(node, 'Use currentPage or projectRoot to validate the page path.')
 	if (!['cookie', 'search', 'value'].includes(field)) return
 	const callee = argumentOf(node)?.callee
-	const source = imported(callee, model)
-	if (field === 'cookie' && ['document', 'window.document'].includes(receiver)) {
-		if (source?.name === 'parseCookies' && ['./cookies.ts', '../cookies.ts'].includes(source.from))
-			return
-		if (
-			path.endsWith('/src/cookies.ts') &&
-			callee?.text === 'parseCookies' &&
-			binding(callee, model)?.isExported()
-		)
-			return
-		report(node, 'Read cookies through parseCookies or readCookie.')
-	}
+	const source = imported(callee, model, path)
+	if (field === 'cookie' && ['document', 'window.document'].includes(receiver))
+		checkCookie(node, model, path, callee, source)
 	if (field === 'search' && location && !path.endsWith('/src/entry.ts')) {
-		if (source?.name === 'navigationQuery' && ['./route.ts', '../route.ts'].includes(source.from))
-			return
+		if (source?.name === 'navigationQuery' && source.from === 'route.ts') return
 		report(node, 'Read query parameters through navigationQuery.')
 	}
-	if (field === 'value' && receiver === 'search') {
-		if (
-			source?.name === 'searchText' &&
-			['../validation.ts', './validation.ts'].includes(source.from)
-		)
-			return
-		if (
-			source?.name === 'sourceSearch' &&
-			['../source-search.ts', './source-search.ts'].includes(source.from)
-		)
-			return
-		report(node, 'Read the search field through sourceSearch or searchText.')
-	}
+	if (field === 'value' && receiver === 'search') checkSearch(node, source)
+}
+
+function checkCookie(node, model, path, callee, source) {
+	if (source?.name === 'parseCookies' && source.from === 'cookies.ts') return
+	if (
+		path.endsWith('/src/cookies.ts') &&
+		callee?.text === 'parseCookies' &&
+		binding(callee, model)?.isExported()
+	)
+		return
+	report(node, 'Read cookies through parseCookies or readCookie.')
+}
+
+function checkSearch(node, source) {
+	if (source?.name === 'searchText' && source.from === 'validation.ts') return
+	if (source?.name === 'sourceSearch' && source.from === 'source-search.ts') return
+	report(node, 'Read the search field through sourceSearch or searchText.')
+}
+
+function checkAssignment(node, model, path) {
+	const property = member(node.left)
+	if (
+		property === 'cookie' &&
+		['document', 'window.document'].includes(node.left.object?.text) &&
+		!path.endsWith('/src/cookies.ts')
+	)
+		report(node, 'Write cookies through replaceCookie.')
+	if (unsafeHtml.has(property))
+		report(node, 'Use textContent or DOM nodes instead of an HTML string.')
+	if (
+		(property === 'href' || property === 'src' || property === 'location') &&
+		!checkedUrl(node.right, model, path)
+	)
+		report(node, 'Validate link and image URLs with safeUrl before assigning them.')
 }
 
 export const inputBoundaries = defineRule({
@@ -266,20 +212,7 @@ export const inputBoundaries = defineRule({
 			return
 		}
 		if (node.kind === 'JS_ASSIGNMENT_EXPRESSION') {
-			const property = member(node.left)
-			if (
-				property === 'cookie' &&
-				['document', 'window.document'].includes(node.left.object?.text) &&
-				!path.endsWith('/src/cookies.ts')
-			)
-				report(node, 'Write cookies through replaceCookie.')
-			if (unsafeHtml.has(property))
-				report(node, 'Use textContent or DOM nodes instead of an HTML string.')
-			if (
-				(property === 'href' || property === 'src' || property === 'location') &&
-				!checkedUrl(node.right, model, path)
-			)
-				report(node, 'Validate link and image URLs with safeUrl before assigning them.')
+			checkAssignment(node, model, path)
 			return
 		}
 		if (
@@ -294,7 +227,7 @@ export const inputBoundaries = defineRule({
 			report(node, 'Validate form values before use instead of asserting a type.')
 		if (
 			value?.kind === 'JS_CALL_EXPRESSION' &&
-			rawJson.has(imported(value.callee, model)?.name ?? value.callee.text)
+			rawJson.has(imported(value.callee, model, path)?.name ?? value.callee.text)
 		)
 			report(node, 'Narrow unknown JSON with a runtime check instead of a type assertion.')
 	},

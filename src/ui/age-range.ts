@@ -33,7 +33,7 @@ function handle(id: string, name: string) {
 	return { input, label, value }
 }
 
-export function ageRangeControl(initial: AgeRange | undefined, items: readonly FeedItem[]) {
+function rangeFields(hasItems: boolean) {
 	const group = el('div', 'age-range')
 	const header = el('div', 'age-heading')
 	const legend = el('h3', 'blocklist-label', m.age.title)
@@ -55,8 +55,13 @@ export function ageRangeControl(initial: AgeRange | undefined, items: readonly F
 	count.setAttribute('role', 'status')
 	header.append(legend, reset)
 	group.append(header, labels, track, hint)
-	if (items.length) group.append(count)
+	if (hasItems) group.append(count)
 
+	return { group, oldest, youngest, track, reset, count }
+}
+
+export function ageRangeControl(initial: AgeRange | undefined, items: readonly FeedItem[]) {
+	const { group, oldest, youngest, track, reset, count } = rangeFields(items.length > 0)
 	let range = initial
 	const update = (left: number, right: number) => {
 		range =

@@ -1,156 +1,24 @@
 import { ageStatus } from '../age-range.ts'
-import { generatedAt } from '../availability.ts'
-import { isKeywordBlocked } from '../blocklist.ts'
 import { type Feed, isFresh, peek, refresh } from '../cache.ts'
-import { count, hostOf, safeUrl, timeAgo } from '../format.ts'
-import { isHidden } from '../hidden.ts'
-import { m, message } from '../i18n/index.ts'
+import { m } from '../i18n/index.ts'
 import { describeError } from '../net.ts'
-import { isRead } from '../read.ts'
-import { reading } from '../reading.ts'
-import { isSeen, markSeen } from '../seen.ts'
-import { getSettings, isBlocked, isFavorite } from '../settings.ts'
+import { isRead } from '../reading/read-links.ts'
+import { isSeen, markSeen } from '../reading/seen-by-source.ts'
+import { reading } from '../reading/source-history.ts'
+import { getSettings } from '../settings.ts'
 import type { FeedItem, SourceMeta } from '../sources/types.ts'
-import { el, icon, mountBadgeIcon } from './dom.ts'
+import { columnHeader, renderStatus, retryButton } from './column-header.ts'
+import { el } from './dom.ts'
+import {
+	applyState,
+	isUnseenItem,
+	renderItem,
+	renderSkeleton,
+	rowBlocked,
+	updateRowTime,
+} from './feed-row.ts'
 
-const SKELETON_ROWS = 8
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
-const LEGACY_BREACH_SUFFIX = / breach$/
-
-function externalLink(className: string, href: string, text: string): HTMLAnchorElement {
-	const link = el('a', className, text)
-	const url = safeUrl(href)
-	if (url) link.href = url
-	link.rel = 'noopener'
-	if (getSettings().newTab) link.target = '_blank'
-	return link
-}
-
-function timeElement(time: number): HTMLTimeElement {
-	const node = el('time', undefined, timeAgo(time))
-	node.dateTime = new Date(time).toISOString()
-	return node
-}
-
-export function siteOf(item: FeedItem, source: SourceMeta): string | undefined {
-	const host = hostOf(item.url)
-	return host === hostOf(source.home) ? undefined : host
-}
-
-function siteButton(site: string, label: string): HTMLButtonElement {
-	const button = el('button', 'site', label)
-	button.type = 'button'
-	button.dataset.site = site
-	button.setAttribute('aria-haspopup', 'dialog')
-	button.setAttribute('aria-label', message(m.feed.options, { label, site }))
-	return button
-}
-
-function tagOf(item: FeedItem, source: SourceMeta): Node | string | undefined {
-	const site = siteOf(item, source)
-	return site ? siteButton(site, item.tag ?? site) : item.tag
-}
-
-function metaParts(item: FeedItem, source: SourceMeta): Array<Node | string> {
-	const parts: Array<Node | string> = []
-	if (item.score) parts.push(count(item.score.value, item.score.label))
-	if (item.comments) {
-		const label = count(item.comments.count, item.comments.label)
-		parts.push(externalLink('comments', item.comments.url, label))
-	}
-	if (item.time) parts.push(timeElement(item.time))
-	const tag = tagOf(item, source)
-	if (tag) parts.push(tag)
-	return parts
-}
-
-function renderMeta(item: FeedItem, source: SourceMeta): HTMLElement {
-	const meta = el('div', 'meta')
-	for (const part of metaParts(item, source)) {
-		if (meta.childNodes.length > 0) meta.append(el('span', 'dot', '·'))
-		meta.append(typeof part === 'string' ? el('span', undefined, part) : part)
-	}
-	return meta
-}
-
-function isUnseenItem(item: FeedItem, source: SourceMeta): boolean {
-	const site = siteOf(item, source)
-	return (
-		!isSeen(source.id, item.url) &&
-		!isHidden(item.url) &&
-		!(site !== undefined && isBlocked(site)) &&
-		!isKeywordBlocked(source.id, item.title, item.url)
-	)
-}
-
-function rowBlocked(row: HTMLElement, sourceId?: string): boolean {
-	const { site, url, title } = row.dataset
-	return (
-		(site !== undefined && isBlocked(site)) ||
-		isKeywordBlocked(sourceId ?? row.dataset.source, title, url)
-	)
-}
-
-function applyState(row: HTMLElement, inRange: boolean): void {
-	const { site, url, title, source } = row.dataset
-	const settings = getSettings()
-	const siteBlocked = site !== undefined && isBlocked(site)
-	const keywordBlocked = isKeywordBlocked(source, title, url)
-	row.hidden =
-		!inRange ||
-		(url !== undefined && isHidden(url)) ||
-		(siteBlocked && settings.blockedMode === 'hide') ||
-		(keywordBlocked && source !== undefined && settings.blocklists[source]?.mode === 'hide')
-	const read = url !== undefined && isRead(url)
-	row.classList.toggle('is-read', read)
-	const blocked = siteBlocked || keywordBlocked
-	row.classList.toggle('is-blocked', blocked)
-	row.classList.toggle('is-favorite', site !== undefined && isFavorite(site))
-	if (row.hidden || blocked || read) row.classList.remove('is-unseen', 'is-flashing')
-}
-
-function renderItem(item: FeedItem, index: number, source: SourceMeta): HTMLLIElement {
-	const row = el('li', 'item')
-	row.dataset.url = item.url
-	row.dataset.title = item.title
-	row.dataset.source = source.id
-	const site = siteOf(item, source)
-	if (site) row.dataset.site = site
-	const content = el('div', 'item-body')
-	const breach = source.id === 'hibp'
-	const headline = breach
-		? message(m.feed.breach, { name: item.title.replace(LEGACY_BREACH_SUFFIX, '') })
-		: item.title
-	const title = externalLink('title', item.url, headline)
-	if (!breach && source.language !== 'mul') title.lang = source.language
-	content.append(title)
-	if (item.description) {
-		const description = el('p', 'desc', item.description)
-		if (source.language !== 'mul') description.lang = source.language
-		content.append(description)
-	}
-	content.append(renderMeta(item, source))
-	row.append(el('span', 'rank', String(item.rank ?? index + 1)), content)
-	return row
-}
-
-function renderSkeleton(): HTMLOListElement {
-	const list = el('ol', 'list skeleton')
-	list.setAttribute('aria-hidden', 'true')
-	for (let index = 0; index < SKELETON_ROWS; index++) {
-		const row = el('li', 'item')
-		const content = el('div', 'item-body')
-		content.append(el('span', 'bone bone-title'), el('span', 'bone bone-meta'))
-		row.append(el('span', 'bone bone-rank'), content)
-		list.append(row)
-	}
-	return list
-}
-
-function updatedLabel(fetchedAt: number): string {
-	const age = timeAgo(fetchedAt)
-	return age === m.feed.now ? m.feed.justNow : message(m.feed.updated, { age })
-}
 
 export class Column {
 	readonly el: HTMLElement
@@ -172,7 +40,7 @@ export class Column {
 	constructor(
 		readonly source: SourceMeta,
 		private readonly onSettled: () => void,
-		private readonly onSettings: (id: string) => void,
+		onSettings: (id: string) => void,
 		private readonly onUnseenChange?: () => void,
 		private readonly onReadable?: (visible: boolean) => void
 	) {
@@ -182,7 +50,7 @@ export class Column {
 		this.el.style.setProperty('--brand-dark', source.accent[1])
 		this.body = el('div', 'col-body')
 		this.foot = el('div', 'col-foot')
-		this.el.append(this.renderHead(), this.body)
+		this.el.append(columnHeader(source, this.foot, onSettings), this.body)
 		this.el.setAttribute('aria-labelledby', `title-${source.id}`)
 		this.el.addEventListener('animationend', (event) => {
 			const row = event.target
@@ -242,10 +110,7 @@ export class Column {
 			applyState(row, status.visible)
 			if (row.hidden || row.classList.contains('is-blocked')) this.onScreen.delete(row)
 			else if (item.time && item.time <= now) latest = Math.max(latest, item.time)
-			if (range && status.visible && item.time) {
-				const time = row.querySelector('time')
-				if (time) time.textContent = timeAgo(item.time, now)
-			}
+			if (range && status.visible && item.time) updateRowTime(row, item.time, now)
 		}
 		if (latest) reading.publication(this.source.id, latest)
 		if (this.visible) this.onReadable?.(this.onScreen.size > 0)
@@ -281,34 +146,6 @@ export class Column {
 		for (const link of this.el.querySelectorAll<HTMLAnchorElement>('.list a, .col-title a')) {
 			link.target = newTab ? '_blank' : ''
 		}
-	}
-
-	private renderHead(): HTMLElement {
-		const head = el('header', 'col-head')
-		const titles = el('div', 'col-heading')
-		const badge = el('span', 'badge col-badge', this.source.mark)
-		badge.setAttribute('aria-hidden', 'true')
-		badge.style.setProperty('--badge-bg', this.source.badge[0])
-		badge.style.setProperty('--badge-fg', this.source.badge[1])
-		mountBadgeIcon(badge, this.source)
-		const title = el('h2', 'col-title')
-		title.id = `title-${this.source.id}`
-		const link = el('a', undefined, this.source.name)
-		const home = safeUrl(this.source.home)
-		if (home) link.href = home
-		link.rel = 'noopener'
-		if (getSettings().newTab) link.target = '_blank'
-		title.append(link)
-		titles.append(badge, title)
-		const actions = el('div', 'col-actions')
-		const settings = el('button', 'icon-btn col-settings')
-		settings.type = 'button'
-		settings.setAttribute('aria-label', message(m.feed.settings, { name: this.source.name }))
-		settings.append(icon('sliders'))
-		settings.addEventListener('click', () => this.onSettings(this.source.id))
-		actions.append(settings)
-		head.append(titles, actions, el('p', 'col-tagline', this.source.tagline), this.foot)
-		return head
 	}
 
 	private revalidate(priority: RequestPriority): Promise<void> {
@@ -363,6 +200,10 @@ export class Column {
 		const intersecting = new Set(
 			entries.filter((entry) => entry.isIntersecting).map((entry) => entry.target)
 		)
+		this.markArrivals(intersecting)
+	}
+
+	private markArrivals(intersecting: ReadonlySet<Element>): void {
 		const arrived: string[] = []
 		let entryIndex = 0
 		let arrivalIndex = 0
@@ -377,10 +218,7 @@ export class Column {
 			}
 			if (isSeen(this.source.id, url)) continue
 			arrived.push(url)
-			const site = row.dataset.site
-			if (site !== undefined && isBlocked(site)) continue
-			if (isKeywordBlocked(this.source.id, row.dataset.title, url)) continue
-			if (isRead(url)) continue
+			if (rowBlocked(row, this.source.id) || isRead(url)) continue
 			this.fresh.add(url)
 			row.style.setProperty('--arrival-index', String(arrivalIndex++))
 			row.classList.add('is-unseen', 'is-flashing')
@@ -424,29 +262,10 @@ export class Column {
 		this.onSettled()
 	}
 
-	private retryButton(): HTMLButtonElement {
-		const retry = el('button', 'link-btn', m.feed.retry)
-		retry.type = 'button'
-		retry.addEventListener('click', () => void this.load('high'))
-		return retry
-	}
+	private readonly retry = () => void this.load('high')
 
 	private renderFoot(problem?: string): void {
-		if (!this.shown) {
-			this.foot.replaceChildren()
-			return
-		}
-		const updated = updatedLabel(
-			this.source.hosted
-				? (generatedAt(this.source.id) ?? this.shown.fetchedAt)
-				: this.shown.fetchedAt
-		)
-		this.foot.replaceChildren(el('span', undefined, updated))
-		if (!problem) return
-		const warning = el('p', 'foot-problem', `${message(m.feed.refreshFailed, { problem })} `)
-		warning.setAttribute('role', 'status')
-		warning.append(this.retryButton())
-		this.foot.prepend(warning)
+		renderStatus(this.foot, this.source, this.shown, this.retry, problem)
 	}
 
 	private renderError(problem: string): void {
@@ -456,7 +275,7 @@ export class Column {
 		}
 		const notice = el('div', 'notice')
 		notice.setAttribute('role', 'status')
-		notice.append(el('p', undefined, problem), this.retryButton())
+		notice.append(el('p', undefined, problem), retryButton(this.retry))
 		this.body.replaceChildren(notice)
 	}
 }

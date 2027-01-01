@@ -12,7 +12,8 @@ export default {
 	mutate: [
 		'src/age-range.ts',
 		'src/net.ts',
-		'src/reading.ts',
+		'src/reading/source-history.ts',
+		'src/storage/keys.ts',
 		'scripts/hosted/lib.mjs',
 		'scripts/hosted/sources/betalist.mjs',
 		'scripts/hosted/sources/producthunt.mjs',

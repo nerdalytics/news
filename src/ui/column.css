@@ -1,0 +1,81 @@
+.notice {
+	display: grid;
+	justify-items: start;
+	gap: 12px;
+	padding: 24px 0;
+	color: var(--muted);
+}
+
+.col-foot {
+	display: flex;
+	grid-column: 1 / -1;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--gap-s);
+	color: var(--muted);
+	font-size: 0.6875rem;
+}
+
+.col-foot:empty {
+	display: none;
+}
+
+.foot-problem {
+	flex-basis: 100%;
+	color: var(--danger);
+}
+
+.deck > .column > :is(.col-head, .col-body) {
+	translate: var(--view-offset) 0;
+}
+
+.empty {
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 12px;
+	grid-column: 1 / -1;
+	min-height: 70dvh;
+	padding: var(--gutter);
+	text-align: center;
+}
+
+.empty p {
+	margin-bottom: 8px;
+	color: var(--muted);
+}
+
+.bone {
+	display: block;
+	border-radius: 6px;
+	background: var(--bone);
+}
+
+.bone-rank {
+	width: 22px;
+	height: 28px;
+}
+
+.bone-title {
+	height: 40px;
+}
+
+.bone-meta {
+	width: 55%;
+	height: 14px;
+	margin-top: 8px;
+}
+
+.item-body > .title,
+.item-body > .bone-title {
+	grid-row: 1;
+}
+
+.item-body > .desc {
+	grid-row: 2;
+}
+
+.item-body > .meta,
+.item-body > .bone-meta {
+	grid-row: 3;
+}

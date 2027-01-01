@@ -82,6 +82,27 @@ export function prune(rules, installed) {
 	}
 }
 
+function resolveDependency(name, issue, packages) {
+	const [location] = issue.nodes
+	if (
+		issue.isDirect ||
+		issue.nodes.length !== 1 ||
+		!packages[location]?.dev ||
+		!location.endsWith(`node_modules/${packageName(name)}`)
+	) {
+		throw new Error(`Manual review required for ${name}`)
+	}
+	const [node, extra] = npm('explain', location)
+	if (
+		extra ||
+		node.name !== name ||
+		node.location !== location ||
+		node.version !== packages[location].version
+	)
+		throw new Error('Unexpected npm tree')
+	return node
+}
+
 function plan(manifest, packages) {
 	const rules = manifest.overrides ?? {}
 	const installed = new Set(
@@ -93,23 +114,8 @@ function plan(manifest, packages) {
 	const changes = new Map()
 	for (const [name, issue] of Object.entries(audit())) {
 		if (!issue.via.some((entry) => typeof entry === 'object')) continue
-		const [location] = issue.nodes
-		if (
-			issue.isDirect ||
-			issue.nodes.length !== 1 ||
-			!packages[location]?.dev ||
-			!location.endsWith(`node_modules/${packageName(name)}`)
-		) {
-			throw new Error(`Manual review required for ${name}`)
-		}
-		const [node, extra] = npm('explain', location)
-		if (
-			extra ||
-			node.name !== name ||
-			node.location !== location ||
-			node.version !== packages[location].version
-		)
-			throw new Error('Unexpected npm tree')
+		const node = resolveDependency(name, issue, packages)
+		const { location } = node
 		const path = parents(node, manifest.devDependencies)
 		let scope = rules
 		for (const key of path) {
@@ -128,6 +134,18 @@ function plan(manifest, packages) {
 	return changes
 }
 
+function verifyDownloads(before, after, changes) {
+	for (const [location, next] of Object.entries(after)) {
+		if (Object.hasOwn(before, location) && !changes.has(location)) continue
+		if (
+			!next.dev ||
+			!next.integrity?.startsWith('sha512-') ||
+			!next.resolved?.startsWith('https://registry.npmjs.org/')
+		)
+			throw new Error(`Unverified package at ${location}`)
+	}
+}
+
 export function verifyLock(before, after, changes) {
 	for (const [location, previous] of Object.entries(before)) {
 		const next = after[location]
@@ -141,15 +159,7 @@ export function verifyLock(before, after, changes) {
 			throw new Error(`Unexpected lockfile change for ${location}`)
 		}
 	}
-	for (const [location, next] of Object.entries(after)) {
-		if (Object.hasOwn(before, location) && !changes.has(location)) continue
-		if (
-			!next.dev ||
-			!next.integrity?.startsWith('sha512-') ||
-			!next.resolved?.startsWith('https://registry.npmjs.org/')
-		)
-			throw new Error(`Unverified package at ${location}`)
-	}
+	verifyDownloads(before, after, changes)
 }
 
 function update() {

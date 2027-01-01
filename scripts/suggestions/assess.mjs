@@ -182,6 +182,25 @@ async function iconReport(icons, read) {
 	return 'No usable icon found. Use a text mark.'
 }
 
+async function feedReport(feeds, cache, read) {
+	if (!feeds.size) return ['No feed discovered. Please add a direct RSS, Atom or API URL.']
+	const lines = [
+		'| Endpoint | Access | Format | Check | Usable / total | Repeated URLs | Dated | Newest UTC | Access route |',
+		'|---|---|---|---|---|---|---|---|---|',
+	]
+	const seen = new Set()
+	for (const page of await batch(feeds, (url) => cache.get(url) ?? read(url))) {
+		if (!seen.has(page.href)) lines.push(row(page))
+		seen.add(page.href)
+	}
+	lines.push(
+		'Pass requires five distinct article URLs with titles. Browser access is estimated from CORS headers. Dates describe the current sample. Query strings are omitted.'
+	)
+	if (seen.size > 1)
+		lines.push('Multiple endpoints found. Review their scope before choosing which to add.')
+	return lines
+}
+
 export async function assess(body, sources, read = inspectUrl) {
 	const { site, feed, pages } = suggestion(body)
 	if (!site) return 'Please supply a public HTTPS website in the Website URL field.'
@@ -208,23 +227,7 @@ export async function assess(body, sources, read = inspectUrl) {
 		`Catalog domain matches — ${matches.join(', ') || 'none'}`,
 		await iconReport(icons, read)
 	)
-	if (!feeds.size) lines.push('No feed discovered. Please add a direct RSS, Atom or API URL.')
-	else {
-		lines.push(
-			'| Endpoint | Access | Format | Check | Usable / total | Repeated URLs | Dated | Newest UTC | Access route |',
-			'|---|---|---|---|---|---|---|---|---|'
-		)
-		const seen = new Set()
-		for (const page of await batch(feeds, (url) => cache.get(url) ?? read(url))) {
-			if (!seen.has(page.href)) lines.push(row(page))
-			seen.add(page.href)
-		}
-		lines.push(
-			'Pass requires five distinct article URLs with titles. Browser access is estimated from CORS headers. Dates describe the current sample. Query strings are omitted.'
-		)
-		if (seen.size > 1)
-			lines.push('Multiple endpoints found. Review their scope before choosing which to add.')
-	}
+	lines.push(...(await feedReport(feeds, cache, read)))
 	lines.push(
 		'Checked up to ' +
 			maxPages +
