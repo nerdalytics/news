@@ -55,9 +55,6 @@
 			"minimatch": "11.0.31",
 			"typed-rest-client@2.3.1": {
 				"qs": "6.17.2"
-			},
-			"minimatch@11.0.21": {
-				"@isaacs/nonrecursive-glob-match": "1.1.14"
 			}
 		}
 	}
