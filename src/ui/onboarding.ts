@@ -1,17 +1,11 @@
 import { isAvailable, onAvailabilityChange } from '../availability.ts'
 import { refresh } from '../cache.ts'
-import { checkHosted } from '../hosted-check.ts'
 import { m, message } from '../i18n/index.ts'
-import {
-	getSettings,
-	parseSources,
-	type SourceSetting,
-	serializeSources,
-	updateSettings,
-	withHiddenSources,
-} from '../settings.ts'
+import { checkHosted } from '../refresh-hosted-feeds.ts'
+import { getSettings, updateSettings, withHiddenSources } from '../settings.ts'
 import { sourceById } from '../sources/index.ts'
 import { LIMIT } from '../sources/types.ts'
+import { parseSources, type SourceSetting, serializeSources } from '../storage/settings-codecs.ts'
 import { el, staticIcon } from './dom.ts'
 import { interfaceLanguage, takeLanguageDraft } from './interface-language.ts'
 import { createSourceList } from './source-list.ts'
@@ -25,6 +19,53 @@ function warmUp(sources: readonly SourceSetting[], started: Set<string>): void {
 		requests.push(refresh(source, 'low'))
 	}
 	void Promise.allSettled(requests)
+}
+
+function initialChoices(picks: readonly string[]): SourceSetting[] {
+	const draft = takeLanguageDraft()
+	const initial = draft === undefined ? getSettings().sources : parseSources(draft)
+	const picked = new Set(picks)
+	return initial.map((source) => (picked.has(source.id) ? { ...source, enabled: true } : source))
+}
+
+function offered(setting: SourceSetting): boolean {
+	const source = sourceById(setting.id)
+	return source !== undefined && isAvailable(source)
+}
+
+function syncStart(start: HTMLButtonElement, hint: HTMLElement, choices: SourceSetting[]): void {
+	const enabled = choices.filter((setting) => setting.enabled)
+	const pending = enabled.some((source) => !offered(source))
+	start.disabled = !enabled.some(offered)
+	hint.hidden = !start.disabled && !pending
+	hint.textContent = m.onboarding.hint
+	if (pending) hint.textContent = start.disabled ? m.onboarding.wait : m.onboarding.pending
+}
+
+function sourcePicker(body: HTMLElement, picks: readonly string[]) {
+	const start = el('button', 'primary-btn', m.onboarding.start)
+	start.type = 'button'
+	const hint = el('p', 'onboarding-hint', m.onboarding.hint)
+	const warmed = new Set<string>()
+	let choices = initialChoices(picks)
+	const refreshList = (): void => {
+		list.render(choices.filter(offered))
+		syncStart(start, hint, choices)
+	}
+	const list = createSourceList({
+		grouped: true,
+		onChange: (sources) => {
+			choices = withHiddenSources(sources, choices)
+			warmUp(sources, warmed)
+			syncStart(start, hint, choices)
+		},
+		scroller: body,
+		refresh: refreshList,
+	})
+	refreshList()
+	const dispose = onAvailabilityChange(refreshList)
+	const selection = () => withHiddenSources(list.read(), choices)
+	return { list, start, hint, selection, dispose }
 }
 
 export function showOnboarding(picks: readonly string[] = []): void {
@@ -43,58 +84,9 @@ export function showOnboarding(picks: readonly string[] = []): void {
 	title.id = 'onboarding-title'
 	const intro = el('p', 'onboarding-intro', message(m.onboarding.intro, { limit: LIMIT }))
 
-	const start = el('button', 'primary-btn', m.onboarding.start)
-	start.type = 'button'
-	start.disabled = true
-	const hint = el('p', 'onboarding-hint', m.onboarding.hint)
-
-	const pending = new Set(picks.filter((id) => sourceById(id)))
-	const syncStart = (): void => {
-		const offeredNow = offered(list.read())
-		start.disabled = !offeredNow.some((source) => source.enabled)
-		hint.hidden = !start.disabled && !pending.size
-		hint.textContent = m.onboarding.hint
-		if (pending.size) {
-			hint.textContent = start.disabled ? m.onboarding.wait : m.onboarding.pending
-		}
-	}
-
-	const warmed = new Set<string>()
-	const list = createSourceList({
-		grouped: true,
-		onChange: (sources) => {
-			warmUp(sources, warmed)
-			syncStart()
-		},
-		scroller: body,
-	})
-	const offered = (sources: readonly SourceSetting[]): SourceSetting[] =>
-		sources.filter((setting) => {
-			const source = sourceById(setting.id)
-			return source !== undefined && isAvailable(source)
-		})
-	const render = (sources: readonly SourceSetting[]): void => {
-		list.render(
-			offered(sources).map((source) =>
-				pending.delete(source.id) ? { ...source, enabled: true } : source
-			)
-		)
-		syncStart()
-	}
-	const draft = takeLanguageDraft()
-	const initial = draft === undefined ? getSettings().sources : parseSources(draft)
-	for (const setting of initial) if (setting.enabled) pending.add(setting.id)
-	render(initial)
-	const selection = () =>
-		withHiddenSources(list.read()).map((source) =>
-			pending.has(source.id) ? { ...source, enabled: true } : source
-		)
+	const { list, start, hint, selection, dispose } = sourcePicker(body, picks)
 	const language = interfaceLanguage(() => serializeSources(selection()))
-	onAvailabilityChange(() => {
-		if (screen.isConnected) {
-			render(withHiddenSources(list.read()))
-		}
-	})
+	screen.addEventListener('close', dispose, { once: true })
 	void checkHosted()
 
 	start.addEventListener('click', () => {

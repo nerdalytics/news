@@ -34,13 +34,20 @@ it.each(['thenews_sources=-hn.-github', 'thenews_sources=hn.github', 'thenews_th
 	}
 )
 
-it.each(['stats:v1', 'heat:v1', 'seen:v1:hn', 'favorites:v1', 'blocklists:v1'])(
-	'recognizes %s even with missing cookies',
-	(key) => {
-		localStorage.setItem(`thenews:${key}`, '{}')
-		expect(destination(root, false).pathname).toBe('/news/app/')
-	}
-)
+it.each([
+	'stats:v1',
+	'heat:v1',
+	'seen:v1:hn',
+	'favorites:v1',
+	'blocklists:v1',
+	'read:v1',
+	'reading:v1',
+	'hidden:v1',
+	'blocked:v1',
+])('recognizes %s even with missing cookies', (key) => {
+	localStorage.setItem(`thenews:${key}`, '{}')
+	expect(destination(root, false).pathname).toBe('/news/app/')
+})
 
 it('keeps pages reachable if storage access throws', () => {
 	vi.spyOn(document, 'cookie', 'get').mockImplementation(() => {

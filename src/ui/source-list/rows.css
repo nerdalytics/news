@@ -1,0 +1,120 @@
+.src {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto auto;
+	column-gap: 0.125rem;
+	align-items: center;
+	min-height: 5rem;
+	padding-inline: 0.625rem 0.125rem;
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	transition:
+		border-color var(--micro),
+		background-color var(--micro),
+		box-shadow var(--micro);
+}
+
+.src:has(.check:checked) {
+	border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.src-main .badge {
+	width: 32px;
+	height: 32px;
+	border-radius: 10px;
+	font-size: 0.75rem;
+}
+
+.src-empty {
+	padding: 2rem 1rem 0;
+	color: var(--muted);
+	font-size: 0.875rem;
+	text-align: center;
+}
+
+.sources-wrap .src-empty {
+	padding-block-start: 0;
+}
+
+.src-filter {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: var(--tap);
+	height: var(--tap);
+	border-radius: 12px;
+	color: var(--muted);
+}
+
+.src-filter.has-filter {
+	color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.src-filter.has-filter::after {
+	position: absolute;
+	top: 7px;
+	right: 7px;
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: currentColor;
+	content: "";
+}
+
+.src-list.is-grouped .src:not(.is-dragging):not(.is-highlighted) {
+	background: color-mix(in srgb, var(--group-color, transparent) 14%, var(--bg));
+}
+
+.src.is-dragging {
+	position: relative;
+	z-index: 1;
+	background: var(--surface);
+	box-shadow: 0 6px 20px rgb(0 0 0 / 0.16);
+}
+
+.src.is-highlighted {
+	background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.is-sorting,
+.is-sorting *,
+.src.is-dragging,
+.src.is-dragging * {
+	@supports (user-select: none) {
+		user-select: none;
+	}
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.src-main {
+	display: grid;
+	grid-column: 1;
+	grid-template-columns: auto auto minmax(0, 1fr) auto;
+	column-gap: var(--gap-s);
+	align-items: center;
+	padding: var(--src-pad) 0;
+	cursor: pointer;
+}
+
+.src-text {
+	display: grid;
+	min-width: 0;
+}
+
+.src-name {
+	font-size: 0.875rem;
+	font-weight: 650;
+	overflow-wrap: anywhere;
+}
+
+.src.is-highlighted .src-name {
+	font-weight: 700;
+}
+
+.src-tag {
+	color: var(--muted);
+	font-size: 0.6875rem;
+}

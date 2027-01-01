@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { env, stdout } from 'node:process'
 import { HOSTED_MAX_AGE_MS } from '../src/availability.ts'
 import { DAY } from '../src/time.ts'
+import { issueBody } from './removal-issue.mjs'
 
 const api = env.GITHUB_API_URL ?? 'https://api.github.com'
 const repository = env.GITHUB_REPOSITORY ?? ''
@@ -46,29 +47,6 @@ async function runHistory(path, page = 1) {
 	if (end !== -1 || runs.length < PER_PAGE) return { failures: all, latest: completed[0] }
 	const rest = await runHistory(path, page + 1)
 	return { failures: all.concat(rest.failures), latest: completed[0] ?? rest.latest }
-}
-
-function issueBody({ id, name, workflow, failures, days }) {
-	const first = failures.at(-1)
-	const latest = failures.at(0)
-	return [
-		`${name} (\`${id}\`) has failed ${failures.length} times in a row since ${first.created_at}.`,
-		'',
-		`- Workflow: [${workflow.name}](${workflow.html_url})`,
-		`- First failure: ${first.html_url}`,
-		`- Latest failure: ${latest.html_url}`,
-		`- The reader hides a hosted source whose feed is older than ${days} days, as in src/availability.ts.`,
-		'',
-		'Remove the source by deleting:',
-		'',
-		`- \`.github/workflows/source-${id}.yml\``,
-		`- \`scripts/hosted/sources/${id}.mjs\``,
-		`- the \`${id}\` entry in \`src/sources/index.ts\``,
-		`- \`taglines.${id}\` in \`src/i18n/*.json\``,
-		`- the \`${id}\` probe in \`test/hosted-probes.test.ts\``,
-		'',
-		`The \`data-${id}\` branch keeps the last feed and can be deleted separately.`,
-	].join('\n')
 }
 
 const root = `/repos/${owner}/${repo}`

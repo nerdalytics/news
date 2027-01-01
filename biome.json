@@ -116,7 +116,10 @@
 			},
 			"suspicious": {
 				"preset": "all",
-				"noBitwiseOperators": "error"
+				"noBitwiseOperators": "error",
+				"noEmptyBlockStatements": "error",
+				"noUnnecessaryConditions": "error",
+				"noMisplacedAssertion": "error"
 			},
 			"nursery": {
 				"noAccidentalBitwiseOperators": "error",
@@ -153,6 +156,25 @@
 				"useGlobalRegexInReplaceAll": "error",
 				"useValidCharacterComparison": "error",
 				"useControlLabel": "error"
+			},
+			"complexity": {
+				"preset": "recommended",
+				"noExcessiveLinesPerFunction": {
+					"level": "error",
+					"options": { "maxLines": 50 }
+				},
+				"noExcessiveCognitiveComplexity": {
+					"level": "error",
+					"options": { "maxAllowedComplexity": 15 }
+				}
+			},
+			"style": {
+				"preset": "recommended",
+				"noExcessiveLinesPerFile": {
+					"level": "error",
+					"options": { "maxLines": 300 }
+				},
+				"noNonNullAssertion": "error"
 			}
 		}
 	},
@@ -168,7 +190,7 @@
 			}
 		},
 		{
-			"includes": ["src/reading.ts"],
+			"includes": ["src/reading/source-history.ts"],
 			"linter": {
 				"rules": {
 					"suspicious": {
@@ -183,14 +205,14 @@
 			}
 		},
 		{
-			"includes": ["src/styles.css"],
+			"includes": ["src/ui/motion.css"],
 			"linter": {
 				"rules": {
 					"suspicious": {
 						"useBaseline": {
 							"level": "warn",
 							"options": {
-								"allowSelectors": ["active-view-transition", "marker"]
+								"allowSelectors": ["active-view-transition"]
 							}
 						}
 					}
@@ -198,7 +220,22 @@
 			}
 		},
 		{
-			"includes": ["src/ui/stats.css"],
+			"includes": ["src/ui/install.css"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"useBaseline": {
+							"level": "warn",
+							"options": {
+								"allowSelectors": ["marker"]
+							}
+						}
+					}
+				}
+			}
+		},
+		{
+			"includes": ["src/ui/stats-motion.css"],
 			"linter": {
 				"rules": {
 					"suspicious": {
@@ -206,38 +243,6 @@
 							"level": "warn",
 							"options": {
 								"allowSelectors": ["details-content"]
-							}
-						}
-					}
-				}
-			}
-		},
-		{
-			"includes": ["test/**"],
-			"linter": {
-				"rules": {
-					"correctness": {
-						"noProcessGlobal": "off"
-					},
-					"style": {
-						"noNonNullAssertion": "off"
-					},
-					"performance": {
-						"noAwaitInLoops": "off",
-						"noNamespaceImport": "off",
-						"useTopLevelRegex": "off"
-					},
-					"suspicious": {
-						"noEmptyBlockStatements": "off",
-						"noUnnecessaryConditions": "off",
-						"noMisplacedAssertion": "off"
-					},
-					"security": {
-						"preset": "all",
-						"noSecrets": {
-							"level": "error",
-							"options": {
-								"entropyThreshold": 50
 							}
 						}
 					}
@@ -269,8 +274,7 @@
 				"src/ui/thermo.ts",
 				"src/ui/gestures.ts",
 				"src/temperature.ts",
-				"src/sources/index.ts",
-				"src/sources/publications.ts"
+				"src/sources/**/*.{ts,tsx,js,jsx,mjs}"
 			]
 		},
 		{

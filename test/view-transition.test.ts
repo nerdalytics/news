@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { slideView } from '../src/ui/dom.ts'
+import { required } from './required.ts'
 
 type TransitionDocument = {
 	startViewTransition?: (options: { update: () => void; types?: string[] }) => unknown
@@ -35,7 +36,7 @@ describe('slideView', () => {
 		slideView(update, 'backward')
 		expect(start).toHaveBeenCalledTimes(1)
 		expect(update).not.toHaveBeenCalled()
-		const options = start.mock.calls[0]![0] as { update: () => void; types?: string[] }
+		const options = required(start.mock.calls[0])[0] as { update: () => void; types?: string[] }
 		expect(options.types).toEqual(['backward'])
 		options.update()
 		expect(update).toHaveBeenCalledTimes(1)

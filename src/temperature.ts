@@ -1,5 +1,6 @@
 import { m } from './i18n/index.ts'
 import { SOURCES } from './sources/index.ts'
+import { HEAT_KEY } from './storage/keys.ts'
 import { counter, isRecord, isSourceId, storedJson, storeJson, timestamp } from './validation.ts'
 export const WINDOWS = ['hour', 'day', 'week', 'month', 'quarter', 'year', 'all'] as const
 export type Window = (typeof WINDOWS)[number]
@@ -27,8 +28,6 @@ const HALF_LIFE: Record<Window, number> = {
 	all: Number.POSITIVE_INFINITY,
 }
 
-const KEY = 'thenews:heat:v1'
-
 interface Heat {
 	at: number
 	v: number[]
@@ -45,7 +44,7 @@ export function validHeat(value: unknown): value is Heat {
 }
 
 function load(): Record<string, Heat> {
-	const stored: unknown = storedJson(KEY)
+	const stored: unknown = storedJson(HEAT_KEY)
 	if (!isRecord(stored)) return {}
 	const out: Record<string, Heat> = {}
 	for (const [id, heat] of Object.entries(stored)) {
@@ -55,7 +54,7 @@ function load(): Record<string, Heat> {
 }
 
 function save(store: Record<string, Heat>): void {
-	storeJson(KEY, store)
+	storeJson(HEAT_KEY, store)
 }
 
 function decay(value: number, elapsed: number, window: Window): number {

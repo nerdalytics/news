@@ -1,8 +1,9 @@
+import { HIDDEN_KEY } from './storage/keys.ts'
 import { createUrlList } from './url-list.ts'
 
 const MAX_ENTRIES = 500
 
-const list = createUrlList('thenews:hidden:v1', MAX_ENTRIES)
+const list = createUrlList(HIDDEN_KEY, MAX_ENTRIES)
 
 export const isHidden = (url: string): boolean => list.has(url)
 export const hide = (url: string): void => list.add(url)

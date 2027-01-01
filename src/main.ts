@@ -1,18 +1,12 @@
 import { isAvailable, onAvailabilityChange } from './availability.ts'
-import { checkHosted } from './hosted-check.ts'
 import { locale, m } from './i18n/index.ts'
 import { launchIntent } from './launch.ts'
-import { READING_KEY, reading } from './reading.ts'
+import { READING_KEY, reading } from './reading/source-history.ts'
+import { checkHosted } from './refresh-hosted-feeds.ts'
 import { navigationQuery } from './route.ts'
-import {
-	DESC_MAX,
-	enabledIds,
-	getSettings,
-	isFirstVisit,
-	type Settings,
-	subscribe,
-} from './settings.ts'
+import { enabledIds, getSettings, isFirstVisit, type Settings, subscribe } from './settings.ts'
 import { hostedSources, sourceById } from './sources/index.ts'
+import { DESC_MAX } from './storage/settings-codecs.ts'
 import { autoHideBar } from './ui/bar.ts'
 import { Deck } from './ui/deck.ts'
 import { whenIdle } from './ui/dom.ts'
@@ -52,8 +46,8 @@ function applyTheme(theme: Settings['theme']): void {
 	}
 }
 
-function loadManage(): Promise<typeof import('./ui/manage.ts')> {
-	return import('./ui/manage.ts')
+function loadManage(): Promise<typeof import('./ui/settings/dialog.ts')> {
+	return import('./ui/settings/dialog.ts')
 }
 
 async function openManage(sourceId?: string): Promise<void> {

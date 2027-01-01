@@ -55,7 +55,7 @@ describe('scripts/adr.sh accepted list', () => {
 	})
 })
 
-describe('scripts/adr.sh --check', () => {
+describe('scripts/adr.sh --check decision links', () => {
 	it('passes a consistent folder', () => {
 		const dir = folder({ '0001-first.md': accepted })
 		expect(run(dir, '--check').code).toBe(0)
@@ -105,7 +105,9 @@ describe('scripts/adr.sh --check', () => {
 		expect(result.code).toBe(1)
 		expect(result.out).toContain("must contain the line 'Replaces ADR 0001'")
 	})
+})
 
+describe('scripts/adr.sh --check retired decisions', () => {
 	it('allows a superseded ADR to describe its historical decision in prose', () => {
 		const historical = adr('0001', 'first', 'Superseded by ADR 0002', []).replace(
 			'## Decision\n\n',
@@ -149,7 +151,9 @@ describe('scripts/adr.sh --check', () => {
 		expect(result.code).toBe(1)
 		expect(result.out).toContain('which is not accepted')
 	})
+})
 
+describe('scripts/adr.sh --check identifiers and statuses', () => {
 	it('accepts stable identifiers with gaps and counts records rather than the last identifier', () => {
 		const dir = folder({
 			'0002-second.md': adr('0002', 'second', 'Superseded by ADR 0007', ['original decision']),

@@ -6,13 +6,19 @@ import { htmlToText, safeUrl } from '../src/format.ts'
 import { launchIntent } from '../src/launch.ts'
 import { projectRoot } from '../src/project.ts'
 import { destination } from '../src/route.ts'
-import { parseBlocked, parseBlocklists, parseDescLines, parseSwipe } from '../src/settings.ts'
 import { sourceSearch } from '../src/source-search.ts'
 import { sourceById } from '../src/sources/index.ts'
 import { readStats, recordClick } from '../src/stats.ts'
+import {
+	parseBlocked,
+	parseBlocklists,
+	parseDescLines,
+	parseSwipe,
+} from '../src/storage/settings-codecs.ts'
 import { temperature } from '../src/temperature.ts'
 import { openInBrowser } from '../src/ui/open.ts'
 import { createUrlList } from '../src/url-list.ts'
+import { required } from './required.ts'
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -99,7 +105,7 @@ it('bounds cookie values and rejects malformed fields independently', () => {
 		['one', 'a b'],
 		['two', '2'],
 	])
-	const write = vi.spyOn(document, 'cookie', 'set').mockImplementation(() => {})
+	const write = vi.spyOn(document, 'cookie', 'set').mockImplementation(() => undefined)
 	replaceCookie('thenews_theme', 'dark', '/news/; other')
 	replaceCookie('thenews_theme', 'a'.repeat(4097))
 	expect(write).not.toHaveBeenCalled()
@@ -117,7 +123,7 @@ it('keeps valid hosts and filter settings while discarding invalid keys', () => 
 		)
 	)
 	expect(Object.keys(parsed)).toEqual(['hn'])
-	expect(parsed.hn?.age).toEqual({ min: 0, max: 3600000 })
+	expect(required(parsed.hn).age).toEqual({ min: 0, max: 3600000 })
 })
 
 it('retains good statistics, temperatures and recent history beside corrupt data', () => {
@@ -128,7 +134,7 @@ it('retains good statistics, temperatures and recent history beside corrupt data
 	)
 	expect(readStats()).toEqual({ hn: { all } })
 	recordClick('hn', 2)
-	expect(readStats().hn?.all?.clicks).toEqual(1)
+	expect(required(required(readStats().hn).all).clicks).toEqual(1)
 	localStorage.setItem(
 		'thenews:heat:v1',
 		JSON.stringify({ bad: null, hn: { at: 1, v: Array(7).fill(1) } })
@@ -170,7 +176,7 @@ it('consumes only known, unique picks and preserves the language', () => {
 })
 
 it('bounds multilingual search without treating plain text as markup', () => {
-	const source = sourceById('hn')!
+	const source = required(sourceById('hn'))
 	expect(sourceSearch(`Hacker News${' '.repeat(256)}missing`).matches(source)).toBe(true)
 	expect(sourceSearch('Hac\u202eker News').matches(source)).toBe(true)
 })

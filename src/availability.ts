@@ -1,8 +1,8 @@
 import type { SourceMeta } from './sources/types.ts'
+import { HOSTED_KEY } from './storage/keys.ts'
 import { DAY } from './time.ts'
 import { CLOCK_SKEW, isRecord, isSourceId, storedJson, storeJson, timestamp } from './validation.ts'
 
-const KEY = 'thenews:hosted:v1'
 export const HOSTED_MAX_AGE_MS = 3 * DAY
 
 type Listener = (ids: ReadonlySet<string>) => void
@@ -11,7 +11,7 @@ let generated: Record<string, number> | undefined
 const listeners = new Set<Listener>()
 
 function load(): Record<string, number> {
-	const stored: unknown = storedJson(KEY)
+	const stored: unknown = storedJson(HOSTED_KEY)
 	const values: Record<string, number> = {}
 	if (!isRecord(stored)) return values
 	for (const [id, at] of Object.entries(stored)) {
@@ -21,7 +21,7 @@ function load(): Record<string, number> {
 }
 
 function save(): void {
-	storeJson(KEY, generated)
+	storeJson(HOSTED_KEY, generated)
 }
 
 export function generatedAt(id: string): number | undefined {
@@ -80,6 +80,9 @@ function isKnownAvailable(id: string): boolean {
 	return time !== undefined && isRecent(time)
 }
 
-export function onAvailabilityChange(listener: Listener): void {
+export function onAvailabilityChange(listener: Listener): () => void {
 	listeners.add(listener)
+	return () => {
+		listeners.delete(listener)
+	}
 }

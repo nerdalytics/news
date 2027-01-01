@@ -1,0 +1,30 @@
+@media (prefers-reduced-motion: no-preference) {
+	.stats-period-content .stats-metrics {
+		animation: stats-reveal var(--micro) ease both;
+	}
+
+	@supports (interpolate-size: allow-keywords) {
+		:is(.stats-detail, .stats-section)::details-content {
+			block-size: 0;
+			overflow: clip;
+			transition:
+				block-size var(--micro) ease,
+				content-visibility var(--micro) allow-discrete;
+		}
+
+		:is(.stats-detail, .stats-section)[open]::details-content {
+			block-size: auto;
+		}
+	}
+}
+
+@keyframes stats-reveal {
+	from {
+		opacity: 0;
+		transform: translateY(3px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}

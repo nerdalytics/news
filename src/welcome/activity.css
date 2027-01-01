@@ -1,0 +1,45 @@
+.privacy h2 {
+	max-width: 14ch;
+}
+.activity figcaption {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	align-items: baseline;
+	color: var(--text);
+	font-size: 1.1rem;
+	font-weight: 650;
+}
+.activity figcaption small {
+	font-weight: 400;
+}
+.chart {
+	margin-block: 1.5rem;
+	font-size: 0.9rem;
+}
+.chart div {
+	display: grid;
+	gap: 0.8rem;
+	grid-template-columns: min(40%, 7rem) 1fr 3ch;
+	align-items: center;
+	padding-block: 0.65rem;
+}
+.chart strong {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+.meter {
+	background: var(--surface-strong);
+	border-radius: 10px;
+	overflow: hidden;
+}
+.meter::before {
+	content: "";
+	display: block;
+	background: var(--accent);
+	height: 0.65rem;
+	scale: var(--width) 1;
+	transform-origin: left center;
+	border-radius: inherit;
+}

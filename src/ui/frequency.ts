@@ -1,6 +1,6 @@
 import { isAvailable } from '../availability.ts'
 import { locale, m, message } from '../i18n/index.ts'
-import { reading } from '../reading.ts'
+import { reading } from '../reading/source-history.ts'
 import { enabledIds, getSettings, updateSettings } from '../settings.ts'
 import { sourceById } from '../sources/index.ts'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom.ts'
@@ -115,6 +115,41 @@ function changeSources(ids: ReadonlyMap<string, number>, enabled: boolean): void
 	if (enabled) reading.restoreSince(ids)
 }
 
+function disableSelected(
+	selected: ReadonlySet<string>,
+	title: HTMLElement,
+	feedback: HTMLElement,
+	render: () => void
+): void {
+	const changed = new Map(
+		reading
+			.report(enabledIds())
+			.entries.filter((e) => selected.has(e.id) && eligible(e))
+			.map((e) => [e.id, e.since])
+	)
+	if (!changed.size) {
+		render()
+		title.tabIndex = -1
+		title.focus()
+		return
+	}
+	changeSources(changed, false)
+	const undo = el('button', 'link-btn', m.order.undo)
+	undo.type = 'button'
+	undo.onclick = () => {
+		changeSources(changed, true)
+		feedback.replaceChildren(el('span', undefined, labels.restored))
+		render()
+		feedback.focus()
+	}
+	feedback.replaceChildren(
+		el('span', undefined, message(labels.disabled, { n: changed.size })),
+		undo
+	)
+	render()
+	undo.focus()
+}
+
 export function frequencySection(): HTMLElement {
 	const node = el('section', 'frequency')
 	node.setAttribute('aria-labelledby', 'frequency-title')
@@ -151,35 +186,7 @@ export function frequencySection(): HTMLElement {
 		button.type = 'button'
 		button.setAttribute('aria-haspopup', 'dialog')
 		button.onclick = () =>
-			review(candidates, (selected) => {
-				const changed = new Map(
-					reading
-						.report(enabledIds())
-						.entries.filter((e) => selected.has(e.id) && eligible(e))
-						.map((e) => [e.id, e.since])
-				)
-				if (!changed.size) {
-					render()
-					title.tabIndex = -1
-					title.focus()
-					return
-				}
-				changeSources(changed, false)
-				const undo = el('button', 'link-btn', m.order.undo)
-				undo.type = 'button'
-				undo.onclick = () => {
-					changeSources(changed, true)
-					feedback.replaceChildren(el('span', undefined, labels.restored))
-					render()
-					feedback.focus()
-				}
-				feedback.replaceChildren(
-					el('span', undefined, message(labels.disabled, { n: changed.size })),
-					undo
-				)
-				render()
-				undo.focus()
-			})
+			review(candidates, (selected) => disableSelected(selected, title, feedback, render))
 		node.append(button)
 	}
 	render()

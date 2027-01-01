@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseCookies } from '../src/cookies.ts'
+import type { SourceMeta } from '../src/sources/types.ts'
 import {
 	DESC_MAX,
 	parseBlocked,
@@ -13,8 +14,7 @@ import {
 	parseTheme,
 	serializeSources,
 	serializeSwipe,
-} from '../src/settings.ts'
-import type { SourceMeta } from '../src/sources/types.ts'
+} from '../src/storage/settings-codecs.ts'
 
 function source(id: string): SourceMeta {
 	return {

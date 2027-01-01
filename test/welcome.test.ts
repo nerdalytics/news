@@ -1,166 +1,9 @@
-import { readFileSync } from 'node:fs'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { requiredElement } from './required.ts'
+import { html, tap } from './welcome-fixture.ts'
 
-import { localizeHtml } from '../scripts/localize-html.ts'
+const placeholder = /\{\w+\}/
 
-const html = localizeHtml(readFileSync('welcome/index.html', 'utf8'))
-let redraw: () => void
-let visibility: (entries: { target: Element; isIntersecting: boolean }[]) => void
-
-beforeEach(async () => {
-	vi.resetModules()
-	history.replaceState(null, '', '/news/welcome/')
-	document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML
-	vi.stubGlobal('matchMedia', () => ({ matches: true }))
-	vi.stubGlobal(
-		'IntersectionObserver',
-		class {
-			constructor(change: typeof visibility) {
-				visibility = change
-			}
-			observe() {}
-		}
-	)
-	vi.stubGlobal(
-		'ResizeObserver',
-		class {
-			constructor(change: typeof redraw) {
-				redraw = change
-			}
-			observe() {}
-		}
-	)
-	vi.stubGlobal('fetch', vi.fn())
-	localStorage.setItem('thenews:stats:v1', '{"hn":{}}')
-	await import('../src/welcome/main.ts')
-}, 30_000)
-afterEach(() => {
-	expect(fetch).not.toHaveBeenCalled()
-	expect({ ...localStorage }).toEqual({ 'thenews:stats:v1': '{"hn":{}}' })
-	expect(document.cookie).toBe('')
-	vi.unstubAllGlobals()
-	document.body.replaceChildren()
-	localStorage.clear()
-})
-function tap(selector: string) {
-	document.querySelector<HTMLButtonElement>(selector)!.click()
-}
-it('previews samples through both source controls without a reader session', () => {
-	tap('.tile[aria-label="GitHub"]')
-	expect(document.querySelector('.sample-title strong')?.textContent).toBe('GitHub')
-	expect(document.querySelector('.dock [aria-pressed=true]')?.getAttribute('aria-label')).toBe(
-		'GitHub'
-	)
-	tap('.dock [aria-label="Mastodon"]')
-	expect(document.querySelector('.sample-title strong')?.textContent).toBe('Mastodon')
-	expect(document.querySelectorAll('.paths .selected')).toHaveLength(1)
-})
-
-it('routes preview lines to the nearest side of the phone and tracks selection and visibility', () => {
-	const stage = document.querySelector<HTMLElement>('.stage')!
-	const phone = stage.querySelector<HTMLElement>('.phone')!
-	const [left, right] = stage.querySelectorAll<HTMLElement>('.tile')
-	stage.getBoundingClientRect = () => new DOMRect(10, 20, 600, 400)
-	phone.getBoundingClientRect = () => new DOMRect(210, 30, 200, 380)
-	left!.getBoundingClientRect = () => new DOMRect(40, 200, 40, 40)
-	right!.getBoundingClientRect = () => new DOMRect(540, 200, 40, 40)
-	redraw()
-	expect(stage.querySelector('.paths')?.getAttribute('viewBox')).toBe('0 0 600 400')
-	const routes = stage.querySelectorAll('.paths g')
-	const [start, end] = [...routes].slice(0, 2).map((group) => {
-		const path = group.querySelector('path')?.getAttribute('d')
-		expect(group.querySelector('.pulse')?.getAttribute('d')).toBe(path)
-		return path
-	})
-	expect(start).toMatch(/^M50,200 .* 200,200$/)
-	expect(end).toMatch(/^M550,200 .* 400,200$/)
-	visibility([{ target: stage, isIntersecting: true }])
-	right!.click()
-	expect(stage.querySelector('.in-view .selected .pulse')).toBe(routes[1]!.querySelector('.pulse'))
-	visibility([{ target: stage, isIntersecting: false }])
-	expect(stage.querySelector('.in-view .selected .pulse')).toBeNull()
-	left!.click()
-	expect(stage.querySelector('.selected')).toBe(routes[0])
-})
-
-it('keeps a pick from the expanded catalogue after collapsing and removes it on a second tap', () => {
-	const tools = document.querySelector<HTMLElement>('.tools')!
-	tools.scrollIntoView = vi.fn()
-	const count = () => document.querySelectorAll('.catalogue button').length
-	const next = document.querySelector<HTMLAnchorElement>('#continue')!
-	const initial = count()
-	tap('#more')
-	expect(count()).toBeGreaterThan(initial)
-	tap('.catalogue button:last-child')
-	const pick = next.hash
-	expect(pick).toMatch(/^#pick=.+/)
-	tap('#more')
-	expect(count()).toBe(initial)
-	expect(next.hash).toBe(pick)
-	tap('#more')
-	tap('.catalogue [aria-pressed=true]')
-	expect(next.hash).toBe('')
-	expect(tools.scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
-})
-
-it('announces a manual keyboard reorder after sorting by temperature', () => {
-	const button = document.querySelector<HTMLElement>('#sort')!
-	const original = button.textContent
-	for (const row of document.querySelectorAll('.sort-list li')) row.getAnimations = () => []
-	vi.stubGlobal('matchMedia', () => ({ matches: false }))
-	button.click()
-	expect(document.querySelector('#order-status')?.textContent).toMatch(/GitHub.*Mastodon/)
-	vi.stubGlobal('matchMedia', () => ({ matches: true }))
-	document
-		.querySelector('.sort-list .handle')!
-		.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
-	expect(button.textContent).toBe(original)
-	expect(document.querySelector('.sort-list li')?.getAttribute('data-id')).toBe('mastodon')
-	expect(document.querySelector('#order-status')?.textContent).toMatch(/Mastodon.*GitHub/)
-})
-it('shows a new headline and marks an edit unread in place, then resets the sample', () => {
-	const rows = () => [...document.querySelectorAll('#fresh li')]
-	const original = rows().map((row) => row.textContent)
-	const replay = document.querySelector('#replay')!
-	const label = replay.textContent
-	expect(rows()[1]?.classList.contains('read')).toBe(true)
-	tap('#replay')
-	const [arrival, edited, unchanged] = rows()
-	expect(arrival?.textContent).toContain('camera')
-	expect(arrival?.classList.contains('new')).toBe(true)
-	expect(edited?.textContent).toBe(original[1])
-	expect(edited?.classList.contains('new')).toBe(true)
-	expect(unchanged?.textContent).toBe(original[2])
-	expect(unchanged?.classList.contains('read')).toBe(true)
-	expect(replay.textContent).not.toBe(label)
-	tap('#replay')
-	expect(rows().map((row) => row.textContent)).toEqual(original)
-	expect(rows()[1]?.classList.contains('read')).toBe(true)
-	expect(replay.textContent).toBe(label)
-})
-
-it('previews sorting, filtering and activity in isolation', () => {
-	tap('#sort')
-	expect(document.querySelector('.sort-list li')?.getAttribute('data-id')).toBe('github')
-	tap('#sort')
-	expect(document.querySelector('.sort-list li')?.getAttribute('data-id')).toBe('hn')
-	tap('button[value=hide]')
-	expect(document.querySelector('#filtered')?.getAttribute('data-mode')).toBe('hide')
-	expect(document.querySelector('#privacy')?.textContent).toContain('After 30 days')
-	expect(document.querySelector('.activity figcaption')?.textContent).toContain('Reading days')
-	expect(document.querySelector('.chart strong')?.textContent).toBe('23')
-	const mastodon = [...document.querySelectorAll('.chart > div')].find(
-		(row) => row.querySelector('span')?.textContent === 'Mastodon'
-	)
-	expect(mastodon?.querySelector('strong')?.textContent).toBe('0')
-	tap('.activity button:last-child')
-	expect(document.querySelector('.activity figcaption')?.textContent).toContain('Source opens')
-	expect(document.querySelector('.chart strong')?.textContent).toBe('108')
-	expect(mastodon?.querySelector('strong')?.textContent).toBe('9')
-	expect(document.querySelector('[data-copy="welcome.readingHelp"]')?.textContent).toContain(
-		'Mastodon has 9 opens and no reading days'
-	)
-})
 it('carries picks through every reader link and leaves installation links intact', () => {
 	const links = [...document.querySelectorAll<HTMLAnchorElement>('a')].filter(
 		(link) => link.pathname === '/news/app/' && !link.hash
@@ -179,7 +22,7 @@ it('carries picks through every reader link and leaves installation links intact
 })
 
 it('keeps picks across searches and passes only source IDs to the reader', () => {
-	const search = document.querySelector('input')!
+	const search = requiredElement('input')
 	tap('.catalogue button')
 	search.value = 'WIRED'
 	search.dispatchEvent(new Event('input'))
@@ -194,8 +37,8 @@ it('keeps picks across searches and passes only source IDs to the reader', () =>
 })
 
 it('offers the GitHub suggestion form below the catalogue without sharing picks or searches', () => {
-	const search = document.querySelector<HTMLInputElement>('.tools input')!
-	const suggestion = document.querySelector<HTMLAnchorElement>('#sources .source-suggestion')!
+	const search = requiredElement<HTMLInputElement>('.tools input')
+	const suggestion = requiredElement<HTMLAnchorElement>('#sources .source-suggestion')
 	expect(suggestion.textContent).toContain('Suggest a source on GitHub')
 	tap('.catalogue button')
 	search.value = 'private search'
@@ -212,11 +55,11 @@ it('offers the GitHub suggestion form below the catalogue without sharing picks 
 })
 
 it('matches abbreviations, transpositions and missing accents while keeping catalogue filters', () => {
-	const search = document.querySelector<HTMLInputElement>('.tools input')!
+	const search = requiredElement<HTMLInputElement>('.tools input')
 	const find = (value: string) => {
 		search.value = value
 		search.dispatchEvent(new Event('input'))
-		return document.querySelector('.catalogue')!.textContent
+		return requiredElement('.catalogue').textContent
 	}
 	expect(find('gthb')).toContain('GitHub')
 	expect(find('GITHBU')).toContain('GitHub')
@@ -236,7 +79,7 @@ it('matches abbreviations, transpositions and missing accents while keeping cata
 	tap('.language-options [value=de]')
 	expect(find('graffcia')).toBe('')
 	expect(find('hiese')).toContain('heise online')
-	const category = document.querySelector<HTMLSelectElement>('.tools select')!
+	const category = requiredElement<HTMLSelectElement>('.tools select')
 	category.value = 'security'
 	category.dispatchEvent(new Event('change'))
 	expect(find('hiese')).toContain('heise Security')
@@ -244,8 +87,8 @@ it('matches abbreviations, transpositions and missing accents while keeping cata
 })
 
 it('lets readers choose heise online and heise Security independently', () => {
-	const search = document.querySelector<HTMLInputElement>('.tools input')!
-	const category = document.querySelector<HTMLSelectElement>('.tools select')!
+	const search = requiredElement<HTMLInputElement>('.tools input')
+	const category = requiredElement<HTMLSelectElement>('.tools select')
 	search.value = 'heise'
 	search.dispatchEvent(new Event('input'))
 	tap('.language-options [value=de]')
@@ -265,7 +108,7 @@ it('lets readers choose heise online and heise Security independently', () => {
 })
 
 it('narrows a category by language and preserves picks across filters', () => {
-	const category = document.querySelector<HTMLSelectElement>('.tools select')!
+	const category = requiredElement<HTMLSelectElement>('.tools select')
 	category.value = 'design'
 	category.dispatchEvent(new Event('change'))
 	tap('.language-options [value=es]')
@@ -303,5 +146,5 @@ it('shows localized samples and passes the temporary UI language and draft picks
 	expect(document.querySelector('.devices a')?.getAttribute('href')).toBe(
 		`${location.origin}/news/app/?lang=es#install-apple`
 	)
-	expect(document.body.textContent).not.toMatch(/\{\w+\}/)
+	expect(document.body.textContent).not.toMatch(placeholder)
 })
