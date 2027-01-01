@@ -74,7 +74,7 @@ it('warms the source on favorite', () => {
 	expect(temperature('hn', 'all')).toBeCloseTo(0.5)
 })
 
-it('cools on block and cools more on hide', () => {
+it('cools on block and cools more when a hide becomes permanent', () => {
 	recordRead('hn')
 	recordRead('hn')
 	const { deck, deckEl } = makeDeck()
@@ -82,6 +82,8 @@ it('cools on block and cools more on hide', () => {
 	deck.swipe(attachRow(deckEl, { url: 'https://b.example/', site: 'b.example' }), 'block')
 	expect(temperature('hn', 'all')).toBeCloseTo(1.5)
 	deck.swipe(attachRow(deckEl, { url: 'https://c.example/' }), 'hide')
+	expect(temperature('hn', 'all')).toBeCloseTo(1.5)
+	window.dispatchEvent(new Event('pagehide'))
 	expect(temperature('hn', 'all')).toBeCloseTo(0.75)
 })
 
@@ -143,5 +145,6 @@ it('credits explicit reading gestures and title and discussion links to their ac
 		link.click()
 	}
 	expect(reading.report(ids).entries.map((e) => e.days)).toEqual([1, 1, 1, 1, 1, 1, 0])
+	window.dispatchEvent(new Event('pagehide'))
 	reading.reset()
 })

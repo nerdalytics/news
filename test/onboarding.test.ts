@@ -118,7 +118,7 @@ function dragHackerNews() {
 }
 
 it.each(['pointerup', 'pointercancel'])(
-	'applies a late hosted pick on %s and preserves the reordered rows',
+	'applies a late hosted pick on %s and keeps only confirmed moves',
 	async (ending) => {
 		const { showOnboarding } = await import('../src/ui/onboarding.ts')
 		const { setGeneratedAt } = await import('../src/availability.ts')
@@ -136,7 +136,9 @@ it.each(['pointerup', 'pointercancel'])(
 			true
 		)
 		document.querySelector<HTMLButtonElement>('.primary-btn')?.click()
-		expect(enabledIds()).toEqual(['github', 'hn', 'lobsters'])
+		expect(enabledIds()).toEqual(
+			ending === 'pointerup' ? ['github', 'hn', 'lobsters'] : ['hn', 'github', 'lobsters']
+		)
 	}
 )
 

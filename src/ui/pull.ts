@@ -86,8 +86,9 @@ class PullController {
 		this.place(pullDistance(dy))
 	}
 
-	private readonly onEnd = (): void => {
-		const commit = this.pulling && pullCommits(this.distance) && this.column
+	private readonly onEnd = (event: TouchEvent): void => {
+		const commit =
+			event.type === 'touchend' && this.pulling && pullCommits(this.distance) && this.column
 		this.release()
 		if (commit) {
 			void this.refresh(commit).catch(() => undefined)

@@ -40,14 +40,52 @@ function resetScrollOnFilter(sources: SourceList, body: HTMLElement): void {
 	})
 }
 
+function focusAfterUndo(
+	status: HTMLElement,
+	body: HTMLElement,
+	toolbar: HTMLElement,
+	sort: HTMLButtonElement
+): void {
+	const box = status.getBoundingClientRect()
+	const visible =
+		box.top >= toolbar.getBoundingClientRect().bottom &&
+		box.bottom <= body.getBoundingClientRect().bottom
+	const target = visible ? status : sort
+	target.focus({ preventScroll: true })
+}
+
+function mountPanel(
+	body: HTMLElement,
+	sources: SourceList,
+	preview: HTMLElement,
+	order: ReturnType<typeof createOrderFeedback>,
+	sort: HTMLButtonElement
+): void {
+	const { search, searchWrap, searchNote, languageFilter } = sources
+	search.after(sort, order.undo)
+	const previewWrap = el('div', 'strip-preview')
+	previewWrap.append(el('p', 'preview-label', m.order.readingOrder), preview, order.status)
+	resetScrollOnFilter(sources, body)
+	body.append(
+		searchWrap,
+		searchNote,
+		previewWrap,
+		languageFilter,
+		renderGroupLegend(),
+		...sources.nodes
+	)
+}
+
 export function sourcePanel(onEnable?: (id: string) => void) {
 	const sourcesWrap = el('div', 'sources-wrap')
-	const controls = el('div', 'source-controls')
 	const body = el('div', 'sheet-body')
 	const preview = el('div', 'strip-row')
 	preview.setAttribute('aria-hidden', 'true')
 	let activeId: string | null = null
-	const order = createOrderFeedback(refresh)
+	const order = createOrderFeedback((status) => {
+		refresh()
+		focusAfterUndo(status, body, sources.searchWrap, actions.trigger)
+	})
 	const sources = createSourceList({
 		grouped: false,
 		onChange(next) {
@@ -57,7 +95,7 @@ export function sourcePanel(onEnable?: (id: string) => void) {
 		onFilter: (filtered, count) => actions.updateFilter(filtered, count),
 		onEnable: (id) => onEnable?.(id),
 		scroller: body,
-		artworkRoot: sourcesWrap,
+		artworkRoot: body,
 		refresh,
 		onActive(id) {
 			activeId = id
@@ -75,18 +113,13 @@ export function sourcePanel(onEnable?: (id: string) => void) {
 		sources.render(listed, actions.window)
 		updateSummary(listed)
 	}
-	const { search, searchWrap, languageFilter } = sources
-	search.after(actions.trigger)
-	const previewWrap = el('div', 'strip-preview')
-	previewWrap.append(
-		searchWrap,
-		el('p', 'preview-label', m.order.readingOrder),
-		preview,
-		order.element
-	)
-	resetScrollOnFilter(sources, body)
-	controls.append(previewWrap, languageFilter, renderGroupLegend())
-	body.append(...sources.nodes)
-	sourcesWrap.append(controls, body, actions.tools)
-	return { sourcesWrap, controls, body, search, refresh, disconnect: sources.artwork.disconnect }
+	mountPanel(body, sources, preview, order, actions.trigger)
+	sourcesWrap.append(body, actions.tools)
+	return {
+		sourcesWrap,
+		body,
+		search: sources.search,
+		refresh,
+		disconnect: sources.artwork.disconnect,
+	}
 }

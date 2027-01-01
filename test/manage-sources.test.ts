@@ -40,12 +40,12 @@ it('opens search from the header even when Sources is collapsed and filters with
 	).toEqual(['hn'])
 })
 
-it('keeps search and sorting with the reading order and shows the first result from deep in the list', () => {
+it('keeps search and sorting together and shows the first result from deep in the list', () => {
 	openManageDialog('github')
 	const body = requiredElement<HTMLElement>('.sheet-body', sheet())
-	const preview = requiredElement<HTMLElement>('.strip-preview', sheet())
-	const query = requiredElement<HTMLInputElement>('.src-search', preview)
-	const sort = requiredElement<HTMLButtonElement>('.source-sort', preview)
+	const toolbar = requiredElement<HTMLElement>('.src-search-wrap', body)
+	const query = requiredElement<HTMLInputElement>('.src-search', toolbar)
+	const sort = requiredElement<HTMLButtonElement>('.source-sort', toolbar)
 	expect(sort.popoverTargetElement).toBe(sheet().querySelector('.source-tools'))
 	body.scrollTop = 800
 	query.focus()
@@ -65,6 +65,31 @@ it('highlights the requested row, scrolls only as needed and clears the highligh
 	expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
 	sheet().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
 	expect(row('hn').classList.contains('is-highlighted')).toBe(false)
+})
+
+it('keeps only the initial source rendered through the first filter tap', () => {
+	openManageDialog('hn')
+	const initial = row('hn')
+	const filter = requiredElement<HTMLButtonElement>('.src-filter', initial)
+	const press = { bubbles: true, isPrimary: true, pointerId: 1 }
+	filter.dispatchEvent(new PointerEvent('pointerdown', press))
+	expect(initial.classList.contains('is-highlighted')).toBe(false)
+	expect(Array.from(sheet().querySelectorAll('.is-initial-source'))).toEqual([initial])
+	filter.dispatchEvent(new PointerEvent('pointerup', press))
+	expect(initial.classList.contains('is-initial-source')).toBe(true)
+	filter.click()
+	expect(requiredElement('#blocklist-title').textContent).toContain('Hacker News')
+	expect(getSettings().sources.filter((source) => source.enabled)).toEqual([
+		{ id: 'hn', enabled: true },
+	])
+})
+
+it('clears the initial highlight by keyboard and ignores missing source ids', () => {
+	openManageDialog('hn')
+	sheet().dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+	expect(row('hn').classList.contains('is-highlighted')).toBe(false)
+	openManageDialog('unavailable')
+	expect(sheet().querySelector('.is-initial-source')).toBeNull()
 })
 
 it('writes checkbox changes back and keeps ids that are not listed', () => {

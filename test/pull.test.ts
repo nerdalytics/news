@@ -80,6 +80,21 @@ it('resets the indicator when the pull is too short', () => {
 	expect(indicator().classList.contains('is-pulling')).toBe(false)
 })
 
+it('cancels a ready pull without refreshing and accepts the next pull', () => {
+	touch('touchstart', 0, column)
+	touch('touchmove', 300, column, true)
+	expect(indicator().classList.contains('is-ready')).toBe(true)
+	touch('touchcancel', 300, column)
+	touch('touchend', 300, column)
+	expect(onRefresh).not.toHaveBeenCalled()
+	expect(indicator().className).toBe('pull')
+	expect(indicator().style.getPropertyValue('--pull')).toBe('0')
+	touch('touchstart', 0, column)
+	touch('touchmove', 300, column, true)
+	touch('touchend', 300, column)
+	expect(onRefresh).toHaveBeenCalledExactlyOnceWith(column)
+})
+
 it('stays in the refreshing state while the refresh runs', async () => {
 	touch('touchstart', 0, column)
 	touch('touchmove', 300, column, true)

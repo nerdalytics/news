@@ -1,7 +1,7 @@
 import { m } from '../../i18n/index.ts'
 import { getSettings, updateSettings } from '../../settings.ts'
 import type { SourceSetting } from '../../storage/settings-codecs.ts'
-import { el } from '../dom.ts'
+import { el, icon } from '../dom.ts'
 
 export type SaveSources = (next: SourceSetting[], changed?: string, unchanged?: string) => void
 
@@ -37,20 +37,22 @@ function saveChanges(current: readonly SourceSetting[], next: readonly SourceSet
 		updateSettings({ sources: merged })
 }
 
-export function createOrderFeedback(refresh: () => void): {
-	element: HTMLElement
+export function createOrderFeedback(onRestore: (status: HTMLElement) => void): {
+	status: HTMLElement
+	undo: HTMLButtonElement
 	save: SaveSources
 } {
 	let previousOrder: string[] | undefined
-	const element = el('div', 'order-feedback')
 	const status = el('p', 'order-status', m.order.saved)
 	status.setAttribute('role', 'status')
 	status.setAttribute('aria-atomic', 'true')
 	status.tabIndex = -1
-	const undo = el('button', 'link-btn order-undo', m.order.undo)
+	const undo = el('button', 'order-undo')
 	undo.type = 'button'
 	undo.hidden = true
+	undo.title = m.order.undo
 	undo.setAttribute('aria-label', m.order.undoOrder)
+	undo.append(icon('undo'))
 	undo.addEventListener('click', () => {
 		if (!previousOrder) return
 		const current = getSettings().sources
@@ -63,12 +65,11 @@ export function createOrderFeedback(refresh: () => void): {
 		previousOrder = undefined
 		undo.hidden = true
 		status.textContent = m.order.restored
-		refresh()
-		status.focus({ preventScroll: true })
+		onRestore(status)
 	})
-	element.append(status, undo)
 	return {
-		element,
+		status,
+		undo,
 		save(next, changed = m.order.updated, unchanged) {
 			const current = getSettings().sources
 			if (reordered(current, next)) {
