@@ -70,19 +70,30 @@ export function replaceCookie(name: string, value: string | null, path = cookieP
 export function writeCookie(name: string, value: string): void {
 	const encoded = encodeCookie(name, value)
 	if (encoded === undefined) return
+	const fallback = (): void => {
+		try {
+			replaceCookie(name, value)
+		} catch {
+			return
+		}
+	}
 	if (!('cookieStore' in window)) {
-		replaceCookie(name, value)
+		fallback()
 		return
 	}
-	cookieStore
-		.set({
-			expires: Date.now() + MAX_AGE_MS,
-			name,
-			path: cookiePath(),
-			sameSite: 'lax',
-			value: encoded,
-		})
-		.catch(() => replaceCookie(name, value))
+	try {
+		cookieStore
+			.set({
+				expires: Date.now() + MAX_AGE_MS,
+				name,
+				path: cookiePath(),
+				sameSite: 'lax',
+				value: encoded,
+			})
+			.catch(fallback)
+	} catch {
+		fallback()
+	}
 }
 
 function deleteLegacy(name: string, path = cookiePath()): void {

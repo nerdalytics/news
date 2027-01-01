@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { describeBackup, exportBackup, parseBackup, restoreBackup } from '../src/backup.ts'
 import { deleteCookie, readCookie, replaceCookie, writeCookie } from '../src/cookies.ts'
-import { COOKIE_NAMES } from '../src/settings.ts'
 import { recordClick } from '../src/stats.ts'
+import { COOKIE_NAMES } from '../src/storage/keys.ts'
 import { recordRead } from '../src/temperature.ts'
 import { HOUR, WEEK } from '../src/time.ts'
+import { required } from './required.ts'
+
+const EXCLUDED_DATA = /cached|generated|secret/
 
 function clear(): void {
 	localStorage.clear()
@@ -33,7 +36,7 @@ it('shares the original cookie path for both APIs across nested reader URLs', as
 	history.replaceState(null, '', '/news/app/')
 	replaceCookie('thenews_theme', null)
 	expect(readCookie('thenews_theme')).toBeUndefined()
-	const api = { set: vi.fn(async () => {}), delete: vi.fn(async () => {}) }
+	const api = { set: vi.fn(async () => undefined), delete: vi.fn(async () => undefined) }
 	vi.stubGlobal('cookieStore', api)
 	writeCookie('thenews_theme', 'light')
 	await deleteCookie('thenews_theme')
@@ -41,25 +44,28 @@ it('shares the original cookie path for both APIs across nested reader URLs', as
 	expect(api.delete).toHaveBeenCalledWith({ name: 'thenews_theme', path: '/news/' })
 })
 
-describe('personal backups', () => {
-	beforeEach(() => {
-		replaceCookie('thenews_sources', 'github.hn.-wired')
-		replaceCookie('thenews_swipe', 'left_hide.rightlong_next')
-		recordClick('hn')
-		recordRead('hn')
-		localStorage.setItem('thenews:seen:v1:hn', '["https://example.net"]')
-		localStorage.setItem(
-			'thenews:blocklists:v1',
-			JSON.stringify({ wired: { keywords: ['coupon'], advanced: '', mode: 'hide' } })
-		)
-	})
+function seedPersonalData(): void {
+	replaceCookie('thenews_sources', 'github.hn.-wired')
+	replaceCookie('thenews_swipe', 'left_hide.rightlong_next')
+	recordClick('hn')
+	recordRead('hn')
+	localStorage.setItem('thenews:seen:v1:hn', '["https://example.net"]')
+	localStorage.setItem(
+		'thenews:blocklists:v1',
+		JSON.stringify({ wired: { keywords: ['coupon'], advanced: '', mode: 'hide' } })
+	)
+}
+
+describe('backup replacement and rollback', () => {
+	beforeEach(seedPersonalData)
+
 	it('restores personal data, replacing obsolete state without touching caches or other apps', () => {
 		const data = { ...localStorage }
 		localStorage.setItem('thenews:feed:v1:hn', 'cached')
 		localStorage.setItem('thenews:hosted:v1', 'generated')
 		localStorage.setItem('other', 'secret')
 		const text = exportBackup()
-		expect(text).not.toMatch(/cached|generated|secret/)
+		expect(text).not.toMatch(EXCLUDED_DATA)
 		expect(describeBackup(parseBackup(text))).toContain('2 enabled sources')
 		clear()
 		localStorage.setItem('thenews:seen:v1:github', '[]')
@@ -76,6 +82,27 @@ describe('personal backups', () => {
 		expect(readCookie('thenews_sources')).toBe('github.hn.-wired')
 		expect(readCookie('thenews_swipe')).toBe('left_hide.rightlong_next')
 	})
+
+	it('rolls back a partial import on quota failure', () => {
+		const text = exportBackup()
+		clear()
+		replaceCookie('thenews_sources', '-github.hn')
+		recordClick('github')
+		localStorage.setItem('thenews:seen:v1:github', '[]')
+		const original = { ...localStorage }
+		const write = Storage.prototype.setItem
+		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+			if (key === 'thenews:heat:v1') throw new Error('full')
+			write.call(this, key, value)
+		})
+		expect(() => restoreBackup(text)).toThrow('Your data is unchanged.')
+		expect({ ...localStorage }).toEqual(original)
+		expect(readCookie('thenews_sources')).toBe('-github.hn')
+	})
+})
+
+describe('backup data validation', () => {
+	beforeEach(seedPersonalData)
 
 	it('restores age-only filters and rejects crossed or unsupported limits before writing', () => {
 		const key = 'thenews:blocklists:v1'
@@ -114,6 +141,10 @@ describe('personal backups', () => {
 			expect(() => restoreBackup(JSON.stringify({ ...backup, ...patch }))).toThrow()
 		expect({ ...localStorage }).toEqual(saved)
 	})
+})
+
+describe('display preferences and site lists', () => {
+	beforeEach(seedPersonalData)
 
 	it('restores display preferences and site lists and refuses invalid values before overwriting them', () => {
 		const backup = parseBackup(exportBackup())
@@ -152,27 +183,10 @@ describe('personal backups', () => {
 		expect(document.cookie).toBe(current)
 		expect(localStorage.getItem(blocked)).toBe(backup.data[blocked])
 	})
-
-	it('rolls back a partial import on quota failure', () => {
-		const text = exportBackup()
-		clear()
-		replaceCookie('thenews_sources', '-github.hn')
-		recordClick('github')
-		localStorage.setItem('thenews:seen:v1:github', '[]')
-		const original = { ...localStorage }
-		const write = Storage.prototype.setItem
-		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
-			if (key === 'thenews:heat:v1') throw new Error('full')
-			write.call(this, key, value)
-		})
-		expect(() => restoreBackup(text)).toThrow('Your data is unchanged.')
-		expect({ ...localStorage }).toEqual(original)
-		expect(readCookie('thenews_sources')).toBe('-github.hn')
-	})
 })
 
 it('includes pending reading days, validates bitsets and accepts backups from before tracking', async () => {
-	const { reading, READING_KEY } = await import('../src/reading.ts')
+	const { reading, READING_KEY } = await import('../src/reading/source-history.ts')
 	replaceCookie('thenews_sources', 'hn')
 	const old = parseBackup(exportBackup())
 	delete old.data[READING_KEY]
@@ -180,7 +194,7 @@ it('includes pending reading days, validates bitsets and accepts backups from be
 	reading.read('hn')
 	const saved = exportBackup()
 	const invalid = parseBackup(saved)
-	const data = JSON.parse(invalid.data[READING_KEY]!)
+	const data = JSON.parse(required(invalid.data[READING_KEY]))
 	data.sources.hn.days = 'f'.repeat(23)
 	invalid.data[READING_KEY] = JSON.stringify(data)
 	expect(() => restoreBackup(JSON.stringify(invalid))).toThrow()

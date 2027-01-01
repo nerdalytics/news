@@ -6,87 +6,97 @@ interface PullOptions {
 	onRefresh: (column: HTMLElement) => Promise<void>
 }
 
-export function enablePullToRefresh(options: PullOptions): void {
-	const indicator = el('div', 'pull')
-	indicator.setAttribute('aria-hidden', 'true')
-	indicator.append(icon('refresh'))
-	indicator.style.setProperty('--pull-rest', `${PULL_COMMIT_PX}px`)
-	document.body.append(indicator)
+class PullController {
+	private readonly indicator = el('div', 'pull')
+	private readonly options: PullOptions
+	private column: HTMLElement | null = null
+	private startX = 0
+	private startY = 0
+	private distance = 0
+	private pulling: boolean = false
+	private refreshing: boolean = false
 
-	let column: HTMLElement | null = null
-	let startX = 0
-	let startY = 0
-	let distance = 0
-	let pulling = false
-	let refreshing = false
-
-	const place = (value: number): void => {
-		distance = value
-		indicator.style.setProperty('--pull', String(value))
-		indicator.classList.toggle('is-ready', pullCommits(value))
+	constructor(options: PullOptions) {
+		this.options = options
+		this.indicator.setAttribute('aria-hidden', 'true')
+		this.indicator.append(icon('refresh'))
+		this.indicator.style.setProperty('--pull-rest', `${PULL_COMMIT_PX}px`)
 	}
 
-	const release = (): void => {
-		options.root.removeEventListener('touchmove', onMove)
-		options.root.removeEventListener('touchend', onEnd)
-		options.root.removeEventListener('touchcancel', onEnd)
-		indicator.classList.remove('is-pulling')
-		pulling = false
+	bind(): void {
+		document.body.append(this.indicator)
+		this.options.root.addEventListener(
+			'touchstart',
+			(event) => {
+				const touch = event.touches[0]
+				if (!touch || event.touches.length > 1 || this.refreshing || scrollY > 0) return
+				this.column = (event.target as Element).closest<HTMLElement>('.column')
+				if (!this.column) return
+				this.startX = touch.clientX
+				this.startY = touch.clientY
+				this.options.root.addEventListener('touchmove', this.onMove, { passive: false })
+				this.options.root.addEventListener('touchend', this.onEnd)
+				this.options.root.addEventListener('touchcancel', this.onEnd)
+			},
+			{ passive: true }
+		)
 	}
 
-	async function refresh(target: HTMLElement): Promise<void> {
-		refreshing = true
-		indicator.classList.add('is-refreshing')
+	private place(value: number): void {
+		this.distance = value
+		this.indicator.style.setProperty('--pull', String(value))
+		this.indicator.classList.toggle('is-ready', pullCommits(value))
+	}
+
+	private release(): void {
+		this.options.root.removeEventListener('touchmove', this.onMove)
+		this.options.root.removeEventListener('touchend', this.onEnd)
+		this.options.root.removeEventListener('touchcancel', this.onEnd)
+		this.indicator.classList.remove('is-pulling')
+		this.pulling = false
+	}
+
+	private async refresh(target: HTMLElement): Promise<void> {
+		this.refreshing = true
+		this.indicator.classList.add('is-refreshing')
 		try {
-			await options.onRefresh(target)
+			await this.options.onRefresh(target)
 		} finally {
-			indicator.classList.remove('is-refreshing')
-			refreshing = false
-			place(0)
+			this.indicator.classList.remove('is-refreshing')
+			this.refreshing = false
+			this.place(0)
 		}
 	}
 
-	function onMove(event: TouchEvent): void {
+	private readonly onMove = (event: TouchEvent): void => {
 		const touch = event.touches[0]
 		if (!touch) return
-		const dx = touch.clientX - startX
-		const dy = touch.clientY - startY
-		if (!pulling) {
+		const dx = touch.clientX - this.startX
+		const dy = touch.clientY - this.startY
+		if (!this.pulling) {
 			if (dy < 0 || Math.abs(dx) > Math.abs(dy)) {
-				release()
+				this.release()
 				return
 			}
 			if (dy < SLOP_PX) return
-			pulling = true
-			indicator.classList.add('is-pulling')
+			this.pulling = true
+			this.indicator.classList.add('is-pulling')
 		}
 		if (event.cancelable) event.preventDefault()
-		place(pullDistance(dy))
+		this.place(pullDistance(dy))
 	}
 
-	function onEnd(): void {
-		const commit = pulling && pullCommits(distance) && column
-		release()
+	private readonly onEnd = (): void => {
+		const commit = this.pulling && pullCommits(this.distance) && this.column
+		this.release()
 		if (commit) {
-			void refresh(commit).catch(() => undefined)
+			void this.refresh(commit).catch(() => undefined)
 			return
 		}
-		place(0)
+		this.place(0)
 	}
+}
 
-	options.root.addEventListener(
-		'touchstart',
-		(event) => {
-			const touch = event.touches[0]
-			if (!touch || event.touches.length > 1 || refreshing || scrollY > 0) return
-			column = (event.target as Element).closest<HTMLElement>('.column')
-			if (!column) return
-			startX = touch.clientX
-			startY = touch.clientY
-			options.root.addEventListener('touchmove', onMove, { passive: false })
-			options.root.addEventListener('touchend', onEnd)
-			options.root.addEventListener('touchcancel', onEnd)
-		},
-		{ passive: true }
-	)
+export function enablePullToRefresh(options: PullOptions): void {
+	new PullController(options).bind()
 }

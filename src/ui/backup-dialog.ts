@@ -20,25 +20,13 @@ function downloadBackup(): void {
 	setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
 
-export function openBackupDialog(): HTMLDialogElement {
-	const sheet = el('dialog', 'sheet action')
-	sheet.setAttribute('aria-labelledby', 'backup-title')
-	sheet.setAttribute('closedby', 'any')
-	enableOutsideDismiss(sheet)
-	const body = el('div', 'action-body')
-	const title = el('h2', undefined, m.backup.title)
-	title.id = 'backup-title'
-	const explanation = el('p', undefined, m.backup.description)
-	const save = el('button', 'primary-btn', m.backup.exportData)
-	const choose = el('button', 'secondary-btn', m.backup.importData)
-	const file = el('input')
-	file.type = 'file'
-	file.accept = '.json,application/json'
-	file.hidden = true
-	const status = el('p')
-	status.setAttribute('role', 'status')
-	const restore = el('button', 'warning-btn', m.backup.replace)
-	restore.hidden = true
+function bindBackupActions(
+	save: HTMLButtonElement,
+	choose: HTMLButtonElement,
+	file: HTMLInputElement,
+	status: HTMLElement,
+	restore: HTMLButtonElement
+) {
 	let pending = ''
 	save.onclick = () => {
 		try {
@@ -81,6 +69,28 @@ export function openBackupDialog(): HTMLDialogElement {
 			restore.hidden = true
 		}
 	}
+}
+
+export function openBackupDialog(): HTMLDialogElement {
+	const sheet = el('dialog', 'sheet action')
+	sheet.setAttribute('aria-labelledby', 'backup-title')
+	sheet.setAttribute('closedby', 'any')
+	enableOutsideDismiss(sheet)
+	const body = el('div', 'action-body')
+	const title = el('h2', undefined, m.backup.title)
+	title.id = 'backup-title'
+	const explanation = el('p', undefined, m.backup.description)
+	const save = el('button', 'primary-btn', m.backup.exportData)
+	const choose = el('button', 'secondary-btn', m.backup.importData)
+	const file = el('input')
+	file.type = 'file'
+	file.accept = '.json,application/json'
+	file.hidden = true
+	const status = el('p')
+	status.setAttribute('role', 'status')
+	const restore = el('button', 'warning-btn', m.backup.replace)
+	restore.hidden = true
+	bindBackupActions(save, choose, file, status, restore)
 	body.append(
 		title,
 		explanation,

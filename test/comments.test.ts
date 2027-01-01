@@ -100,12 +100,10 @@ describe('scan via extract (.ts)', () => {
 	})
 })
 
+const linkPattern = /rel="x"[^>]*href="([^"]+)"/
 describe('regex literals (.ts)', () => {
 	it('does not let quotes inside a regex hide a following comment', () => {
-		const comments = extractFrom(
-			'const a = /rel="x"[^>]*href="([^"]+)"/.exec(s)\n/** real */\n',
-			'.ts'
-		)
+		const comments = extractFrom(`const a = ${linkPattern}.exec(s)\n/** real */\n`, '.ts')
 		expect(comments.map((c) => c.text)).toEqual(['/** real */'])
 	})
 

@@ -6,6 +6,7 @@ import es from '../src/i18n/es.json' with { type: 'json' }
 import fr from '../src/i18n/fr.json' with { type: 'json' }
 import { message, resolveLanguage } from '../src/i18n/index.ts'
 import { destination } from '../src/route.ts'
+import { required, requiredElement } from './required.ts'
 
 afterEach(() => {
 	vi.restoreAllMocks()
@@ -18,6 +19,8 @@ afterEach(() => {
 	document.documentElement.lang = 'en'
 	localStorage.clear()
 })
+
+const readerLink = /\/news\/app\/\?ref=share#hn$/
 
 it('respects preference order, regional tags and unsupported browser languages', () => {
 	expect(resolveLanguage('de', ['fr-CA'])).toBe('de')
@@ -59,14 +62,14 @@ it.each([
 		expect(timeAgo(0, 365 * DAY)).toBe(year)
 		expect(timeAgo(0, 730 * DAY)).toBe(years)
 		expect(describeError(new TypeError('network'), false)).toBe(copy.feed.offline)
-		const source = sourceById('netzpolitik')!
+		const source = required(sourceById('netzpolitik'))
 		expect(source.language).toBe('de')
 		expect(source.tagline).toBe(copy.taglines.netzpolitik)
-		const filter = createLanguageFilter(() => {})
+		const filter = createLanguageFilter(() => undefined)
 		expect(filter.element.querySelector('[role=group]')?.getAttribute('aria-label')).toBe(
 			copy.filters.filter
 		)
-		filter.element.querySelector<HTMLButtonElement>('[value=fr]')!.click()
+		requiredElement<HTMLButtonElement>('[value=fr]', filter.element).click()
 		expect(filter.matches('de')).toBe(false)
 		expect(filter.matches('fr')).toBe(true)
 		expect(document.documentElement.lang).toBe(tag.split('-')[0])
@@ -129,12 +132,15 @@ it('changes language across both pages, keeping only allowed parameters and a si
 	const reload = vi.fn()
 	vi.stubGlobal('location', { ...location, reload })
 	const { interfaceLanguage, takeLanguageDraft } = await import('../src/ui/interface-language.ts')
-	const select = interfaceLanguage(() => 'hn.-wired').querySelector('select')!
+	const select = requiredElement(
+		'select',
+		interfaceLanguage(() => 'hn.-wired')
+	)
 	select.value = 'de'
 	select.dispatchEvent(new Event('change'))
 	expect(reload).toHaveBeenCalledOnce()
 	expect(document.cookie).toContain('thenews_language=de')
-	expect(document.URL).toMatch(/\/news\/app\/\?ref=share#hn$/)
+	expect(document.URL).toMatch(readerLink)
 	expect(takeLanguageDraft()).toBe('hn.-wired')
 	expect(takeLanguageDraft()).toBeUndefined()
 	expect(history.state).toEqual({ other: 'keep' })
@@ -152,7 +158,7 @@ it.each([
 	const reload = vi.fn()
 	vi.stubGlobal('location', { ...location, reload })
 	const { interfaceLanguage } = await import('../src/ui/interface-language.ts')
-	const select = interfaceLanguage().querySelector('select')!
+	const select = requiredElement('select', interfaceLanguage())
 	select.value = choice
 	select.dispatchEvent(new Event('change'))
 	expect(new URL(document.URL).searchParams.get('lang')).toBe(parameter)
@@ -164,7 +170,7 @@ it('ignores a tampered language choice without reloading or replacing the draft'
 	const reload = vi.fn()
 	vi.stubGlobal('location', { ...location, reload })
 	const { interfaceLanguage } = await import('../src/ui/interface-language.ts')
-	const select = interfaceLanguage().querySelector('select')!
+	const select = requiredElement('select', interfaceLanguage())
 	select.append(new Option('Unknown', 'invalid'))
 	select.value = 'invalid'
 	select.dispatchEvent(new Event('change'))

@@ -1,9 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, matchesGlob } from 'node:path'
 import { argv, stdout } from 'node:process'
+import { scan, scanBlockComment } from './comments/javascript.mjs'
 
-const LETTER_PATTERN = /[A-Za-z]/
-const IDENTIFIER_CHAR_PATTERN = /[A-Za-z0-9_$]/
 const WHITESPACE_PATTERN = /\s/
 
 const ROOTS = ['app', 'src', 'scripts', 'test', 'welcome', '.github']
@@ -24,217 +23,6 @@ function walk(dir, out) {
 		else if (EXTENSIONS.includes(extname(name))) out.push(path)
 	}
 	return out
-}
-
-function scanLineComment(src, i, line, comments) {
-	const n = src.length
-	let j = i + 2
-	while (j < n && src[j] !== '\n') j++
-	comments.push({
-		startLine: line,
-		endLine: line,
-		startOffset: i,
-		endOffset: j,
-		type: 'line',
-		text: src.slice(i, j),
-	})
-	return { i: j, line }
-}
-
-function scanBlockComment(src, i, line, comments) {
-	const n = src.length
-	const startLine = line
-	let j = i + 2
-	while (j < n && !(src[j] === '*' && src[j + 1] === '/')) {
-		if (src[j] === '\n') line++
-		j++
-	}
-	const endLine = line
-	j = j < n ? j + 2 : j
-	comments.push({
-		startLine,
-		endLine,
-		startOffset: i,
-		endOffset: j,
-		type: 'block',
-		text: src.slice(i, j),
-	})
-	return { i: j, line }
-}
-
-function scanQuoted(src, i, line) {
-	const n = src.length
-	const q = src[i]
-	let j = i + 1
-	while (j < n) {
-		if (src[j] === '\\') {
-			if (src[j + 1] === '\n') line++
-			j += 2
-			continue
-		}
-		if (src[j] === q) {
-			j++
-			break
-		}
-		if (src[j] === '\n') line++
-		j++
-	}
-	return { i: j, line }
-}
-
-function scanTemplate(src, i, line, comments) {
-	const n = src.length
-	let j = i + 1
-	while (j < n) {
-		if (src[j] === '\\') {
-			if (src[j + 1] === '\n') line++
-			j += 2
-			continue
-		}
-		if (src[j] === '`') {
-			j++
-			break
-		}
-		if (src[j] === '\n') {
-			line++
-			j++
-			continue
-		}
-		if (src[j] === '$' && src[j + 1] === '{') {
-			const r = scan(src, j + 2, line, comments, true)
-			j = r.i
-			line = r.line
-			continue
-		}
-		j++
-	}
-	return { i: j, line }
-}
-
-const REGEX_KEYWORDS = new Set([
-	'return',
-	'typeof',
-	'case',
-	'in',
-	'of',
-	'new',
-	'delete',
-	'void',
-	'instanceof',
-	'do',
-	'else',
-	'yield',
-	'await',
-	'throw',
-	'var',
-	'let',
-	'const',
-])
-
-function scanRegex(src, i) {
-	const n = src.length
-	let j = i + 1
-	let inClass = false
-	while (j < n) {
-		const c = src[j]
-		if (c === '\n') return 0
-		if (c === '\\') {
-			if (src[j + 1] === '\n') return 0
-			j += 2
-			continue
-		}
-		if (c === '[') inClass = true
-		else if (c === ']') inClass = false
-		else if (c === '/' && !inClass) {
-			j++
-			while (j < n && LETTER_PATTERN.test(src[j])) j++
-			return j
-		}
-		j++
-	}
-	return 0
-}
-
-function scan(src, i, line, comments, stopBrace) {
-	const n = src.length
-	let depth = 0
-	let prev = 'op'
-	let word = ''
-	const endWord = () => {
-		if (word) {
-			prev = REGEX_KEYWORDS.has(word) ? 'op' : 'value'
-			word = ''
-		}
-	}
-	while (i < n) {
-		const c = src[i]
-		if (c === '\n') {
-			endWord()
-			line++
-			i++
-			continue
-		}
-		if (c === ' ' || c === '\t' || c === '\r') {
-			endWord()
-			i++
-			continue
-		}
-		if (c === '/' && src[i + 1] === '/') {
-			endWord()
-			const r = scanLineComment(src, i, line, comments)
-			i = r.i
-			line = r.line
-			continue
-		}
-		if (c === '/' && src[i + 1] === '*') {
-			endWord()
-			const r = scanBlockComment(src, i, line, comments)
-			i = r.i
-			line = r.line
-			continue
-		}
-		if (c === '/' && prev === 'op') {
-			endWord()
-			const end = scanRegex(src, i)
-			if (end) {
-				i = end
-				prev = 'value'
-				continue
-			}
-		}
-		if (c === "'" || c === '"') {
-			endWord()
-			const r = scanQuoted(src, i, line)
-			i = r.i
-			line = r.line
-			prev = 'value'
-			continue
-		}
-		if (c === '`') {
-			endWord()
-			const r = scanTemplate(src, i, line, comments)
-			i = r.i
-			line = r.line
-			prev = 'value'
-			continue
-		}
-		if (IDENTIFIER_CHAR_PATTERN.test(c)) {
-			word += c
-			i++
-			continue
-		}
-		endWord()
-		if (stopBrace) {
-			if (c === '{') depth++
-			else if (c === '}') {
-				if (depth === 0) return { i: i + 1, line }
-				depth--
-			}
-		}
-		if (c !== '.') prev = c === ')' || c === ']' ? 'value' : 'op'
-		i++
-	}
-	return { i, line }
 }
 
 function scanCssQuoted(src, i, line) {
@@ -280,36 +68,18 @@ function scanCss(src, comments) {
 }
 
 function scanHtml(src, comments) {
-	const n = src.length
-	let i = 0
+	let offset = 0
 	let line = 1
-	while (i < n) {
-		if (src[i] === '\n') {
-			line++
-			i++
-			continue
-		}
-		if (src.startsWith('<!--', i)) {
-			const startLine = line
-			let j = i + 4
-			while (j < n && !src.startsWith('-->', j)) {
-				if (src[j] === '\n') line++
-				j++
-			}
-			const endLine = line
-			j = j < n ? j + 3 : j
-			comments.push({
-				startLine,
-				endLine,
-				startOffset: i,
-				endOffset: j,
-				type: 'block',
-				text: src.slice(i, j),
-			})
-			i = j
-			continue
-		}
-		i++
+	while (offset < src.length) {
+		const startOffset = src.indexOf('<!--', offset)
+		if (startOffset === -1) return
+		const stop = src.indexOf('-->', startOffset + 4)
+		const endOffset = stop < 0 ? src.length : stop + 3
+		const text = src.slice(startOffset, endOffset)
+		const startLine = line + src.slice(offset, startOffset).split('\n').length - 1
+		line = startLine + text.split('\n').length - 1
+		comments.push({ startLine, endLine: line, startOffset, endOffset, type: 'block', text })
+		offset = endOffset
 	}
 }
 

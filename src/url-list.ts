@@ -10,27 +10,27 @@ export interface UrlList {
 	size(): number
 }
 
+function loadRecentUrls(key: string, maxEntries: number): Set<string> {
+	const stored: unknown = storedJson(key)
+	const recent = new Set<string>()
+	if (Array.isArray(stored)) {
+		for (let i = stored.length - 1; i >= 0 && recent.size < maxEntries; i--) {
+			const url = safeUrl(stored[i])
+			if (url) recent.add(url)
+		}
+	}
+	return new Set([...recent].reverse())
+}
+
 export function createUrlList(key: string, maxEntries: number): UrlList {
 	let urls: Set<string> | undefined
-
-	const load = (): Set<string> => {
-		const stored: unknown = storedJson(key)
-		const recent = new Set<string>()
-		if (Array.isArray(stored)) {
-			for (let i = stored.length - 1; i >= 0 && recent.size < maxEntries; i--) {
-				const url = safeUrl(stored[i])
-				if (url) recent.add(url)
-			}
-		}
-		return new Set([...recent].reverse())
-	}
 
 	const save = (entries: Set<string>): void => {
 		storeJson(key, [...entries])
 	}
 
 	const current = (): Set<string> => {
-		urls ??= load()
+		urls ??= loadRecentUrls(key, maxEntries)
 		return urls
 	}
 

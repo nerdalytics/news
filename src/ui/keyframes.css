@@ -1,0 +1,113 @@
+@keyframes pulse {
+	to {
+		opacity: var(--dim-pulse);
+	}
+}
+
+@keyframes star-pop {
+	0% {
+		scale: 0;
+	}
+	70% {
+		scale: 1.4;
+	}
+	100% {
+		scale: 1;
+	}
+}
+
+@keyframes row-in {
+	from {
+		opacity: 0;
+		translate: 0 16px;
+	}
+}
+
+@keyframes flashlight {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: 0% 0;
+	}
+}
+
+@keyframes src-flash {
+	from {
+		background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+	}
+	to {
+		background-color: color-mix(in srgb, var(--accent) 7%, transparent);
+	}
+}
+
+@keyframes check-pop {
+	0% {
+		scale: 0;
+	}
+	70% {
+		scale: 1.2;
+	}
+	100% {
+		scale: 1;
+	}
+}
+
+@keyframes badge-pop {
+	0% {
+		scale: 1;
+	}
+	40% {
+		scale: 0.82;
+	}
+	75% {
+		scale: 1.06;
+	}
+	100% {
+		scale: 1;
+	}
+}
+
+@keyframes sheet-in {
+	from {
+		translate: 0 var(--gutter);
+		opacity: 0;
+	}
+}
+
+@keyframes backdrop-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes control-in {
+	from {
+		opacity: 0;
+		translate: 0 6px;
+	}
+}
+
+@keyframes slide-to-left {
+	to {
+		translate: -100% 0;
+	}
+}
+
+@keyframes slide-from-right {
+	from {
+		translate: 100% 0;
+	}
+}
+
+@keyframes slide-to-right {
+	to {
+		translate: 100% 0;
+	}
+}
+
+@keyframes slide-from-left {
+	from {
+		translate: -100% 0;
+	}
+}

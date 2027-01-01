@@ -1,8 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { env, stderr } from 'node:process'
+import { byPublication, revision } from '../../src/article-dates.ts'
 import { responseBytes, webUrl } from '../../src/feed-input.mjs'
-import { byPublication, revision } from '../../src/publication.ts'
 
 const XML_CHARSET_PATTERN = /<\?xml[^>]*encoding=["']([\w-]+)["']/i
 const HTTP_CHARSET_PATTERN = /charset=([\w-]+)/i

@@ -1,0 +1,85 @@
+import { expect, it, vi } from 'vitest'
+import { DAY } from '../src/time.ts'
+import { ReadingVisit } from '../src/ui/reading-visit.ts'
+import { now } from './reading-clock.ts'
+
+it('counts an uninterrupted visit after fifteen seconds without any interaction', () => {
+	const read = vi.fn()
+	const visit = new ReadingVisit(read)
+	visit.select('hn')
+	visit.visible('hn', true)
+	const opened = performance.now()
+	vi.advanceTimersToNextTimer()
+	expect(read).toHaveBeenCalledExactlyOnceWith('hn')
+	expect(performance.now() - opened).toBe(15_000)
+	visit.dispose()
+})
+
+it('counts only a foreground visit with articles and discounts quick switches and dialogs', async () => {
+	const read = vi.fn()
+	const visit = new ReadingVisit(read)
+	visit.select('hn')
+	vi.advanceTimersByTime(16_000)
+	visit.visible('hn', true)
+	vi.advanceTimersByTime(4000)
+	visit.select('github')
+	visit.visible('github', true)
+	vi.advanceTimersByTime(3000)
+	const dialog = document.createElement('dialog')
+	document.body.append(dialog)
+	dialog.open = true
+	await Promise.resolve()
+	vi.advanceTimersByTime(30_000)
+	expect(read).not.toHaveBeenCalled()
+	dialog.open = false
+	await Promise.resolve()
+	vi.advanceTimersByTime(11_999)
+	expect(read).not.toHaveBeenCalled()
+	vi.advanceTimersByTime(1)
+	expect(read).toHaveBeenCalledExactlyOnceWith('github')
+	dialog.remove()
+	visit.dispose()
+})
+
+it('requires scroll intent and actual movement for the five-second threshold', () => {
+	const read = vi.fn()
+	const visit = new ReadingVisit(read)
+	visit.select('hn')
+	visit.visible('hn', true)
+	visit.scroll()
+	vi.advanceTimersByTime(5000)
+	expect(read).not.toHaveBeenCalled()
+	window.dispatchEvent(new WheelEvent('wheel', { deltaY: 10 }))
+	expect(read).not.toHaveBeenCalled()
+	visit.scroll()
+	vi.advanceTimersByTime(1)
+	expect(read).toHaveBeenCalledExactlyOnceWith('hn')
+	visit.dispose()
+})
+
+it('stops the clock in background tabs and measures a new visit after resuming', () => {
+	const read = vi.fn()
+	const visit = new ReadingVisit(read)
+	const state = vi.spyOn(document, 'visibilityState', 'get')
+	const switchTab = (value: DocumentVisibilityState) => {
+		state.mockReturnValue(value)
+		document.dispatchEvent(new Event('visibilitychange'))
+	}
+	visit.select('hn')
+	visit.visible('hn', true)
+	vi.advanceTimersByTime(14_000)
+	switchTab('hidden')
+	vi.advanceTimersByTime(60_000)
+	expect(read).not.toHaveBeenCalled()
+	switchTab('visible')
+	vi.advanceTimersByTime(14_999)
+	expect(read).not.toHaveBeenCalled()
+	vi.advanceTimersByTime(1)
+	expect(read).toHaveBeenCalledOnce()
+	switchTab('hidden')
+	vi.setSystemTime(now + DAY)
+	switchTab('visible')
+	vi.advanceTimersByTime(15_000)
+	expect(read).toHaveBeenCalledTimes(2)
+	visit.dispose()
+})

@@ -1,6 +1,6 @@
 import { type } from 'arktype'
+import { byPublication, revision } from '../article-dates.ts'
 import { getJson } from '../net.ts'
-import { byPublication, revision } from '../publication.ts'
 import { feedRows, optionalText, text } from './schema.ts'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 

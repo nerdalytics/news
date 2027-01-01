@@ -4,17 +4,30 @@ import { encodeCookie, parseCookies, replaceCookie } from './cookies.ts'
 import { hasControls } from './feed-input.mjs'
 import { safeUrl } from './format.ts'
 import { locale, m, message, plural } from './i18n/index.ts'
-import { READING_KEY, reading, validHistory } from './reading.ts'
+import { reading, validHistory } from './reading/source-history.ts'
+import { PERIODS, parseStats, totalsFor, validBucket } from './stats.ts'
 import {
+	BLOCKED_KEY,
+	BLOCKLISTS_KEY,
+	COOKIE,
 	COOKIE_NAMES,
+	FAVORITES_KEY,
+	HEAT_KEY,
+	READ_KEY,
+	READER_KEYS,
+	READING_KEY,
+	REQUIRED_BACKUP_KEYS,
+	SEEN_PREFIX,
+	STATS_KEY,
+} from './storage/keys.ts'
+import {
 	DESC_MAX,
 	MAX_KEYWORDS,
 	parseBlocked,
 	parseSources,
 	parseSwipe,
 	serializeSwipe,
-} from './settings.ts'
-import { PERIODS, parseStats, totalsFor, validBucket } from './stats.ts'
+} from './storage/settings-codecs.ts'
 import { validHeat } from './temperature.ts'
 import { isRecord, isSourceId, parseJson } from './validation.ts'
 
@@ -22,16 +35,8 @@ export const MAX_BACKUP_BYTES = 16 * 1024 * 1024
 const DISABLED_PREFIX_PATTERN = /^-/
 const DIGITS_PATTERN = /^\d+$/
 
-const STATS = 'thenews:stats:v1'
-const HEAT = 'thenews:heat:v1'
-const READ = 'thenews:read:v1'
-const HIDDEN = 'thenews:hidden:v1'
-const BLOCKED = 'thenews:blocked:v1'
-const FAVORITES = 'thenews:favorites:v1'
-const BLOCKLISTS = 'thenews:blocklists:v1'
-const SEEN = 'thenews:seen:v1:'
-const fixedKeys = [STATS, HEAT, BLOCKLISTS, READ, HIDDEN, BLOCKED, FAVORITES]
-const isSeen = (key: string) => key.startsWith(SEEN) && isSourceId(key.slice(SEEN.length))
+const isSeen = (key: string) =>
+	key.startsWith(SEEN_PREFIX) && isSourceId(key.slice(SEEN_PREFIX.length))
 
 interface Snapshot {
 	preferences: Record<string, string | null>
@@ -46,7 +51,7 @@ interface Backup extends Snapshot {
 
 function snapshot(): Snapshot {
 	const cookies = parseCookies(document.cookie)
-	const keys = [...fixedKeys, READING_KEY, ...Object.keys(localStorage).filter(isSeen)]
+	const keys = [...READER_KEYS, ...Object.keys(localStorage).filter(isSeen)]
 	return {
 		preferences: Object.fromEntries(COOKIE_NAMES.map((name) => [name, cookies.get(name) ?? null])),
 		data: Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)])),
@@ -63,20 +68,20 @@ function bySource(value: unknown, valid: (entry: Record<string, unknown>) => boo
 function validData(key: string, raw: unknown): boolean {
 	if (key === READING_KEY)
 		return raw === null || (typeof raw === 'string' && validHistory(parseJson(raw)))
-	if (!fixedKeys.includes(key) && !isSeen(key)) return false
-	if (raw === null) return fixedKeys.includes(key)
+	if (!REQUIRED_BACKUP_KEYS.includes(key) && !isSeen(key)) return false
+	if (raw === null) return REQUIRED_BACKUP_KEYS.includes(key)
 	if (typeof raw !== 'string') return false
 	const value: unknown = parseJson(raw)
 	switch (key) {
-		case STATS:
+		case STATS_KEY:
 			return bySource(value, (periods) =>
 				Object.entries(periods).every(
 					([period, bucket]) => PERIODS.some((p) => p === period) && validBucket(bucket)
 				)
 			)
-		case HEAT:
+		case HEAT_KEY:
 			return bySource(value, validHeat)
-		case BLOCKLISTS:
+		case BLOCKLISTS_KEY:
 			return bySource(value, (rule) => {
 				if (
 					(rule.age !== undefined && !validAgeRange(rule.age)) ||
@@ -89,8 +94,8 @@ function validData(key: string, raw: unknown): boolean {
 					return false
 				return !rule.advanced || compileBlocklist([], rule.advanced) !== null
 			})
-		case FAVORITES:
-		case BLOCKED:
+		case FAVORITES_KEY:
+		case BLOCKED_KEY:
 			return Array.isArray(value) && parseBlocked(value).length === value.length
 		default:
 			return Array.isArray(value) && value.every((url) => safeUrl(url) !== undefined)
@@ -102,19 +107,19 @@ function validPreference(name: string, value: unknown): boolean {
 	if (value === null) return true
 	if (typeof value !== 'string' || encodeCookie(name, value) === undefined) return false
 	switch (name) {
-		case 'thenews_sources': {
+		case COOKIE.sources: {
 			const ids = value.split('.').map((token) => token.replace(DISABLED_PREFIX_PATTERN, ''))
 			return ids.every(isSourceId) && new Set(ids).size === ids.length
 		}
-		case 'thenews_swipe':
+		case COOKIE.swipe:
 			return serializeSwipe(parseSwipe(value)) === value
-		case 'thenews_theme':
+		case COOKIE.theme:
 			return ['auto', 'dark', 'light'].includes(value)
-		case 'thenews_layout':
+		case COOKIE.layout:
 			return ['focus', 'columns'].includes(value)
-		case 'thenews_blockedmode':
+		case COOKIE.blockedMode:
 			return ['hide', 'dim'].includes(value)
-		case 'thenews_desclines':
+		case COOKIE.descLines:
 			return DIGITS_PATTERN.test(value) && Number(value) <= DESC_MAX
 		default:
 			return value === '1' || value === '0'
@@ -140,10 +145,10 @@ export function parseBackup(text: string): Backup {
 			isRecord(preferences) &&
 			isRecord(data) &&
 			COOKIE_NAMES.every((k) => Object.hasOwn(preferences, k)) &&
-			fixedKeys.every((k) => Object.hasOwn(data, k)) &&
+			REQUIRED_BACKUP_KEYS.every((k) => Object.hasOwn(data, k)) &&
 			Object.entries(preferences).every(([key, v]) => validPreference(key, v)) &&
 			Object.entries(data).every(([key, v]) => validData(key, v)) &&
-			(preferences.thenews_sources !== null || Object.values(data).some((v) => v !== null))
+			(preferences[COOKIE.sources] !== null || Object.values(data).some((v) => v !== null))
 		) {
 			return { format: 'TheNews', version: 1, created: value.created, preferences, data } as Backup
 		}
@@ -165,12 +170,12 @@ export function exportBackup(): string {
 
 export function describeBackup(backup: Backup): string {
 	const date = new Date(backup.created).toLocaleString(locale)
-	const sources = parseSources(backup.preferences.thenews_sources ?? undefined).filter(
+	const sources = parseSources(backup.preferences[COOKIE.sources] ?? undefined).filter(
 		(s) => s.enabled
 	)
-	const stats = parseStats(parseJson(backup.data[STATS] ?? '{}'))
+	const stats = parseStats(parseJson(backup.data[STATS_KEY] ?? '{}'))
 	const totals = totalsFor(stats, 'all')
-	const read = parseJson(backup.data[READ] ?? '[]')
+	const read = parseJson(backup.data[READ_KEY] ?? '[]')
 	return message(m.backup.summary, {
 		date,
 		sources: `${sources.length} ${plural.select(sources.length) === 'one' ? m.backup.enabledSource : m.backup.enabledSources}`,
