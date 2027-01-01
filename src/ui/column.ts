@@ -118,6 +118,7 @@ export class Column {
 		if (Number.isFinite(next)) {
 			this.ageTimer = window.setTimeout(() => this.restyle(), Math.min(next - now, MAX_TIMEOUT_MS))
 		}
+		this.paintFresh()
 		this.onUnseenChange?.()
 	}
 
@@ -256,7 +257,6 @@ export class Column {
 			this.body.replaceChildren(list, this.ageNotice)
 		}
 		this.restyle()
-		this.paintFresh()
 		if (this.visible) this.observeRows()
 		this.renderFoot()
 		this.onSettled()

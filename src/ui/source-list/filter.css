@@ -24,15 +24,21 @@
 }
 
 #manage-sheet .src-search-wrap {
+	position: sticky;
+	top: 0;
+	z-index: 3;
 	display: grid;
+	grid-auto-flow: column;
 	grid-template-columns: minmax(0, 1fr) auto;
 	column-gap: var(--gap-s);
-	padding: 0;
-	margin: 0 0 var(--gap-s);
+	padding: var(--gap-xs) 0;
+	margin: 0;
+	background: var(--bg);
 }
 
-#manage-sheet .src-search-note {
-	grid-column: 1 / -1;
+#manage-sheet .src-search {
+	min-height: var(--source-search-height);
+	padding-inline: var(--gap-s);
 }
 
 .src-group {

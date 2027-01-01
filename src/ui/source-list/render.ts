@@ -13,6 +13,7 @@ import type { SourceSetting } from '../../storage/settings-codecs.ts'
 import { temperatures, WINDOW_LABELS, type Window } from '../../temperature.ts'
 import { openBlocklistDialog } from '../blocklist-dialog.ts'
 import { el, icon, mountBadgeIcon } from '../dom.ts'
+import { reorderHandle } from '../reorder-keys.ts'
 import type { sourceArtwork } from '../source-artwork.ts'
 import { thermo } from '../thermo.ts'
 import { placeRows, rowsOf } from './rows.ts'
@@ -94,12 +95,7 @@ function renderRow(
 	check.setAttribute('aria-describedby', `${description.id} ${gauge.id}`)
 	main.append(check, badge, text, gauge)
 
-	const handle = el('button', 'handle')
-	handle.type = 'button'
-	handle.title = m.filters.drag
-	handle.setAttribute('aria-label', message(m.filters.move, { name: source.name }))
-
-	row.append(main, filterButton(row, source), handle)
+	row.append(main, filterButton(row, source), reorderHandle(source.name, prefix))
 	return row
 }
 

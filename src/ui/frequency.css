@@ -82,7 +82,105 @@
 .frequency-sheet .stats-note {
 	padding: 16px 0;
 }
+
+.frequency-sheet .sheet-body {
+	isolation: isolate;
+}
+
 .frequency-row {
 	border-top: 1px solid var(--line);
 	cursor: pointer;
+	gap: var(--gap-s);
+	border-radius: 12px;
+}
+
+.frequency-row:has(:checked) {
+	background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.frequency-row:has(:checked):has(+ .frequency-row :checked) {
+	border-end-start-radius: 0;
+	border-end-end-radius: 0;
+}
+
+.frequency-row:has(:checked) + .frequency-row:has(:checked) {
+	border-start-start-radius: 0;
+	border-start-end-radius: 0;
+}
+
+.frequency-lane {
+	display: grid;
+	place-items: center;
+	align-self: stretch;
+	flex: none;
+	width: var(--tap);
+	touch-action: none;
+	@supports (user-select: none) {
+		user-select: none;
+	}
+	-webkit-user-select: none;
+}
+
+.selection-band {
+	position: absolute;
+	inset: 0 6px;
+	z-index: 1;
+	pointer-events: none;
+	color: color-mix(in srgb, var(--text) 55%, transparent);
+	opacity: 0;
+}
+
+.selection-band.is-visible {
+	opacity: 1;
+}
+
+.selection-band > span {
+	position: absolute;
+	top: 0;
+	inset-inline: 0;
+	height: 14px;
+	border: 1px solid currentColor;
+	transform-origin: top;
+}
+
+.selection-band .band-start {
+	border-bottom: 0;
+	border-radius: 14px 14px 0 0;
+}
+
+.selection-band .band-end {
+	border-top: 0;
+	border-radius: 0 0 14px 14px;
+}
+
+.selection-band .band-fill {
+	height: 1px;
+	border-block: 0;
+}
+
+.frequency-row .check {
+	transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.selection-band {
+		--range-curve: cubic-bezier(0.23, 1, 0.32, 1);
+		transition: opacity 100ms var(--range-curve);
+	}
+
+	.selection-band.is-visible {
+		transition-duration: 150ms;
+	}
+
+	.selection-band.is-visible > span {
+		transition: transform 90ms var(--range-curve);
+	}
+
+	.frequency-sheet .sheet-body:not([data-keyboard]) .check {
+		transition: background-color 100ms ease;
+	}
+
+	.frequency-sheet .sheet-body:not([data-keyboard]) .check:checked::after {
+		transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
 }

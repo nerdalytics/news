@@ -1,4 +1,5 @@
 import { deleteCookie } from './cookies.ts'
+import { showAllHidden } from './hidden.ts'
 import { languageCookie } from './i18n/index.ts'
 import { currentPage } from './project.ts'
 import { reading } from './reading/source-history.ts'
@@ -18,6 +19,7 @@ function clearStorage(): void {
 export async function startFresh(): Promise<void> {
 	await Promise.all([...COOKIE_NAMES, languageCookie].map(deleteCookie))
 	reading.reset()
+	showAllHidden()
 	clearStorage()
 	location.replace(currentPage())
 }

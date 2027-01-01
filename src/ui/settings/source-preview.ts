@@ -15,7 +15,7 @@ export function renderPreview(
 		)
 	)
 	const badges: HTMLElement[] = []
-	for (const { id, enabled } of sources.read()) {
+	for (const { id, enabled } of sources.preview()) {
 		if (!enabled) continue
 		let badge = existing.get(id)
 		if (badge) existing.delete(id)

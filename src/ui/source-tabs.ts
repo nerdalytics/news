@@ -1,7 +1,8 @@
 import { m, message } from '../i18n/index.ts'
 import { sourceById } from '../sources/index.ts'
 import type { Column } from './column.ts'
-import { el, mountBadgeIcon } from './dom.ts'
+import { el, mountBadgeIcon, prefersReducedMotion } from './dom.ts'
+import { observeSize } from './layout.ts'
 
 const TAB_MARGIN_PX = 12
 
@@ -10,7 +11,12 @@ export class SourceTabs {
 	constructor(
 		private readonly strip: HTMLElement,
 		private readonly columns: ReadonlyMap<string, Column>
-	) {}
+	) {
+		observeSize(strip, () => {
+			const tab = strip.querySelector<HTMLElement>('.tab[aria-current]')
+			if (tab) this.position(tab, false)
+		})
+	}
 
 	sync(order: readonly string[]): void {
 		for (const [id, tab] of this.tabs) {
@@ -27,8 +33,6 @@ export class SourceTabs {
 				tab.href = `#${id}`
 				tab.dataset.id = id
 				tab.title = source.name
-				const node = tab
-				tab.addEventListener('animationend', () => node.classList.remove('is-tapped'))
 				const badge = el('span', 'badge', source.mark)
 				badge.style.setProperty('--badge-bg', source.badge[0])
 				badge.style.setProperty('--badge-fg', source.badge[1])
@@ -54,20 +58,26 @@ export class SourceTabs {
 		)
 	}
 
-	mark(visible: ReadonlySet<string>, current: string | undefined): void {
+	mark(visible: ReadonlySet<string>, current: string | undefined, animate: boolean): void {
 		for (const [id, tab] of this.tabs) {
 			tab.classList.toggle('is-visible', visible.has(id))
 			if (id === current) tab.setAttribute('aria-current', 'true')
 			else tab.removeAttribute('aria-current')
 		}
 		const tab = current ? this.tabs.get(current) : undefined
-		if (tab) this.revealTab(tab)
+		if (tab) this.position(tab, animate)
+		else this.strip.style.removeProperty('--indicator-x')
 	}
 
-	private revealTab(tab: HTMLElement): void {
+	private position(tab: HTMLElement, animate: boolean): void {
 		const strip = this.strip
-		const start = tab.offsetLeft - TAB_MARGIN_PX
-		const end = tab.offsetLeft + tab.offsetWidth + TAB_MARGIN_PX
+		const left = tab.offsetLeft
+		const width = tab.offsetWidth
+		const single = !strip.classList.contains('is-multi')
+		strip.classList.toggle('slide-indicator', single && animate && !prefersReducedMotion())
+		if (single) strip.style.setProperty('--indicator-x', `${left + width / 2}px`)
+		const start = left - TAB_MARGIN_PX
+		const end = left + width + TAB_MARGIN_PX
 		if (start < strip.scrollLeft) strip.scrollTo({ left: start })
 		else if (end > strip.scrollLeft + strip.clientWidth) {
 			strip.scrollTo({ left: end - strip.clientWidth })

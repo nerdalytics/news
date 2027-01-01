@@ -6,7 +6,7 @@
 	cursor: pointer;
 }
 
-#manage-sheet .src:not(.is-dragging, .is-highlighted, :focus-within) {
+#manage-sheet .src:not(.is-dragging, .is-initial-source, .is-highlighted, :focus-within) {
 	@supports (content-visibility: auto) {
 		content-visibility: auto;
 		contain-intrinsic-block-size: auto 0px;

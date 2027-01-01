@@ -151,10 +151,6 @@
 		animation: check-pop var(--micro) ease;
 	}
 
-	.tab.is-tapped .badge {
-		animation: badge-pop calc(var(--micro) + var(--fast)) ease;
-	}
-
 	.src-main:active .badge {
 		animation: badge-pop calc(var(--micro) + var(--fast)) ease;
 	}
