@@ -1,0 +1,72 @@
+.filter-body {
+	padding-bottom: 1rem;
+}
+
+.filter-actions {
+	display: flex;
+	flex: none;
+	gap: 1.5rem;
+	border-top: 1px solid var(--line);
+	padding: 0.75rem var(--gutter) calc(var(--safe-bottom) + 0.75rem);
+}
+
+.filter-actions .primary-btn {
+	flex: 1;
+}
+
+.blocklist-keywords,
+.blocklist-advanced {
+	width: 100%;
+	min-width: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	color: var(--text);
+	background: var(--surface);
+	font: inherit;
+}
+
+.blocklist-keywords {
+	min-height: calc(var(--tap) * 2);
+	@supports (resize: vertical) {
+		resize: vertical;
+	}
+}
+
+.blocklist-preview {
+	padding: 8px 10px;
+	border-radius: 8px;
+	background: var(--surface);
+	color: var(--muted);
+	font-family: SFMono-Regular, Menlo, monospace;
+	@supports (font-family: ui-monospace) {
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	}
+	font-size: 0.8125rem;
+	overflow-wrap: anywhere;
+}
+
+.blocklist-count {
+	margin: 0;
+	font-size: 0.8125rem;
+}
+
+.blocklist-label {
+	font-size: 0.875rem;
+	font-weight: 650;
+}
+
+.action-body .blocklist-field-hint {
+	margin: 0;
+	font-size: 0.8125rem;
+}
+
+.action-body .blocklist-error {
+	margin: 0;
+	color: var(--danger);
+	font-size: 0.8125rem;
+}
+
+.blocklist-advanced[aria-invalid="true"] {
+	border-color: var(--danger);
+}

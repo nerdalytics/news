@@ -1,5 +1,5 @@
 import { m } from '../i18n/index.ts'
-import type { BlockedMode } from '../settings.ts'
+import type { BlockedMode } from '../storage/settings-codecs.ts'
 import { el } from './dom.ts'
 
 export function blockedModeSelect(mode: BlockedMode): HTMLSelectElement {

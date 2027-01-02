@@ -73,6 +73,9 @@ describe('source suggestions', () => {
 			'feed.xml> | HTTP 200 | Atom | Pass'
 		)
 	})
+})
+
+describe('submission validation', () => {
 	it('reports repeated links and continues when a site fails', async () => {
 		const url = 'https://other.example.org/api?token=hidden'
 		const item = { title: 'News', url: 'https://example.org/news' }

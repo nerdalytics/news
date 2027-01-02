@@ -1,0 +1,257 @@
+.stats-section {
+	padding: 0 1rem;
+	border: 1px solid var(--line);
+	border-radius: 16px;
+}
+
+.stats-section-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	min-height: 3.5rem;
+	list-style: none;
+	cursor: pointer;
+}
+
+.stats-section-head::-webkit-details-marker {
+	display: none;
+}
+
+.stats-section-head .stats-heading {
+	margin: 0;
+	font-size: 0.9375rem;
+}
+
+.stats-section-head::after {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-right: 1.5px solid var(--muted);
+	border-bottom: 1.5px solid var(--muted);
+	rotate: -45deg;
+	transition: rotate var(--fast);
+	content: "";
+}
+
+.stats-section[open] > .stats-section-head::after {
+	rotate: 45deg;
+}
+
+.stats-section[open] {
+	padding-bottom: 0.75rem;
+}
+
+.stats-empty {
+	margin-top: 0.75rem;
+	color: var(--muted);
+	font-size: 0.8125rem;
+	line-height: 1.6;
+}
+
+.stats-group-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+	align-items: start;
+	gap: 10px;
+	margin-top: 12px;
+}
+
+.stats-detail {
+	min-width: 0;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--bg);
+	overflow: clip;
+}
+
+.stats-detail[open] {
+	border-color: color-mix(in srgb, var(--accent) 25%, var(--line));
+}
+
+.stats-detail-head {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content 10px;
+	align-items: center;
+	gap: 10px;
+	min-height: 68px;
+	padding: 14px;
+	list-style: none;
+	cursor: pointer;
+}
+
+.stats-detail-head::-webkit-details-marker {
+	display: none;
+}
+
+.stats-detail-head::after {
+	grid-column: 3;
+	grid-row: 1;
+	width: 6px;
+	height: 6px;
+	border-top: 1.5px solid var(--muted);
+	border-right: 1.5px solid var(--muted);
+	rotate: 45deg;
+	transition: rotate var(--fast);
+	content: "";
+}
+
+.stats-detail[open] > .stats-detail-head::after {
+	rotate: 135deg;
+}
+
+.stats-source-name {
+	display: grid;
+	grid-template-columns: 1.5em 30px minmax(0, 1fr);
+	align-items: center;
+	gap: 10px;
+	font-size: 0.9375rem;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.stats-source-name .badge {
+	width: 30px;
+	height: 30px;
+	border-radius: 9px;
+	font-size: 0.6875rem;
+}
+
+.stats-rank {
+	color: var(--muted);
+	font-size: 0.6875rem;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+}
+
+.stats-group-name {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.stats-group-name::before {
+	flex: 0 0 8px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--group-color);
+	content: "";
+}
+
+.stats-heat-value {
+	display: grid;
+	justify-items: end;
+	gap: 1px;
+	font-variant-numeric: tabular-nums;
+}
+
+.stats-heat-value strong {
+	font-size: 0.9375rem;
+	font-weight: 650;
+}
+
+.stats-heat-value > span {
+	color: var(--muted);
+	font-size: 0.625rem;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.stats-heat-track {
+	grid-column: 1 / -1;
+	height: 3px;
+	border-radius: 3px;
+	background: var(--surface-strong);
+	overflow: hidden;
+}
+
+.stats-heat-fill {
+	display: block;
+	width: calc(var(--heat-fraction) * 100%);
+	height: 100%;
+	border-radius: inherit;
+	background: var(--accent);
+}
+
+.stats-detail-body {
+	display: grid;
+	gap: 10px;
+	padding: 0 14px 14px;
+}
+
+.stats-detail-body .stats-metric {
+	padding: 10px;
+	border: 0;
+	border-radius: 10px;
+}
+
+.stats-detail-body .stats-value {
+	font-size: 1.125rem;
+}
+
+.stats-explainer {
+	margin-block: 0.5rem 1rem;
+}
+
+.stats-explainer summary {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: fit-content;
+	min-height: var(--tap);
+	list-style: none;
+	color: var(--accent);
+	cursor: pointer;
+}
+
+.stats-explainer summary::-webkit-details-marker {
+	display: none;
+}
+
+.stats-explainer summary::before {
+	flex: none;
+	width: 5px;
+	height: 5px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	rotate: -45deg;
+	transition: rotate var(--fast);
+	content: "";
+}
+
+.stats-explainer[open] summary::before {
+	rotate: 45deg;
+}
+
+.stats-explainer p {
+	padding-bottom: 0.5rem;
+}
+
+.stats-search {
+	width: 100%;
+	min-width: 0;
+	min-height: 48px;
+	padding: 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	color: var(--text);
+	background: var(--surface);
+	font: inherit;
+}
+
+.stats-result-count {
+	margin: 8px 0 12px;
+}
+
+.stats-source-list {
+	display: grid;
+	gap: 8px;
+	list-style: none;
+}
+
+.stats-source[hidden] {
+	display: none;
+}

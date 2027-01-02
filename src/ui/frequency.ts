@@ -1,9 +1,10 @@
 import { isAvailable } from '../availability.ts'
 import { locale, m, message } from '../i18n/index.ts'
-import { reading } from '../reading.ts'
+import { reading } from '../reading/source-history.ts'
 import { enabledIds, getSettings, updateSettings } from '../settings.ts'
 import { sourceById } from '../sources/index.ts'
 import { dialogCloseButton, el, enableOutsideDismiss } from './dom.ts'
+import { FrequencySelection } from './frequency-selection.ts'
 
 type Entry = ReturnType<typeof reading.report>['entries'][number]
 const labels = m.frequency
@@ -67,15 +68,14 @@ function review(entries: Entry[], onDisable: (selected: Set<string>) => void): v
 	title.id = 'review-title'
 	head.append(title, dialogCloseButton(dialog, 'link-btn done', m.common.cancel))
 	const body = el('div', 'sheet-body')
-	body.append(el('p', 'stats-note', labels.reviewHelp))
+	const note = el('p', 'stats-note', labels.reviewHelp)
+	const guide = el('span', 'visually-hidden', labels.keys)
+	guide.id = 'frequency-keys'
+	dialog.setAttribute('aria-describedby', guide.id)
+	body.append(note, guide)
 	const actions = el('footer', 'filter-actions')
 	const disable = el('button', 'primary-btn')
 	disable.type = 'button'
-	const selected = new Set<string>()
-	const update = () => {
-		disable.textContent = message(labels.disable, { n: selected.size })
-		disable.disabled = selected.size === 0
-	}
 	for (const { id } of entries) {
 		const source = sourceById(id)
 		if (!source) continue
@@ -84,24 +84,27 @@ function review(entries: Entry[], onDisable: (selected: Set<string>) => void): v
 		check.type = 'checkbox'
 		check.value = id
 		check.checked = true
-		selected.add(id)
-		check.onchange = () => {
-			if (check.checked) selected.add(id)
-			else selected.delete(id)
-			update()
-		}
-		label.append(check, el('span', undefined, source.name))
+		const lane = el('span', 'frequency-lane')
+		lane.append(check)
+		label.append(lane, el('span', undefined, source.name))
 		body.append(label)
 	}
-	update()
+	const count = el('span', 'visually-hidden frequency-count')
+	count.setAttribute('role', 'status')
+	const controller = new AbortController()
+	const selection = new FrequencySelection(body, disable, count, controller.signal)
 	disable.onclick = () => {
+		const selected = selection.selected()
 		dialog.close()
 		onDisable(selected)
 	}
-	actions.append(disable)
+	actions.append(disable, count)
 	dialog.append(head, body, actions)
 	enableOutsideDismiss(dialog)
-	dialog.onclose = () => dialog.remove()
+	dialog.onclose = () => {
+		controller.abort()
+		dialog.remove()
+	}
 	document.body.append(dialog)
 	dialog.showModal()
 }
@@ -113,6 +116,41 @@ function changeSources(ids: ReadonlyMap<string, number>, enabled: boolean): void
 		),
 	})
 	if (enabled) reading.restoreSince(ids)
+}
+
+function disableSelected(
+	selected: ReadonlySet<string>,
+	title: HTMLElement,
+	feedback: HTMLElement,
+	render: () => void
+): void {
+	const changed = new Map(
+		reading
+			.report(enabledIds())
+			.entries.filter((e) => selected.has(e.id) && eligible(e))
+			.map((e) => [e.id, e.since])
+	)
+	if (!changed.size) {
+		render()
+		title.tabIndex = -1
+		title.focus()
+		return
+	}
+	changeSources(changed, false)
+	const undo = el('button', 'link-btn', m.order.undo)
+	undo.type = 'button'
+	undo.onclick = () => {
+		changeSources(changed, true)
+		feedback.replaceChildren(el('span', undefined, labels.restored))
+		render()
+		feedback.focus()
+	}
+	feedback.replaceChildren(
+		el('span', undefined, message(labels.disabled, { n: changed.size })),
+		undo
+	)
+	render()
+	undo.focus()
 }
 
 export function frequencySection(): HTMLElement {
@@ -151,35 +189,7 @@ export function frequencySection(): HTMLElement {
 		button.type = 'button'
 		button.setAttribute('aria-haspopup', 'dialog')
 		button.onclick = () =>
-			review(candidates, (selected) => {
-				const changed = new Map(
-					reading
-						.report(enabledIds())
-						.entries.filter((e) => selected.has(e.id) && eligible(e))
-						.map((e) => [e.id, e.since])
-				)
-				if (!changed.size) {
-					render()
-					title.tabIndex = -1
-					title.focus()
-					return
-				}
-				changeSources(changed, false)
-				const undo = el('button', 'link-btn', m.order.undo)
-				undo.type = 'button'
-				undo.onclick = () => {
-					changeSources(changed, true)
-					feedback.replaceChildren(el('span', undefined, labels.restored))
-					render()
-					feedback.focus()
-				}
-				feedback.replaceChildren(
-					el('span', undefined, message(labels.disabled, { n: changed.size })),
-					undo
-				)
-				render()
-				undo.focus()
-			})
+			review(candidates, (selected) => disableSelected(selected, title, feedback, render))
 		node.append(button)
 	}
 	render()

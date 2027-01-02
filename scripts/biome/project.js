@@ -1,4 +1,5 @@
 import { ast, defineRule, registerDiagnostic } from '@biomejs/runtime/plugin'
+import { validSourceId } from './source-id.js'
 
 const slot = /\{\w+\}|\*/g
 const braces = /[{}]/
@@ -7,35 +8,72 @@ const letters = /\p{L}/u
 const brands = new Set(['TheNews', 'GitHub', 'iPhone, iPad & Mac', 'Android'])
 const hour = /^\d+ (\*|\*\/\d+|\d+) \* \* \*$/
 
-function registry({ sources, groups, languages, taglines }, report) {
-	const ids = new Set()
-	const marks = new Set()
-	const unused = new Set(taglines)
+function metadata(source, catalogue, report) {
+	const { id, group, language } = source
+	if (!validSourceId(id)) report(`Invalid source ID ${id}.`)
+	if (!catalogue.groups.includes(group)) report(`Unknown group for ${id}.`)
+	if (!catalogue.languages.includes(language)) report(`Unknown language for ${id}.`)
+	if (!catalogue.taglines.includes(id)) report(`Missing taglines.${id} in src/i18n/en.json.`)
+	if (!source.matchesTagline) report(`Use m.taglines.${id} in the assembled catalogue.`)
+	if (!source.hosted && !source.adapter) report(`Missing browser adapter for ${id}.`)
+	if (!source.hosted && source.fetch !== 'browser') report(`Use browser fetching for ${id}.`)
+}
+
+function cadence({ cron, refreshHours, id }, report) {
+	const schedule = hour.exec(cron)?.[1]
+	const hours = schedule === '*' ? 1 : schedule?.startsWith('*/') ? Number(schedule.slice(2)) : 24
+	if (!schedule || hours !== (refreshHours ?? 1))
+		report(`Match refreshHours for ${id} to .github/workflows/source-${id}.yml.`)
+}
+
+function hostedFiles({ sources, producers, wrappers }, report) {
+	const methods = new Map(producers)
+	const jobs = new Set(wrappers)
+	if (jobs.size !== wrappers.length)
+		report('Duplicate source workflow. Use one wrapper per hosted ID.')
 	for (const source of sources) {
-		const { id, group, language, mark, hosted, cron } = source
-		if (ids.has(id)) report(`Duplicate source ID ${id}.`)
-		if (marks.has(mark)) report(`Duplicate badge ${mark} at ${id}.`)
-		if (!groups.includes(group)) report(`Unknown group for ${id}.`)
-		if (!languages.includes(language)) report(`Unknown language for ${id}.`)
-		if (!taglines.includes(id)) report(`Missing taglines.${id} in src/i18n/en.json.`)
-		if (!hosted && source.fetch !== 'browser') report(`Use browser fetching for ${id}.`)
-		ids.add(id)
-		marks.add(mark)
-		unused.delete(id)
-		if (!hosted) continue
-		const schedule = hour.exec(cron)?.[1]
-		const hours = schedule === '*' ? 1 : schedule?.startsWith('*/') ? Number(schedule.slice(2)) : 24
-		if (!schedule || hours !== (source.refreshHours ?? 1))
-			report(`Match refreshHours for ${id} to .github/workflows/source-${id}.yml.`)
+		if (!source.hosted) continue
+		const { id, fetch } = source
+		if (!jobs.delete(id)) report(`Missing hosted workflow for ${id}.`)
+		if (!methods.has(id)) report(`Missing producer for ${id}.`)
+		else if (fetch !== methods.get(id))
+			report(`Match the fetch label for ${id} to ${methods.get(id)}.`)
+		methods.delete(id)
+		cadence(source, report)
 	}
-	for (const id of ['hn', 'github']) if (!ids.has(id)) report(`Missing required source ${id}.`)
-	for (const id of unused) report(`No source for taglines.${id} in src/i18n/en.json.`)
+	for (const id of jobs) report(`Orphaned workflow for ${id}.`)
+	for (const id of methods.keys()) report(`Orphaned producer for ${id}.`)
+}
+
+function languagesByGroup({ sources, groups }, report) {
 	for (const group of groups) {
 		for (const language of ['de', 'fr', 'es']) {
 			if (!sources.some((s) => s.group === group && s.language === language && !s.hosted))
 				report(`Missing direct ${language} source for ${group}.`)
 		}
 	}
+}
+
+function registry(catalogue, report) {
+	const ids = new Set()
+	const marks = new Set()
+	const unused = new Set(catalogue.taglines)
+	const adapters = new Set(catalogue.adapters)
+	for (const source of catalogue.sources) {
+		const { id, mark } = source
+		if (ids.has(id)) report(`Duplicate source ID ${id}.`)
+		if (marks.has(mark)) report(`Duplicate badge ${mark} at ${id}.`)
+		metadata(source, catalogue, report)
+		ids.add(id)
+		marks.add(mark)
+		unused.delete(id)
+		if (!source.hosted) adapters.delete(id)
+	}
+	for (const id of ['hn', 'github']) if (!ids.has(id)) report(`Missing required source ${id}.`)
+	for (const id of unused) report(`No source for taglines.${id} in src/i18n/en.json.`)
+	for (const id of adapters) report(`Orphaned browser adapter for ${id}.`)
+	hostedFiles(catalogue, report)
+	languagesByGroup(catalogue, report)
 }
 
 function signature(tree, path, report, result = new Map()) {
@@ -95,6 +133,10 @@ function dependencyPins({ node, npm, direct, locked, workflows }, report) {
 		if (!exact.test(version) || !integrity.test(hash))
 			report(`Check version and integrity for ${name}`)
 	}
+	pinnedWorkflows(workflows, report)
+}
+
+function pinnedWorkflows(workflows, report) {
 	for (const { file, uses, node: nodeFile, version } of workflows) {
 		if (!commit.test(uses)) report(`Pin the full action commit in ${file} for ${uses}`)
 		if (

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { build } from 'vite'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import en from '../src/i18n/en.json' with { type: 'json' }
+import { required, requiredElement } from './required.ts'
 
 const pages = new Map<string, Document>()
 
@@ -21,11 +22,11 @@ beforeAll(async () => {
 afterAll(() => vi.unstubAllEnvs())
 
 it.each(['', 'welcome/', 'app/'])('publishes a static link preview for /news/%s', (route) => {
-	const head = pages.get(`${route}index.html`)!.head
+	const head = required(pages.get(`${route}index.html`)).head
 	const property = (name: string) => {
 		const tags = head.querySelectorAll<HTMLMetaElement>(`meta[property="og:${name}"]`)
 		expect(tags, name).toHaveLength(1)
-		return tags[0]!.content
+		return required(tags[0]).content
 	}
 	const reader = route === 'app/'
 	const image = reader ? 'reader.png' : 'welcome.png'
@@ -46,8 +47,11 @@ it.each(['', 'welcome/', 'app/'])('publishes a static link preview for /news/%s'
 })
 
 it.each(['', 'welcome/', 'app/'])('restricts scripts on the built /news/%s page', (route) => {
-	const head = pages.get(`${route}index.html`)!.head
-	const policy = head.querySelector<HTMLMetaElement>('meta[http-equiv="Content-Security-Policy"]')!
+	const head = required(pages.get(`${route}index.html`)).head
+	const policy = requiredElement<HTMLMetaElement>(
+		'meta[http-equiv="Content-Security-Policy"]',
+		head
+	)
 	const sources = policy.content.split('; ').find((value) => value.startsWith('script-src'))
 	const scripts = [...head.querySelectorAll('script:not([src])')]
 	expect(scripts).toHaveLength(route === 'app/' ? 1 : 0)
@@ -58,7 +62,7 @@ it.each(['', 'welcome/', 'app/'])('restricts scripts on the built /news/%s page'
 				.digest('base64')}'`
 	)
 	expect(sources).toBe(["script-src 'self'", ...hashes].join(' '))
-	expect(policy.compareDocumentPosition(head.querySelector('script')!)).toBe(
+	expect(policy.compareDocumentPosition(requiredElement('script', head))).toBe(
 		Node.DOCUMENT_POSITION_FOLLOWING
 	)
 	expect(head.querySelector<HTMLMetaElement>('meta[name=referrer]')?.content).toBe('no-referrer')

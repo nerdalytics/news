@@ -58,6 +58,7 @@ const PROBES = [
 	['rustsec', 'https://rustsec.org/feed.xml'],
 	['heise', 'https://www.heise.de/security/rss/news-atom.xml'],
 	['golem', 'https://rss.golem.de/rss.php?feed=RSS2.0'],
+	['ingenieur', 'https://www.ingenieur.de/feed/'],
 	['slashdot', 'https://rss.slashdot.org/Slashdot/slashdotMain'],
 	['spectrum', 'https://spectrum.ieee.org/feeds/feed.rss'],
 	['spectrumai', 'https://spectrum.ieee.org/feeds/topic/artificial-intelligence.rss'],
@@ -110,7 +111,7 @@ describe('hosted feed probes', () => {
 		const { sourceById } = await import('../src/sources/index.ts')
 		const topics = PROBES.filter(([id]) => id.startsWith('spectrum') && id !== 'spectrum')
 		for (const [id, endpoint] of topics) {
-			const topic = endpoint.split('/').pop()!.replace('.rss', '')
+			const topic = endpoint.slice(endpoint.lastIndexOf('/') + 1).replace('.rss', '')
 			expect(sourceById(id)?.home).toBe(`https://spectrum.ieee.org/topic/${topic}/`)
 		}
 	})
@@ -167,15 +168,17 @@ it.each([
 	)
 })
 
-it('selects the same 20 Anriku URLs from 27 simultaneous publications regardless of edits or feed order', async () => {
-	const { default: load } = await import('../scripts/hosted/sources/anriku.mjs')
-	const { validate } = await import('../scripts/hosted/lib.mjs')
-	const entry = (index: number) => `<entry><title>Article ${index}</title>
+it.each(['original', 'reversed'])(
+	'selects the same 20 Anriku URLs from 27 simultaneous publications with %s feed order',
+	async (direction) => {
+		const { default: load } = await import('../scripts/hosted/sources/anriku.mjs')
+		const { validate } = await import('../scripts/hosted/lib.mjs')
+		const entry = (index: number) => `<entry><title>Article ${index}</title>
 		<link rel="alternate" href="https://anriku.com/en/patterns/article${index}"/>
 		<published>${index === 0 ? '2026-10-12' : '2026-11-15'}T00:00:00Z</published>
 		<updated>${index === 0 || index === 27 || index === 9 ? '2026-12-12' : '2026-11-15'}T00:00:00Z</updated></entry>`
-	const entries = Array.from({ length: 28 }, (_, index) => entry(index))
-	for (const order of [entries, entries.toReversed()]) {
+		const entries = Array.from({ length: 28 }, (_, index) => entry(index))
+		const order = direction === 'reversed' ? entries.toReversed() : entries
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => new Response(`<feed>${order.join('')}</feed>`))
@@ -189,7 +192,7 @@ it('selects the same 20 Anriku URLs from 27 simultaneous publications regardless
 			modifiedAt: Date.UTC(2026, 11, 12),
 		})
 	}
-})
+)
 
 it('retains the upstream order of ordinary RSS feeds', async () => {
 	const entry = (day: number) =>

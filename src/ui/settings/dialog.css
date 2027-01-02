@@ -1,0 +1,147 @@
+.section-head {
+	display: flex;
+	flex: none;
+	margin-inline: var(--gutter);
+	align-items: center;
+	gap: var(--gap-s);
+	height: var(--section-head-h);
+	color: var(--text);
+	background: var(--bg);
+	border-bottom: 1px solid var(--line);
+	font-size: 0.8125rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+	list-style: none;
+}
+
+.section-head::-webkit-details-marker {
+	display: none;
+}
+
+.section-head::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	rotate: -45deg;
+	transition: rotate var(--fast) ease;
+}
+
+.sources-head[aria-expanded="true"]::before,
+.sheet-section[open] > .section-head::before {
+	rotate: 45deg;
+}
+
+#manage-sheet {
+	--section-head-h: clamp(var(--tap), 8dvh, 56px);
+	--source-row-height: calc(var(--tap) + 2.75rem + 2px);
+	height: calc(100dvh - var(--safe-top) - 24px);
+	padding-bottom: var(--safe-bottom);
+}
+
+#manage-sheet .sheet-head {
+	padding-block: clamp(0.25rem, 5dvh - 1rem, 1.5rem) clamp(0.25rem, 5dvh - 1rem, 1.25rem);
+}
+
+#manage-sheet .sheet-head h2 {
+	line-height: 1.1;
+}
+
+#manage-sheet:has(.sources-wrap:not([hidden])) .find-source {
+	display: none;
+}
+
+#manage-sheet .language-filter {
+	margin-block: 0.75rem 1rem;
+}
+
+.source-sort {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-s);
+	background: var(--surface-strong);
+	border-radius: 14px;
+	padding-inline: clamp(0.5rem, 4cqi - 0.25rem, 0.875rem);
+	font-size: 0.875rem;
+}
+
+.source-sort::after {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-right: 2px solid currentColor;
+	border-bottom: 2px solid currentColor;
+	rotate: 45deg;
+}
+
+.source-tools {
+	width: min(calc(100% - 2 * var(--gutter)), var(--sheet-width));
+	max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 2rem);
+	margin: auto;
+	padding: 1rem;
+	color: var(--text);
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: 20px;
+	box-shadow: var(--bar-shadow);
+	overflow: auto;
+	@supports (overscroll-behavior: contain) {
+		overscroll-behavior: contain;
+	}
+}
+
+.source-tools::backdrop {
+	background: rgb(0 0 0 / 0.35);
+}
+
+.source-tools-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	font-size: 0.875rem;
+}
+
+.source-count,
+.source-hint {
+	color: var(--muted);
+	font-size: 0.8125rem;
+}
+
+.source-tools-body {
+	display: grid;
+	gap: 0.75rem;
+	padding-block: 0.75rem;
+	margin-block-start: 0.75rem;
+	border-top: 1px solid var(--line);
+}
+
+.sources-wrap:not([hidden]) {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+}
+
+.sources-wrap > .sheet-body {
+	--source-search-height: max(3rem, var(--tap));
+	flex: 1;
+	padding: 0 var(--gutter) 1.5rem;
+	scroll-padding-top: calc(var(--source-search-height) + 2 * var(--gap-xs));
+}
+
+.sheet-section[open] {
+	flex: 1;
+	min-height: 0;
+	container-type: size;
+}
+
+.sheet-section > .section-head {
+	border-top: 1px solid var(--line);
+}
+
+.sheet-section:not([open]) > .section-head {
+	border-bottom: 0;
+}

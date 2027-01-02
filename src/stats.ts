@@ -1,4 +1,5 @@
 import { m } from './i18n/index.ts'
+import { STATS_KEY } from './storage/keys.ts'
 import { counter, isRecord, isSourceId, storedJson, storeJson, timestamp } from './validation.ts'
 
 export const PERIODS = ['day', 'week', 'month', 'year', 'all'] as const
@@ -25,7 +26,6 @@ export interface Bucket {
 
 export type StatsStore = Record<string, Partial<Record<Period, Bucket>>>
 
-const KEY = 'thenews:stats:v1'
 const DAY = 86_400_000
 
 function periodStart(period: Period, now: number): number {
@@ -60,11 +60,11 @@ export function parseStats(stored: unknown): StatsStore {
 }
 
 function load(): StatsStore {
-	return parseStats(storedJson(KEY))
+	return parseStats(storedJson(STATS_KEY))
 }
 
 function save(store: StatsStore): void {
-	storeJson(KEY, store)
+	storeJson(STATS_KEY, store)
 }
 
 export function record(kind: Kind, sourceId: string, amount = 1, now = Date.now()): void {
