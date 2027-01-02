@@ -50,7 +50,9 @@ class SwipeController {
 
 	bind(): void {
 		this.root.addEventListener('pointerdown', (event) => {
-			if (!event.isPrimary || event.button !== 0 || !this.enabled()) return
+			if (!event.isPrimary || event.button !== 0) return
+			this.suppressClicksUntil = 0
+			if (!this.enabled()) return
 			this.cleanup()
 			this.row = (event.target as Element).closest<HTMLElement>('.item[data-url]')
 			if (!this.row) return
@@ -85,7 +87,7 @@ class SwipeController {
 		this.root.addEventListener(
 			'click',
 			(event) => {
-				if (performance.now() >= this.suppressClicksUntil) return
+				if (event.detail === 0 || performance.now() >= this.suppressClicksUntil) return
 				event.preventDefault()
 				event.stopPropagation()
 			},
@@ -176,12 +178,10 @@ class SwipeController {
 
 	private readonly release = (event: PointerEvent): void => {
 		if (!this.row || this.pointer !== event.pointerId) return
-		const selected =
-			event.type === 'pointerup' && this.swiping
-				? swipeAction(this.dx, this.options.settings())
-				: undefined
+		const swiped = event.type === 'pointerup' && this.swiping
+		const selected = swiped ? swipeAction(this.dx, this.options.settings()) : undefined
 		const action = selected && this.options.applies(this.row, selected) ? selected : undefined
-		if (this.swiping) this.suppressClicksUntil = performance.now() + CLICK_SUPPRESS_MS
+		if (swiped) this.suppressClicksUntil = performance.now() + CLICK_SUPPRESS_MS
 		this.settle(action)
 		this.pointer = undefined
 		this.settleTimer = window.setTimeout(this.cleanup, SETTLE_MS)

@@ -94,5 +94,5 @@ export function sourceFilter(
 			: ''
 		onFilter(filtered, matches)
 	}
-	return { search, searchWrap, languageFilter: languages.element, empty, applyFilter }
+	return { search, searchWrap, searchNote, languageFilter: languages.element, empty, applyFilter }
 }

@@ -1,5 +1,4 @@
 import { safeUrl } from '../format.ts'
-import { hide } from '../hidden.ts'
 import { m } from '../i18n/index.ts'
 import { markRead, markUnread } from '../reading/read-links.ts'
 import { reading } from '../reading/source-history.ts'
@@ -34,10 +33,6 @@ export function rowAction(
 			heat(HEAT.read)
 		},
 		unread: () => markUnread(url),
-		hide: () => {
-			hide(url)
-			heat(HEAT.hide)
-		},
 		block: () => {
 			if (site) {
 				setBlocked(site, !isBlocked(site))

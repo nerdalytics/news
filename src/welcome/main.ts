@@ -6,6 +6,7 @@ import { el, icon, slideView } from '../ui/dom.ts'
 import { interfaceLanguage, takeLanguageDraft } from '../ui/interface-language.ts'
 import { createLanguageFilter } from '../ui/language-filter.ts'
 import { enableReorder } from '../ui/reorder.ts'
+import { reorderHandle } from '../ui/reorder-keys.ts'
 import { sourceSuggestion } from '../ui/source-suggestion.ts'
 import { MAX_SEARCH_LENGTH } from '../validation.ts'
 import { pageCopy } from './copy.ts'
@@ -22,19 +23,21 @@ const example = SOURCES.filter((s) => ['hn', 'github', 'mastodon'].includes(s.id
 function sortDemo(): void {
 	const list = node('.sort-list')
 	const status = node('#order-status')
+	const help = el('span', 'sr', m.filters.reorderKeys)
+	help.id = 'sample-reorder-keys'
+	list.after(help)
 	const sort = node('#sort')
 	const levels = [36, 92, 65]
 	const rows = example.map((source, i) => {
 		const row = el('li')
-		const handle = el('button', 'handle')
-		handle.setAttribute('aria-label', message(m.filters.move, { name: source.name }))
+		const handle = reorderHandle(source.name, 'sample')
 		handle.append(icon('grip'))
 		row.dataset.id = source.id
 		const heat = el('span', 'heat')
 		const level = levels[i] ?? 0
 		heat.style.setProperty('--level', String(level))
 		heat.setAttribute('aria-label', message(m.welcome.temperature, { level }))
-		row.append(badge(source), el('span', undefined, source.name), heat, handle)
+		row.append(badge(source), el('span', 'src-name', source.name), heat, handle)
 		list.append(row)
 		return { row, level }
 	})
@@ -43,6 +46,7 @@ function sortDemo(): void {
 		status.textContent = Array.from(list.children, (r) => r.textContent).join(', ')
 	}
 	enableReorder(list, {
+		live: status,
 		scroller: list,
 		onChange: () => {
 			sortedByHeat = false

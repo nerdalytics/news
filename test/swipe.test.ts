@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import type { SwipeSettings } from '../src/ui/gestures.ts'
 import { feed } from './swipe-fixture.ts'
 
-it('commits once on release, clears the hint and blocks tap-through for 400 ms', () => {
+it('commits once on release, clears the hint and blocks tap-through for up to 400 ms', () => {
 	const { root, row, link, pointer, click, capture, onAction, hint } = feed({
 		left: 'read',
 		leftLong: 'hide',
@@ -39,6 +39,29 @@ it('commits once on release, clears the hint and blocks tap-through for 400 ms',
 	vi.advanceTimersByTime(1)
 	expect(click()).toBe(true)
 	expect(follow).toHaveBeenCalledOnce()
+})
+
+it('allows keyboard activation and the next tap immediately after a swipe', () => {
+	const { pointer, click, onAction } = feed({ left: 'read' })
+	pointer('pointerdown')
+	pointer('pointermove', -80)
+	pointer('pointerup')
+	expect(click(0)).toBe(true)
+	pointer('pointerdown', 0, { isPrimary: false })
+	expect(click()).toBe(false)
+	pointer('pointerdown')
+	pointer('pointerup')
+	expect(click()).toBe(true)
+	expect(onAction).toHaveBeenCalledOnce()
+})
+
+it('leaves clicks alone when a swipe is cancelled', () => {
+	const { pointer, click, onAction } = feed({ left: 'read' })
+	pointer('pointerdown')
+	pointer('pointermove', -80)
+	pointer('pointercancel')
+	expect(click()).toBe(true)
+	expect(onAction).not.toHaveBeenCalled()
 })
 
 it('tracks direction changes and ignores release by a different pointer', () => {

@@ -6,8 +6,9 @@ import { itemClick, rowAction, swipeLabel } from './article-actions.ts'
 import { Column } from './column.ts'
 import { DeckPrefetch, othersByDistance } from './deck-prefetch.ts'
 import { DeckVisits } from './deck-visits.ts'
-import { popBadge, prefersReducedMotion, slideView, whenIdle } from './dom.ts'
+import { prefersReducedMotion, slideView, whenIdle } from './dom.ts'
 import { navDirection, type SwipeAction } from './gestures.ts'
+import { HideUndo } from './hide-undo.ts'
 import { measureColumns, observeSize, windowStart, windowStep } from './layout.ts'
 import { renderEmptyState, SourceTabs } from './source-tabs.ts'
 
@@ -25,6 +26,7 @@ function scrollBehavior(): ScrollBehavior {
 }
 
 export class Deck {
+	private readonly hidden = new HideUndo(() => this.restyle())
 	private readonly columns = new Map<string, Column>()
 	private visible = new Set<string>()
 
@@ -106,6 +108,7 @@ export class Deck {
 	}
 
 	restyle(): void {
+		this.hidden.sync()
 		for (const column of this.columns.values()) column.restyle()
 	}
 
@@ -132,7 +135,8 @@ export class Deck {
 		if (!url) return
 		const comments = row.querySelector<HTMLAnchorElement>('a.comments')?.href
 		const sourceId = row.closest<HTMLElement>('[id^="source-"]')?.id.replace('source-', '')
-		rowAction(action, url, site, comments, sourceId)
+		if (action === 'hide') this.hidden.add(url, sourceId)
+		else rowAction(action, url, site, comments, sourceId)
 		this.restyle()
 	}
 
@@ -199,7 +203,7 @@ export class Deck {
 		return this.order.slice(start, start + this.size)
 	}
 
-	private applyLayout(onActivated?: (id: string) => void): void {
+	private applyLayout(onActivated?: (id: string) => void, animate = false): void {
 		this.visits.select(this.current)
 		this.visible = new Set(this.window())
 		this.options.tabs.classList.toggle('is-multi', this.visible.size > 1)
@@ -211,7 +215,7 @@ export class Deck {
 				this.visits.activate(id, column, onActivated)
 			}
 		}
-		this.tabs.mark(this.visible, this.current)
+		this.tabs.mark(this.visible, this.current, animate)
 	}
 
 	private onTabClick(event: MouseEvent): void {
@@ -219,11 +223,10 @@ export class Deck {
 		const id = tab?.dataset.id
 		if (!id || event.metaKey || event.ctrlKey || event.shiftKey) return
 		event.preventDefault()
-		if (tab) popBadge(tab)
 		if (id === this.current) {
 			this.visits.invalidate()
 			scrollTo({ behavior: scrollBehavior(), top: 0 })
-		} else this.show(id, true)
+		} else this.show(id, event.detail > 0 || this.size > 1)
 		this.writeHash(id)
 	}
 
@@ -238,7 +241,9 @@ export class Deck {
 
 			this.visits.leave(this.window()[0], this.visible)
 			this.current = id
-			this.visits.restore(navigation, id, this.window(), (activate) => this.applyLayout(activate))
+			this.visits.restore(navigation, id, this.window(), (activate) =>
+				this.applyLayout(activate, animate)
+			)
 			this.options.onJump()
 		}
 		if (animate && this.size > 1 && !this.options.deck.hasAttribute('data-settling')) {

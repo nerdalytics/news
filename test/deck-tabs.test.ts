@@ -206,7 +206,7 @@ describe('source unseen indicator', () => {
 	})
 })
 
-describe('tab badge pop', () => {
+describe('source indicator', () => {
 	it.each([true, false])(
 		'returns to the top when reselecting a tab with reduced motion %s',
 		(reduced) => {
@@ -235,13 +235,24 @@ describe('tab badge pop', () => {
 		expect(tabsEl.scrollTo).toHaveBeenCalledExactlyOnceWith({ left: 52 })
 	})
 
-	it('pops on tap and clears when the animation ends', () => {
-		const { deck, tabsEl } = makeDeck()
-		deck.sync(['hn', 'github'])
-		const tab = tabsEl.querySelector<HTMLElement>('.tab[data-id="github"]')
-		tab?.click()
-		expect(tab?.classList.contains('is-tapped')).toBe(true)
-		tab?.querySelector('.badge')?.dispatchEvent(new Event('animationend', { bubbles: true }))
-		expect(tab?.classList.contains('is-tapped')).toBe(false)
-	})
+	it.each([false, true])(
+		'retargets taps and jumps on keyboard activation, reduced motion %s',
+		(reduced) => {
+			vi.stubGlobal('matchMedia', () => ({ matches: reduced }))
+			const { deck, tabsEl } = makeDeck()
+			deck.sync(['hn', 'github', 'devto'])
+			const center = () => tabsEl.style.getPropertyValue('--indicator-x')
+			for (const [i, tab] of tabsEl.querySelectorAll<HTMLElement>('.tab').entries()) {
+				Object.defineProperty(tab, 'offsetLeft', { value: i * 72 })
+				Object.defineProperty(tab, 'offsetWidth', { value: 68 })
+				if (!i) continue
+				tab.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+				expect(center()).toBe(`${i * 72 + 34}px`)
+				expect(tabsEl.classList.contains('slide-indicator')).toBe(!reduced)
+			}
+			requiredElement<HTMLElement>('[data-id=hn]', tabsEl).click()
+			expect(center()).toBe('34px')
+			expect(tabsEl.classList.contains('slide-indicator')).toBe(false)
+		}
+	)
 })

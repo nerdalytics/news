@@ -33,6 +33,7 @@ export const ICONS = {
 	arrowUpRight: `<svg ${STROKE}><path d="M5 19 19 5M6 5h13v13"/></svg>`,
 	grip: `<svg ${STROKE}><path d="M5 9h14M5 15h14"/></svg>`,
 	refresh: `<svg ${STROKE}><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg>`,
+	undo: `<svg ${STROKE}><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg>`,
 	sliders: `<svg ${STROKE}><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>`,
 	filter: `<svg ${STROKE}><path d="M4 5h16l-6 7v5l-4 2v-7z"/></svg>`,
 } as const
@@ -65,12 +66,6 @@ export function mountBadgeIcon(badge: HTMLElement, source: SourceMeta): void {
 		badge.replaceChildren(image)
 	}
 	image.src = url
-}
-
-export function popBadge(node: HTMLElement): void {
-	node.classList.remove('is-tapped')
-	void node.offsetWidth
-	node.classList.add('is-tapped')
 }
 
 export function prefersReducedMotion(): boolean {
