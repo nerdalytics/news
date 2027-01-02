@@ -13,13 +13,23 @@ function createDialog() {
 	sheet.setAttribute('aria-labelledby', 'manage-title')
 	sheet.setAttribute('closedby', 'any')
 	enableOutsideDismiss(sheet)
-	const clearHighlight = (): void => {
-		sheet.querySelector('.src.is-highlighted')?.classList.remove('is-highlighted')
-	}
-	sheet.addEventListener('pointerdown', clearHighlight, { once: true })
-	sheet.addEventListener('keydown', clearHighlight, { once: true })
-
 	return sheet
+}
+
+function revealSource(sheet: HTMLDialogElement, id: string): void {
+	const row = Array.from(sheet.querySelectorAll<HTMLElement>('.src')).find(
+		(item) => item.dataset.id === id
+	)
+	if (!row) return
+	row.classList.add('is-initial-source', 'is-highlighted')
+	row.scrollIntoView({ block: 'nearest' })
+	const clearHighlight = (): void => {
+		row.classList.remove('is-highlighted')
+		sheet.removeEventListener('pointerdown', clearHighlight)
+		sheet.removeEventListener('keydown', clearHighlight)
+	}
+	sheet.addEventListener('pointerdown', clearHighlight)
+	sheet.addEventListener('keydown', clearHighlight)
 }
 
 function sheetHeader(
@@ -27,7 +37,7 @@ function sheetHeader(
 	panel: ReturnType<typeof sourcePanel>,
 	openSources: (position: number) => void
 ) {
-	const { search, controls } = panel
+	const { search } = panel
 	const head = el('header', 'sheet-head')
 	const heading = el('div', 'sheet-heading')
 	const title = el('h2', undefined, m.common.manageSources)
@@ -43,7 +53,6 @@ function sheetHeader(
 	find.append(icon('search'))
 	find.addEventListener('click', () => {
 		openSources(0)
-		controls.scrollTop = 0
 		search.focus({ preventScroll: true })
 	})
 	done.before(find)
@@ -60,16 +69,18 @@ function addSections(sheet: HTMLDialogElement, panel: ReturnType<typeof sourcePa
 	sourcesHead.setAttribute('aria-controls', sourcesWrap.id)
 	sourcesHead.setAttribute('aria-expanded', 'true')
 	const settingsHead = el('summary', 'section-head', m.common.settings)
-	let sourceScrollTop: number | undefined
+	let sourceScrollTop = 0
+	let resumeSources = false
 	const showSources = (expanded: boolean): void => {
+		if (!expanded && !sourcesWrap.hidden) sourceScrollTop = body.scrollTop
 		sourcesWrap.hidden = !expanded
 		sourcesHead.setAttribute('aria-expanded', String(expanded))
 	}
-	const openSources = (position = sourceScrollTop ?? 0): void => {
+	const openSources = (position = sourceScrollTop): void => {
+		resumeSources = false
 		settingsSection.open = false
 		showSources(true)
 		body.scrollTop = position
-		sourceScrollTop = undefined
 	}
 	sourcesHead.addEventListener('click', () => {
 		if (sourcesWrap.hidden) openSources()
@@ -78,10 +89,10 @@ function addSections(sheet: HTMLDialogElement, panel: ReturnType<typeof sourcePa
 	settingsSection.addEventListener('toggle', () => {
 		if (!sheet.isConnected || !sheet.open) return
 		if (settingsSection.open) {
-			sourceScrollTop = sourcesWrap.hidden ? undefined : body.scrollTop
+			resumeSources = !sourcesWrap.hidden
 			showSources(false)
 			prefs.scrollTop = 0
-		} else if (sourceScrollTop !== undefined) openSources()
+		} else if (resumeSources) openSources()
 	})
 	settingsSection.append(settingsHead, prefs)
 	sheet.append(sheetHeader(sheet, panel, openSources), sourcesHead, sourcesWrap, settingsSection)
@@ -105,12 +116,6 @@ export function openManageDialog(focusSource?: string, onEnable?: (id: string) =
 	sheet.addEventListener('close', dispose, { once: true })
 	panel.refresh()
 	sheet.showModal()
-	if (focusSource) {
-		const row = Array.from(sheet.querySelectorAll<HTMLElement>('.src')).find(
-			(item) => item.dataset.id === focusSource
-		)
-		row?.classList.add('is-highlighted')
-		row?.scrollIntoView({ block: 'nearest' })
-	}
+	if (focusSource) revealSource(sheet, focusSource)
 	void checkHosted()
 }

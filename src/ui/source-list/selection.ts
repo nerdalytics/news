@@ -22,25 +22,27 @@ function checkbox(target: EventTarget | null) {
 }
 
 function enableTaps(list: HTMLElement): void {
-	let tap: { x: number; y: number; moved: boolean } | null = null
+	let tap: { x: number; y: number; pointerId: number; check: HTMLInputElement } | undefined
 
 	list.addEventListener('pointerdown', (event) => {
 		if (!event.isPrimary) return
-		tap = { x: event.clientX, y: event.clientY, moved: false }
+		const check = checkbox(event.target)
+		tap = check
+			? { x: event.clientX, y: event.clientY, pointerId: event.pointerId, check }
+			: undefined
 	})
 
 	list.addEventListener('pointermove', (event) => {
-		if (!tap || !event.isPrimary) return
-		if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > SLOP_PX) tap.moved = true
+		if (!event.isPrimary || tap?.pointerId !== event.pointerId) return
+		if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > SLOP_PX) tap = undefined
 	})
 
 	const tapToggle = (event: PointerEvent): void => {
-		const state = tap
-		tap = null
-		if (!state || state.moved || !event.isPrimary) return
+		if (!event.isPrimary || tap?.pointerId !== event.pointerId) return
+		const { check } = tap
+		tap = undefined
 		if (list.classList.contains('is-sorting')) return
-		const check = checkbox(event.target)
-		if (check) toggle(check)
+		if (checkbox(event.target) === check) toggle(check)
 	}
 	list.addEventListener('pointercancel', tapToggle)
 	list.addEventListener('pointerup', tapToggle)
