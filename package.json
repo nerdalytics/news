@@ -28,8 +28,8 @@
 	},
 	"devDependencies": {
 		"@ark/aot": "3.0.11",
-		"@biomejs/biome": "2.6.11",
-		"@biomejs/runtime": "2.6.11",
+		"@biomejs/biome": "2.6.12",
+		"@biomejs/runtime": "2.6.12",
 		"@stryker-mutator/core": "10.2.0",
 		"@stryker-mutator/vitest-runner": "10.2.0",
 		"@types/js-cookie": "3.0.6",
