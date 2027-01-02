@@ -1,0 +1,34 @@
+.hide-notice {
+	position: fixed;
+	z-index: 11;
+	inset-inline: var(--gutter);
+	bottom: calc(var(--safe-bottom) + var(--bar-height) + var(--gap-s));
+	display: flex;
+	align-items: center;
+	gap: var(--gutter);
+	justify-content: space-between;
+	width: fit-content;
+	max-width: calc(100% - 2 * var(--gutter));
+	margin-inline: auto;
+	padding: var(--gap-xs) var(--gap-xs) var(--gap-xs) var(--gutter);
+	color: var(--text);
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 16px;
+	box-shadow: var(--bar-shadow);
+	font-size: 0.9375rem;
+	transition: bottom var(--bar-move) var(--ease-out);
+}
+
+.bar.is-hidden ~ .hide-notice {
+	bottom: calc(var(--safe-bottom) + var(--gap-s));
+}
+
+.hide-undo {
+	min-height: var(--tap);
+	padding-inline: 0.75rem;
+	border-radius: 12px;
+	color: var(--accent);
+	background: var(--surface-strong);
+	font-weight: 650;
+}

@@ -1,0 +1,28 @@
+.bar {
+	position: fixed;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	height: calc(var(--bar-height) + var(--safe-bottom));
+	padding: var(--gap-s) max(var(--gap-s), var(--safe-inline))
+		calc(var(--gap-s) + var(--safe-bottom));
+	border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+	background: color-mix(in srgb, var(--surface) 92%, transparent);
+	@supports (backdrop-filter: blur(1px)) {
+		backdrop-filter: blur(24px) saturate(1.2);
+	}
+	box-shadow: var(--bar-shadow);
+	translate: 0 0;
+	transition:
+		translate var(--bar-move) var(--ease-out),
+		background-color var(--micro),
+		color var(--micro);
+}
+
+.bar.is-hidden {
+	translate: 0 calc(100% + var(--gutter));
+}

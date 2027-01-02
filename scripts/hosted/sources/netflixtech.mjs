@@ -1,4 +1,4 @@
-import { byPublication } from '../../../src/publication.ts'
+import { byPublication } from '../../../src/article-dates.ts'
 import { getText, parseFeed } from '../lib.mjs'
 
 const ENDPOINT = 'https://medium.com/feed/netflix-techblog'

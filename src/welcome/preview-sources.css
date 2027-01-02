@@ -1,0 +1,122 @@
+.reader {
+	container-type: inline-size;
+	width: min(100%, 34rem);
+	justify-self: center;
+}
+.stage {
+	position: relative;
+	isolation: isolate;
+	padding-block: 3cqi;
+}
+.stage::before {
+	position: absolute;
+	content: "";
+	inset: 0;
+	z-index: -1;
+	background:
+		radial-gradient(var(--line) 1px, transparent 1.5px) center / 15px 15px,
+		radial-gradient(ellipse, color-mix(in srgb, var(--accent) 15%, transparent), transparent 72%);
+	mask-image: radial-gradient(ellipse, #000 47%, transparent 73%);
+}
+.paths,
+.orbit {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.paths {
+	overflow: visible;
+	pointer-events: none;
+}
+.paths path {
+	stroke-width: 1.5;
+	stroke: color-mix(in srgb, var(--ink) 45%, var(--line));
+	fill: none;
+}
+.paths .pulse {
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-dasharray: 6 100;
+	opacity: 0;
+}
+.paths :is(.lit, .selected) path,
+.paths .pulse {
+	stroke: var(--ink);
+}
+.tile {
+	position: absolute;
+	width: max(44px, 11cqi);
+	aspect-ratio: 1;
+	display: grid;
+	place-items: center;
+	background: var(--surface);
+	border-radius: 30%;
+	border: 1px solid var(--line);
+	box-shadow:
+		0 12px 26px -10px #12101135,
+		0 1px 5px #1111;
+	font-size: 5cqi;
+	translate: 0 -50%;
+}
+.tile:nth-child(odd) {
+	left: 4%;
+}
+.tile:nth-child(even) {
+	right: 4%;
+}
+.tile:nth-child(1) {
+	top: 18%;
+}
+.tile:nth-child(2) {
+	top: 24%;
+}
+.tile:nth-child(3) {
+	top: 47%;
+	left: 0;
+}
+.tile:nth-child(4) {
+	top: 53%;
+	right: 0;
+}
+.tile:nth-child(5) {
+	top: 76%;
+}
+.tile:nth-child(6) {
+	top: 82%;
+}
+.tile[aria-pressed="true"] {
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
+}
+.tile:focus-visible {
+	outline: 3px solid var(--text);
+	outline-offset: 5px;
+}
+.mark {
+	position: relative;
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 74%;
+	aspect-ratio: 1;
+	border-radius: 31%;
+	background: var(--badge);
+	line-height: 1;
+	letter-spacing: -0.035em;
+	font-weight: 750;
+	font-size: 0.74em;
+}
+.badge-icon {
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	border-radius: inherit;
+	object-fit: cover;
+}
+.badge-icon-mono {
+	width: 53%;
+	height: 53%;
+	object-fit: contain;
+	filter: brightness(0) invert(1);
+}

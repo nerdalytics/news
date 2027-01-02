@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isFresh, peek, refresh } from '../src/cache.ts'
 import { sourceById } from '../src/sources/index.ts'
+import { required } from './required.ts'
 
-const devto = sourceById('devto')!
+const devto = required(sourceById('devto'))
 
 const ARTICLE = {
 	comments_count: 2,

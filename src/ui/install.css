@@ -1,0 +1,15 @@
+.install h3 {
+	margin: 0;
+	font-size: 1rem;
+}
+.install ol {
+	padding-inline-start: 1.4rem;
+	margin-bottom: 0.75rem;
+}
+.install li + li {
+	margin-top: 0.5rem;
+}
+.install li::marker {
+	color: var(--accent);
+	font-weight: 650;
+}

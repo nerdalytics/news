@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { launchIntent } from '../src/launch.ts'
 import { showInstall } from '../src/ui/install.ts'
+import { requiredElement } from './required.ts'
 
 afterEach(() => {
 	history.replaceState(null, '', '/')
@@ -27,7 +28,7 @@ it.each(['apple', 'android'] as const)(
 		expect(location.hash).toBe('')
 		HTMLDialogElement.prototype.showModal = vi.fn()
 		const closed = showInstall(platform)
-		const sheet = document.querySelector('dialog')!
+		const sheet = requiredElement('dialog')
 		expect(sheet.textContent).toContain(platform === 'apple' ? 'Add to Dock' : 'Create shortcut')
 		sheet.dispatchEvent(new Event('close'))
 		await closed

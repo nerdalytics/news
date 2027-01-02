@@ -1,11 +1,12 @@
 import { languageOverride, m, message } from '../i18n/index.ts'
 import { sourceSearch } from '../source-search.ts'
 import { SOURCES } from '../sources/index.ts'
-import { GROUPS, LANGUAGES } from '../sources/types.ts'
+import { GROUPS, LANGUAGES, type SourceMeta } from '../sources/types.ts'
 import { el, icon, slideView } from '../ui/dom.ts'
 import { interfaceLanguage, takeLanguageDraft } from '../ui/interface-language.ts'
 import { createLanguageFilter } from '../ui/language-filter.ts'
 import { enableReorder } from '../ui/reorder.ts'
+import { reorderHandle } from '../ui/reorder-keys.ts'
 import { sourceSuggestion } from '../ui/source-suggestion.ts'
 import { MAX_SEARCH_LENGTH } from '../validation.ts'
 import { pageCopy } from './copy.ts'
@@ -22,19 +23,21 @@ const example = SOURCES.filter((s) => ['hn', 'github', 'mastodon'].includes(s.id
 function sortDemo(): void {
 	const list = node('.sort-list')
 	const status = node('#order-status')
+	const help = el('span', 'sr', m.filters.reorderKeys)
+	help.id = 'sample-reorder-keys'
+	list.after(help)
 	const sort = node('#sort')
 	const levels = [36, 92, 65]
 	const rows = example.map((source, i) => {
 		const row = el('li')
-		const handle = el('button', 'handle')
-		handle.setAttribute('aria-label', message(m.filters.move, { name: source.name }))
+		const handle = reorderHandle(source.name, 'sample')
 		handle.append(icon('grip'))
 		row.dataset.id = source.id
 		const heat = el('span', 'heat')
 		const level = levels[i] ?? 0
 		heat.style.setProperty('--level', String(level))
 		heat.setAttribute('aria-label', message(m.welcome.temperature, { level }))
-		row.append(badge(source), el('span', undefined, source.name), heat, handle)
+		row.append(badge(source), el('span', 'src-name', source.name), heat, handle)
 		list.append(row)
 		return { row, level }
 	})
@@ -43,6 +46,7 @@ function sortDemo(): void {
 		status.textContent = Array.from(list.children, (r) => r.textContent).join(', ')
 	}
 	enableReorder(list, {
+		live: status,
 		scroller: list,
 		onChange: () => {
 			sortedByHeat = false
@@ -118,29 +122,15 @@ function activity(): void {
 	})
 }
 
-function catalogue(): void {
-	const search = node<HTMLInputElement>('.tools input')
-	search.maxLength = MAX_SEARCH_LENGTH
-	const category = node<HTMLSelectElement>('.tools select')
-	const languages = createLanguageFilter(() => resetPage())
-	node('.tools').after(languages.element)
-	const grid = node('.catalogue')
-	grid.after(sourceSuggestion())
-	const more = node<HTMLButtonElement>('#more')
+function catalogueSelection() {
 	const readerLinks = document.querySelectorAll<HTMLAnchorElement>('a[href="../app/"]')
 	const link = node<HTMLAnchorElement>('#continue')
-	const results = node('#results')
-
-	for (const group of GROUPS) category.add(new Option(group.label, group.id))
 	const picks = new Set(
 		takeLanguageDraft()
 			?.split(',')
 			.filter((id) => SOURCES.some((source) => source.id === id))
 	)
 	node('header nav').prepend(interfaceLanguage(() => [...picks].join(',')))
-	const batch = 9
-	let expanded = false
-	let matches = SOURCES
 	const update = () => {
 		const href = readerLink(picks.size ? `#pick=${[...picks].join(',')}` : '')
 		for (const reader of readerLinks) reader.href = href
@@ -151,37 +141,53 @@ function catalogue(): void {
 			'aria-label',
 			picks.size ? message(m.welcome.continueLabel, { n: picks.size }) : m.welcome.openApp
 		)
-		results.textContent = matches.length
-			? message(m.welcome.results, { shown: grid.childElementCount, total: matches.length })
-			: m.welcome.noMatches
-		more.hidden = matches.length <= batch
-		more.textContent = expanded ? m.welcome.fewer : m.welcome.more
 	}
+	update()
+	return (source: SourceMeta) => {
+		const button = el('button')
+		button.setAttribute('aria-pressed', String(picks.has(source.id)))
+		const title = el('span', undefined, source.name)
+		title.append(el('small', undefined, `${LANGUAGES[source.language]} · ${source.tagline}`))
+		button.append(badge(source, true), title)
+		button.onclick = () => {
+			if (picks.has(source.id)) picks.delete(source.id)
+			else picks.add(source.id)
+			button.setAttribute('aria-pressed', String(picks.has(source.id)))
+			update()
+		}
+		return button
+	}
+}
+
+function catalogue(): void {
+	const search = node<HTMLInputElement>('.tools input')
+	search.maxLength = MAX_SEARCH_LENGTH
+	const category = node<HTMLSelectElement>('.tools select')
+	const languages = createLanguageFilter(() => resetPage())
+	node('.tools').after(languages.element)
+	const grid = node('.catalogue')
+	grid.after(sourceSuggestion())
+	const more = node<HTMLButtonElement>('#more')
+	const results = node('#results')
+
+	for (const group of GROUPS) category.add(new Option(group.label, group.id))
+	const sourceButton = catalogueSelection()
+	const batch = 9
+	let expanded = false
 	const render = () => {
 		const query = sourceSearch(search.value)
-		matches = SOURCES.filter(
+		const matches = SOURCES.filter(
 			(s) =>
 				languages.matches(s.language) &&
 				(!category.value || s.group === category.value) &&
 				query.matches(s)
 		)
-		grid.replaceChildren(
-			...matches.slice(0, expanded ? matches.length : batch).map((source) => {
-				const button = el('button')
-				button.setAttribute('aria-pressed', String(picks.has(source.id)))
-				const title = el('span', undefined, source.name)
-				title.append(el('small', undefined, `${LANGUAGES[source.language]} · ${source.tagline}`))
-				button.append(badge(source, true), title)
-				button.onclick = () => {
-					if (picks.has(source.id)) picks.delete(source.id)
-					else picks.add(source.id)
-					button.setAttribute('aria-pressed', String(picks.has(source.id)))
-					update()
-				}
-				return button
-			})
-		)
-		update()
+		grid.replaceChildren(...matches.slice(0, expanded ? matches.length : batch).map(sourceButton))
+		results.textContent = matches.length
+			? message(m.welcome.results, { shown: grid.childElementCount, total: matches.length })
+			: m.welcome.noMatches
+		more.hidden = matches.length <= batch
+		more.textContent = expanded ? m.welcome.fewer : m.welcome.more
 	}
 	const resetPage = () => {
 		expanded = false

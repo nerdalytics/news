@@ -29,15 +29,14 @@ Preferences and reading history remain specific to this browser. The application
 not require an account or a synchronization service. Local-storage readers and writers
 contain access failures, allowing their in-memory state to continue.
 
-Cookie exception handling is an implementation gap in the best-effort policy: direct
-cookie reads and fallback writes are not guarded consistently. A failed synchronous
-cookie write can prevent settings listeners from being notified. The current code
-therefore does not establish a universal blocked-storage guarantee. Live cookie
-synchronization also depends on Cookie Store support.
+A denied preference write leaves the setting active in memory and lets other settings
+in the same update persist. Subscribers still receive that update. Live cookie
+synchronization depends on Cookie Store support. Explicit backup restoration checks
+that preferences were saved and reports an error if it cannot complete.
 
 ## Implementation
 
 [Settings](../src/settings.ts), [cookies](../src/cookies.ts),
-[URL histories](../src/url-list.ts), [seen state](../src/seen.ts), and
+[URL histories](../src/url-list.ts), [seen state](../src/reading/seen-by-source.ts), and
 [feed cache](../src/cache.ts). These modules and their tests define the stored formats;
 the ADR does not duplicate those formats or claim complete validation of every payload.

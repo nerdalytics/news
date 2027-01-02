@@ -1,0 +1,122 @@
+.section {
+	padding-block: var(--space);
+	border-top: 1px solid var(--line);
+}
+.features,
+.catalogue {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+	gap: 1.25rem;
+	margin-top: 2.5rem;
+}
+.features article,
+.activity {
+	background: var(--surface);
+	border: 1px solid var(--line);
+	padding: clamp(1.25rem, 2vw, 2rem);
+	border-radius: 1.5rem;
+	min-width: 0;
+}
+.features article {
+	display: grid;
+	grid-template-rows: subgrid;
+	grid-row: span 4;
+}
+.features p {
+	font-size: 1rem;
+	margin: 0;
+}
+.sort-list,
+.stories {
+	list-style: none;
+	align-self: start;
+	min-width: 0;
+}
+.sort-list li,
+.stories li {
+	min-height: 3.65rem;
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	border-top: 1px solid var(--line);
+	line-height: 1.2;
+}
+.sort-list li {
+	font-size: 0.92rem;
+	font-weight: 550;
+}
+.sort-list .mark,
+.catalogue .mark {
+	font-size: 0.78rem;
+	width: 2rem;
+}
+.heat {
+	margin-left: auto;
+	background: var(--line);
+	border-radius: 20px;
+	flex-shrink: 1;
+	width: 3.5rem;
+	min-width: 1rem;
+}
+.heat::before {
+	display: block;
+	content: "";
+	height: 0.45rem;
+	background: var(--accent);
+	border-radius: inherit;
+	width: calc(var(--level) * 1%);
+}
+.handle {
+	touch-action: none;
+	cursor: grab;
+	color: var(--muted);
+	flex: none;
+	width: var(--tap);
+	height: var(--tap);
+	display: grid;
+	place-items: center;
+}
+.handle span {
+	display: flex;
+}
+.sort-list .is-dragging {
+	position: relative;
+	z-index: 1;
+	background: var(--surface);
+	box-shadow: 0 12px 24px #0001;
+}
+.stories li {
+	font: 1.1rem / 1.23 var(--editorial);
+	padding-block: 0.55rem;
+	letter-spacing: -0.025em;
+}
+.stories .read,
+.stories[data-mode="dim"] [data-match] {
+	color: var(--muted);
+}
+.stories .new {
+	font-weight: 700;
+}
+.stories[data-mode="hide"] [data-match] {
+	display: none;
+}
+.segments {
+	display: flex;
+	flex-wrap: wrap;
+	background: var(--surface-strong);
+	border-radius: 1.4rem;
+	gap: 2px;
+	padding: 3px;
+}
+.segments button {
+	border-radius: 1.4rem;
+	flex: 1 0 auto;
+	padding-inline: 0.6rem;
+	font-size: 0.85rem;
+	font-weight: 600;
+	min-height: var(--tap);
+}
+.segments [aria-pressed="true"] {
+	background: var(--surface);
+	box-shadow: 0 2px 6px #0001;
+}

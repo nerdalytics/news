@@ -1,11 +1,12 @@
 import { ageStatus } from './age-range.ts'
-import { markUnread } from './read.ts'
-import { markUnseen } from './seen.ts'
+import { markUnread } from './reading/read-links.ts'
+import { markUnseen } from './reading/seen-by-source.ts'
 import { getSettings } from './settings.ts'
 import { adapterFor } from './sources/index.ts'
 import { normalizeItems } from './sources/items.ts'
 import type { FeedItem, SourceMeta } from './sources/types.ts'
 import { recordRefresh } from './stats.ts'
+import { FEED_PREFIX } from './storage/keys.ts'
 import { DAY, MINUTE } from './time.ts'
 import { CLOCK_SKEW, isRecord, storedJson, storeJson, timestamp } from './validation.ts'
 
@@ -14,14 +15,13 @@ export interface Feed {
 	fetchedAt: number
 }
 
-const KEY_PREFIX = 'thenews:feed:v1:'
 const MAX_AGE_MS = 7 * DAY
 
 const memory = new Map<string, Feed>()
 const inflight = new Map<string, Promise<Feed>>()
 
 function readStored(id: string): Feed | undefined {
-	const feed: unknown = storedJson(KEY_PREFIX + id)
+	const feed: unknown = storedJson(FEED_PREFIX + id)
 	if (!isRecord(feed) || !timestamp(feed.fetchedAt) || !Array.isArray(feed.items)) return undefined
 	const items = normalizeItems(feed.items)
 	if (feed.items.length && !items.length) return undefined
@@ -29,7 +29,7 @@ function readStored(id: string): Feed | undefined {
 }
 
 function writeStored(id: string, feed: Feed): void {
-	storeJson(KEY_PREFIX + id, feed)
+	storeJson(FEED_PREFIX + id, feed)
 }
 
 export function peek(id: string, now = Date.now()): Feed | undefined {

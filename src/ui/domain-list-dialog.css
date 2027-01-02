@@ -1,0 +1,61 @@
+.sheet:not(.action) {
+	width: min(calc(100% - 1rem - 2 * var(--safe-inline)), var(--onboarding-width));
+	max-height: min(
+		calc(100dvh - var(--safe-top) - var(--safe-bottom) - 1.5rem),
+		var(--onboarding-height)
+	);
+	margin: auto;
+	border-radius: var(--sheet-radius);
+	box-shadow: 0 24px 80px rgb(0 0 0 / 0.2);
+	container-type: inline-size;
+}
+
+.sheet.domain-list-sheet {
+	width: min(calc(100% - 1rem - 2 * var(--safe-inline)), var(--sheet-width));
+}
+
+.domain-list-body {
+	display: grid;
+	gap: 1rem;
+	padding-top: 1rem;
+}
+
+.domain-list-hint,
+.domain-list-empty,
+.domain-list-status {
+	color: var(--muted);
+	font-size: 0.8125rem;
+	line-height: 1.6;
+}
+
+.domain-list {
+	list-style: none;
+}
+
+.domain-list-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	padding-block: 0.5rem;
+	border-bottom: 1px solid var(--line);
+}
+
+.domain-list-name {
+	min-width: 0;
+	flex: 1 1 12rem;
+	overflow-wrap: anywhere;
+}
+
+.domain-list-remove {
+	min-height: var(--tap);
+	padding-inline: 0.5rem;
+	border-radius: 10px;
+	font-size: 0.8125rem;
+}
+
+.domain-list-status:empty,
+.blocklist-error:empty {
+	display: none;
+}

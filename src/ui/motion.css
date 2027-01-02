@@ -1,0 +1,221 @@
+@media (prefers-reduced-motion: no-preference) {
+	:root {
+		--fast: 0.16s;
+		--tick: 33ms;
+		--micro: calc(var(--fast) * 2);
+		--sheet-move: 0.36s;
+		--bar-move: 0.32s;
+	}
+
+	.pull {
+		--angle: calc(var(--pull, 0) * 4deg);
+		rotate: -1turn;
+	}
+
+	.pull:is(.is-pulling, .is-refreshing) {
+		rotate: var(--angle);
+	}
+
+	.pull.is-refreshing .icon {
+		animation: refresh-spin calc(var(--tick) * 10) linear infinite;
+	}
+
+	@keyframes refresh-spin {
+		to {
+			rotate: -1turn;
+		}
+	}
+
+	.primary-btn,
+	.secondary-btn,
+	.warning-btn,
+	.done,
+	.src-filter {
+		transition:
+			transform var(--fast) var(--ease-out),
+			background-color var(--micro),
+			filter var(--fast);
+	}
+
+	:is(.primary-btn, .secondary-btn, .warning-btn, .done, .icon-btn, .src-filter):active {
+		transform: scale(0.96);
+	}
+
+	.switch::after {
+		transition:
+			translate var(--micro) var(--ease-out),
+			scale var(--fast);
+	}
+
+	.switch:active::after {
+		scale: 1.08 0.94;
+	}
+
+	#manage-sheet .sheet-section[open] > .prefs > .pref {
+		animation: control-in var(--micro) var(--ease-out);
+	}
+
+	.sheet::backdrop {
+		transition:
+			opacity var(--sheet-move),
+			display var(--sheet-move) allow-discrete,
+			overlay var(--sheet-move) allow-discrete;
+	}
+
+	.sheet:not([open])::backdrop {
+		opacity: 0;
+	}
+
+	.sheet[open] {
+		animation: sheet-in var(--sheet-move) var(--ease-out);
+	}
+
+	.sheet[open]::backdrop {
+		animation: backdrop-in var(--sheet-move);
+	}
+
+	body {
+		transition:
+			background-color var(--micro),
+			color var(--micro);
+	}
+
+	.col-title,
+	.col-tagline,
+	.col-foot,
+	.desc,
+	.meta,
+	.comments,
+	.site,
+	.notice,
+	.empty p {
+		transition: color var(--micro);
+	}
+
+	.segmented,
+	.segmented span,
+	.select,
+	.src {
+		transition: background-color var(--micro);
+	}
+
+	.segmented input:checked + span {
+		animation: control-in var(--micro) var(--ease-out);
+	}
+
+	.skeleton {
+		animation: pulse 1.2s ease-in-out infinite alternate;
+	}
+
+	.column:not([hidden]) .item.is-entering {
+		animation: row-in var(--micro) ease backwards;
+		animation-delay: min(calc(var(--entry-index) * var(--micro) / 6), var(--micro));
+	}
+
+	.item.is-unseen.is-flashing {
+		--arrival-delay: calc(var(--arrival-index) * var(--micro) / 3);
+	}
+
+	.item.is-unseen::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: 8px;
+		background: linear-gradient(
+			100deg,
+			transparent 42%,
+			color-mix(in srgb, var(--brand) 16%, transparent) 50%,
+			transparent 58%
+		);
+		background-repeat: no-repeat;
+		background-size: 250% 100%;
+		pointer-events: none;
+	}
+
+	.item.is-unseen.is-flashing::before {
+		animation: flashlight calc(var(--micro) * 4) ease-in-out var(--arrival-delay) 2 backwards;
+	}
+
+	:root:active-view-transition {
+		.item.is-entering,
+		.item.is-flashing::before {
+			animation-play-state: paused;
+		}
+	}
+
+	.is-favorite .site::before {
+		animation: star-pop var(--micro) ease;
+	}
+
+	.check:checked::after {
+		animation: check-pop var(--micro) ease;
+	}
+
+	.src-main:active .badge {
+		animation: badge-pop calc(var(--micro) + var(--fast)) ease;
+	}
+
+	.src.is-highlighted {
+		animation: src-flash calc(var(--micro) * 3) ease-out;
+	}
+
+	.src.is-highlighted::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: 16px;
+		background: linear-gradient(
+			100deg,
+			transparent 42%,
+			color-mix(in srgb, var(--accent) 16%, transparent) 50%,
+			transparent 58%
+		);
+		background-repeat: no-repeat;
+		background-size: 250% 100%;
+		pointer-events: none;
+		animation: flashlight calc(var(--micro) * 4) ease-in-out 2 backwards;
+	}
+
+	@supports (view-transition-name: deck) {
+		.bar {
+			view-transition-name: bar;
+		}
+
+		.deck {
+			view-transition-name: deck;
+		}
+
+		::view-transition-group(bar) {
+			z-index: 10;
+		}
+
+		::view-transition-group(deck) {
+			z-index: 1;
+			overflow: clip;
+			animation-duration: var(--sheet-move);
+			animation-timing-function: ease-in-out;
+		}
+
+		::view-transition-old(deck),
+		::view-transition-new(deck) {
+			animation-duration: var(--sheet-move);
+			animation-timing-function: ease-in-out;
+		}
+
+		html:active-view-transition-type(forward)::view-transition-old(deck) {
+			animation-name: slide-to-left;
+		}
+
+		html:active-view-transition-type(forward)::view-transition-new(deck) {
+			animation-name: slide-from-right;
+		}
+
+		html:active-view-transition-type(backward)::view-transition-old(deck) {
+			animation-name: slide-to-right;
+		}
+
+		html:active-view-transition-type(backward)::view-transition-new(deck) {
+			animation-name: slide-from-left;
+		}
+	}
+}

@@ -1,11 +1,26 @@
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { JSDOM } from 'jsdom'
-import { runnerImport } from 'vite'
+import { parseSync, runnerImport } from 'vite'
 import { parse } from 'yaml'
 import { checkBiome } from './check.mjs'
 
 const sourceFile = /^source-(.+)\.ya?ml$/
+function producer(file) {
+	const path = `scripts/hosted/sources/${file}`
+	const { module, errors } = parseSync(path, readFileSync(path, 'utf8'))
+	if (errors.length) throw new Error(`Invalid producer ${file}: ${errors[0].message}`)
+	const json = module.staticImports.some(
+		({ moduleRequest, entries }) =>
+			moduleRequest.value === '../lib.mjs' &&
+			entries.some(({ importName }) => importName.name === 'getJson')
+	)
+	return [file.slice(0, -4), json ? 'api' : 'rss']
+}
+
+const producers = readdirSync('scripts/hosted/sources', { withFileTypes: true })
+	.filter((entry) => entry.isFile() && entry.name.endsWith('.mjs'))
+	.map((entry) => producer(entry.name))
 const sourceJobs = []
 const schedules = new Map()
 for (const file of readdirSync('.github/workflows')) {
@@ -55,16 +70,19 @@ function template(path) {
 
 const [
 	{
-		module: { SOURCES },
+		module: { SOURCES, adapterFor },
+	},
+	{
+		module: { DIRECT_ADAPTERS },
 	},
 	{
 		module: { GROUPS, LANGUAGES },
 	},
 	{
-		module: { languageNames },
+		module: { languageNames, m },
 	},
 ] = await Promise.all(
-	['sources/index', 'sources/types', 'i18n/index'].map((name) =>
+	['sources/index', 'sources/adapters', 'sources/types', 'i18n/index'].map((name) =>
 		runnerImport(`./src/${name}.ts`, { configFile: false })
 	)
 )
@@ -74,16 +92,28 @@ const messages = Object.fromEntries(
 		JSON.parse(readFileSync(`src/i18n/${lang}.json`, 'utf8')),
 	])
 )
-const sources = SOURCES.map(({ id, mark, group, language, hosted, refreshHours, fetch }) => ({
-	id,
-	mark,
-	group,
-	language,
-	hosted,
-	refreshHours,
-	fetch,
-	cron: schedules.get(id),
-}))
+function directAdapter(id) {
+	try {
+		return typeof adapterFor(id)?.fetch === 'function'
+	} catch {
+		return false
+	}
+}
+
+const sources = SOURCES.map(
+	({ id, mark, group, language, hosted, refreshHours, fetch, tagline }) => ({
+		matchesTagline: tagline === m.taglines[id],
+		adapter: hosted || directAdapter(id),
+		id,
+		mark,
+		group,
+		language,
+		hosted,
+		refreshHours,
+		fetch,
+		cron: schedules.get(id),
+	})
+)
 const workflowFile = /\.ya?ml$/
 
 function dependencyPins() {
@@ -127,7 +157,10 @@ const data = {
 	sourceJobs,
 	dependencyPins: dependencyPins(),
 	registry: {
+		adapters: Object.keys(DIRECT_ADAPTERS),
 		sources,
+		producers,
+		wrappers: sourceJobs.map(({ id }) => id),
 		groups: GROUPS.map((group) => group.id),
 		languages: Object.keys(LANGUAGES),
 		taglines: Object.keys(messages.en.taglines),

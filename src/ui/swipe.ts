@@ -20,40 +20,94 @@ interface SwipeOptions {
 const CLICK_SUPPRESS_MS = 400
 const SETTLE_MS = 200
 
-export function enableSwipe(options: SwipeOptions): void {
-	const { root } = options
-	root.style.setProperty('--swipe-max', `${SWIPE_MAX_PX}px`)
-	const rowHint = el('span', 'swipe-hint')
-	const viewHint = el('span', 'swipe-hint')
-	for (const hint of [rowHint, viewHint]) hint.setAttribute('aria-hidden', 'true')
+class SwipeController {
+	private readonly root: HTMLElement
+	private readonly options: SwipeOptions
+	private readonly rowHint = el('span', 'swipe-hint')
+	private readonly viewHint = el('span', 'swipe-hint')
+	private row: HTMLElement | null = null
+	private column: HTMLElement | null = null
+	private pointer: number | undefined
+	private startX = 0
+	private startY = 0
+	private dx = 0
+	private swiping: boolean | undefined
+	private suppressClicksUntil = 0
+	private lastMode: string | undefined
+	private lastAction: SwipeAction | undefined
+	private settleTimer = 0
 
-	let row: HTMLElement | null = null
-	let column: HTMLElement | null = null
-	let pointer: number | undefined
-	let startX = 0
-	let startY = 0
-	let dx = 0
-	let swiping: boolean
-	let suppressClicksUntil = 0
-	let lastMode: string | undefined
-	let lastAction: SwipeAction | undefined
-	let settleTimer = 0
+	constructor(options: SwipeOptions) {
+		this.options = options
+		this.root = options.root
+		this.root.style.setProperty('--swipe-max', `${SWIPE_MAX_PX}px`)
+		for (const hint of [this.rowHint, this.viewHint]) hint.setAttribute('aria-hidden', 'true')
+	}
 
-	const enabled = (): boolean => Object.values(options.settings()).some(Boolean)
+	private enabled(): boolean {
+		return Object.values(this.options.settings()).some(Boolean)
+	}
 
-	const showHint = (
+	bind(): void {
+		this.root.addEventListener('pointerdown', (event) => {
+			if (!event.isPrimary || event.button !== 0) return
+			this.suppressClicksUntil = 0
+			if (!this.enabled()) return
+			this.cleanup()
+			this.row = (event.target as Element).closest<HTMLElement>('.item[data-url]')
+			if (!this.row) return
+			this.column = this.row.closest<HTMLElement>('.column')
+			this.pointer = event.pointerId
+			this.swiping = false
+			this.startX = event.clientX
+			this.startY = event.clientY
+			this.dx = 0
+		})
+
+		this.root.addEventListener('pointermove', (event) => {
+			if (!this.row || event.pointerId !== this.pointer) return
+			this.dx = event.clientX - this.startX
+			if (!this.swiping) {
+				if (!startsSwipe(this.dx, event.clientY - this.startY)) return
+				this.swiping = true
+				this.row.dataset.swiping = ''
+				this.root.append(this.rowHint, this.viewHint)
+				this.row.setPointerCapture(this.pointer)
+			}
+			this.draw(this.row)
+		})
+
+		this.root.addEventListener('pointerup', this.release)
+		this.root.addEventListener('pointercancel', this.release)
+
+		this.root.addEventListener('dragstart', (event) => {
+			if (this.enabled()) event.preventDefault()
+		})
+
+		this.root.addEventListener(
+			'click',
+			(event) => {
+				if (event.detail === 0 || performance.now() >= this.suppressClicksUntil) return
+				event.preventDefault()
+				event.stopPropagation()
+			},
+			{ capture: true }
+		)
+	}
+
+	private showHint(
 		target: HTMLElement,
 		container: HTMLElement,
 		action: SwipeAction | undefined,
 		direction: 'left' | 'right'
-	): void => {
-		rowHint.classList.remove('is-visible')
-		viewHint.classList.remove('is-visible')
+	): void {
+		this.rowHint.classList.remove('is-visible')
+		this.viewHint.classList.remove('is-visible')
 		if (!action) return
 		const onColumn = movesSource(action)
-		const hint = onColumn ? viewHint : rowHint
-		hint.textContent = options.label(target, action)
-		hint.classList.toggle('is-unavailable', !options.applies(target, action))
+		const hint = onColumn ? this.viewHint : this.rowHint
+		hint.textContent = this.options.label(target, action)
+		hint.classList.toggle('is-unavailable', !this.options.applies(target, action))
 		const rowRect = target.getBoundingClientRect()
 		const rect = onColumn ? container.getBoundingClientRect() : rowRect
 		const pad = onColumn ? getComputedStyle(container) : undefined
@@ -66,108 +120,75 @@ export function enableSwipe(options: SwipeOptions): void {
 		hint.classList.add('is-visible')
 	}
 
-	const draw = (target: HTMLElement): void => {
-		if (!column) return
-		const settings = options.settings()
-		const direction = dx < 0 ? 'left' : 'right'
+	private track(dx: number, settings: SwipeSettings, direction: 'left' | 'right'): void {
 		const track = swipeTrack(dx, settings)
 		const mode = track && (track.kind === 'row' ? 'row' : `source-${direction}`)
-		if (mode !== lastMode) {
-			if (mode) root.dataset.swipeMode = mode
-			else delete root.dataset.swipeMode
+		if (mode !== this.lastMode) {
+			if (mode) this.root.dataset.swipeMode = mode
+			else delete this.root.dataset.swipeMode
 			if (track?.kind === 'source') {
-				root.style.setProperty('--swipe-at', `${track.at}px`)
-				root.style.setProperty('--swipe-rejoin', `${SWIPE_MAX_PX / (SWIPE_MAX_PX - track.at)}`)
+				this.root.style.setProperty('--swipe-at', `${track.at}px`)
+				this.root.style.setProperty('--swipe-rejoin', `${SWIPE_MAX_PX / (SWIPE_MAX_PX - track.at)}`)
 			}
-			lastMode = mode
-		}
-		root.style.setProperty('--dx', `${dx}px`)
-		const action = swipeAction(dx, settings)
-		if (action !== lastAction) {
-			showHint(target, column, action, direction)
-			lastAction = action
+			this.lastMode = mode
 		}
 	}
 
-	const cleanup = (): void => {
-		clearTimeout(settleTimer)
-		delete root.dataset.settling
-		delete root.dataset.swipeMode
-		root.style.removeProperty('--dx')
-		root.style.removeProperty('--swipe-at')
-		root.style.removeProperty('--swipe-rejoin')
-		row?.removeAttribute('data-swiping')
-		rowHint.remove()
-		viewHint.remove()
-		rowHint.classList.remove('is-visible')
-		viewHint.classList.remove('is-visible')
-		row = null
-		column = null
-		lastMode = undefined
-		lastAction = undefined
+	private draw(target: HTMLElement): void {
+		if (!this.column) return
+		const settings = this.options.settings()
+		const direction = this.dx < 0 ? 'left' : 'right'
+		this.track(this.dx, settings, direction)
+		this.root.style.setProperty('--dx', `${this.dx}px`)
+		const action = swipeAction(this.dx, settings)
+		if (action !== this.lastAction) {
+			this.showHint(target, this.column, action, direction)
+			this.lastAction = action
+		}
 	}
 
-	const release = (commit: boolean): void => {
-		if (!row || pointer === undefined) return
-		const selected = commit && swiping ? swipeAction(dx, options.settings()) : undefined
-		const action = selected && options.applies(row, selected) ? selected : undefined
-		if (swiping) suppressClicksUntil = performance.now() + CLICK_SUPPRESS_MS
-		rowHint.classList.remove('is-visible')
-		viewHint.classList.remove('is-visible')
-		if (action && movesSource(action)) {
-			root.style.setProperty('--dx', `${Math.sign(dx) * SWIPE_MAX_PX}px`)
-			void root.offsetWidth
-		}
-		root.dataset.settling = ''
-		root.style.setProperty('--dx', '0px')
-		pointer = undefined
-		settleTimer = window.setTimeout(cleanup, SETTLE_MS)
-		if (action) options.onAction(row, action)
+	private readonly cleanup = (): void => {
+		clearTimeout(this.settleTimer)
+		delete this.root.dataset.settling
+		delete this.root.dataset.swipeMode
+		this.root.style.removeProperty('--dx')
+		this.root.style.removeProperty('--swipe-at')
+		this.root.style.removeProperty('--swipe-rejoin')
+		this.row?.removeAttribute('data-swiping')
+		this.rowHint.remove()
+		this.viewHint.remove()
+		this.rowHint.classList.remove('is-visible')
+		this.viewHint.classList.remove('is-visible')
+		this.row = null
+		this.column = null
+		this.lastMode = undefined
+		this.lastAction = undefined
 	}
 
-	root.addEventListener('pointerdown', (event) => {
-		if (!event.isPrimary || event.button !== 0 || !enabled()) return
-		cleanup()
-		row = (event.target as Element).closest<HTMLElement>('.item[data-url]')
-		if (!row) return
-		column = row.closest<HTMLElement>('.column')
-		pointer = event.pointerId
-		swiping = false
-		startX = event.clientX
-		startY = event.clientY
-		dx = 0
-	})
-
-	root.addEventListener('pointermove', (event) => {
-		if (!row || event.pointerId !== pointer) return
-		dx = event.clientX - startX
-		if (!swiping) {
-			if (!startsSwipe(dx, event.clientY - startY)) return
-			swiping = true
-			row.dataset.swiping = ''
-			root.append(rowHint, viewHint)
-			row.setPointerCapture(pointer)
+	private settle(action: SwipeAction | undefined): void {
+		this.rowHint.classList.remove('is-visible')
+		this.viewHint.classList.remove('is-visible')
+		if (movesSource(action)) {
+			this.root.style.setProperty('--dx', `${Math.sign(this.dx) * SWIPE_MAX_PX}px`)
+			void this.root.offsetWidth
 		}
-		draw(row)
-	})
+		this.root.dataset.settling = ''
+		this.root.style.setProperty('--dx', '0px')
+	}
 
-	root.addEventListener('pointerup', (event) => {
-		if (event.pointerId === pointer) release(true)
-	})
+	private readonly release = (event: PointerEvent): void => {
+		if (!this.row || this.pointer !== event.pointerId) return
+		const swiped = event.type === 'pointerup' && this.swiping
+		const selected = swiped ? swipeAction(this.dx, this.options.settings()) : undefined
+		const action = selected && this.options.applies(this.row, selected) ? selected : undefined
+		if (swiped) this.suppressClicksUntil = performance.now() + CLICK_SUPPRESS_MS
+		this.settle(action)
+		this.pointer = undefined
+		this.settleTimer = window.setTimeout(this.cleanup, SETTLE_MS)
+		if (action) this.options.onAction(this.row, action)
+	}
+}
 
-	root.addEventListener('pointercancel', () => release(false))
-
-	root.addEventListener('dragstart', (event) => {
-		if (enabled()) event.preventDefault()
-	})
-
-	root.addEventListener(
-		'click',
-		(event) => {
-			if (performance.now() >= suppressClicksUntil) return
-			event.preventDefault()
-			event.stopPropagation()
-		},
-		{ capture: true }
-	)
+export function enableSwipe(options: SwipeOptions): void {
+	new SwipeController(options).bind()
 }

@@ -1,0 +1,186 @@
+.frequency {
+	min-width: 0;
+	padding: clamp(14px, 3cqi, 24px);
+	border-radius: 18px;
+	border: 1px solid var(--line);
+	background: var(--surface);
+	overflow-wrap: anywhere;
+}
+.frequency .stats-heading {
+	color: var(--accent);
+	font-size: 0.875rem;
+}
+.frequency .stats-value {
+	margin-bottom: 6px;
+	max-width: 35ch;
+	@supports (text-wrap: balance) {
+		text-wrap: balance;
+	}
+}
+.frequency-counts,
+.frequency-list li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content;
+	align-items: center;
+	gap: 8px;
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+}
+.frequency-counts {
+	margin: 16px 0;
+	padding: 16px 0;
+	border-block: 1px solid var(--line);
+}
+.frequency-counts dd {
+	font-weight: 700;
+	margin: 0;
+}
+.frequency-list summary {
+	color: var(--text);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	padding-block: 12px;
+}
+.frequency-list li {
+	color: var(--text);
+	padding-block: 10px;
+	border-bottom: 1px solid var(--line);
+	@supports (content-visibility: auto) {
+		content-visibility: auto;
+		contain-intrinsic-block-size: auto 44px;
+	}
+}
+.frequency-list .stats-note {
+	display: block;
+}
+.frequency .stats-explainer {
+	margin: 0 0 6px;
+}
+.frequency-feedback:not(:empty),
+.frequency-row {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-height: 54px;
+	font-size: 0.9375rem;
+}
+.frequency-feedback:not(:empty) {
+	flex-wrap: wrap;
+}
+.frequency-feedback button {
+	min-height: 44px;
+}
+.frequency .secondary-btn {
+	width: 100%;
+	background: var(--bg);
+	overflow-wrap: anywhere;
+}
+.sheet.frequency-sheet {
+	width: min(calc(100% - 1rem - 2 * var(--safe-inline)), var(--sheet-width));
+	overflow-wrap: anywhere;
+}
+.frequency-sheet .stats-note {
+	padding: 16px 0;
+}
+
+.frequency-sheet .sheet-body {
+	isolation: isolate;
+}
+
+.frequency-row {
+	border-top: 1px solid var(--line);
+	cursor: pointer;
+	gap: var(--gap-s);
+	border-radius: 12px;
+}
+
+.frequency-row:has(:checked) {
+	background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.frequency-row:has(:checked):has(+ .frequency-row :checked) {
+	border-end-start-radius: 0;
+	border-end-end-radius: 0;
+}
+
+.frequency-row:has(:checked) + .frequency-row:has(:checked) {
+	border-start-start-radius: 0;
+	border-start-end-radius: 0;
+}
+
+.frequency-lane {
+	display: grid;
+	place-items: center;
+	align-self: stretch;
+	flex: none;
+	width: var(--tap);
+	touch-action: none;
+	@supports (user-select: none) {
+		user-select: none;
+	}
+	-webkit-user-select: none;
+}
+
+.selection-band {
+	position: absolute;
+	inset: 0 6px;
+	z-index: 1;
+	pointer-events: none;
+	color: color-mix(in srgb, var(--text) 55%, transparent);
+	opacity: 0;
+}
+
+.selection-band.is-visible {
+	opacity: 1;
+}
+
+.selection-band > span {
+	position: absolute;
+	top: 0;
+	inset-inline: 0;
+	height: 14px;
+	border: 1px solid currentColor;
+	transform-origin: top;
+}
+
+.selection-band .band-start {
+	border-bottom: 0;
+	border-radius: 14px 14px 0 0;
+}
+
+.selection-band .band-end {
+	border-top: 0;
+	border-radius: 0 0 14px 14px;
+}
+
+.selection-band .band-fill {
+	height: 1px;
+	border-block: 0;
+}
+
+.frequency-row .check {
+	transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.selection-band {
+		--range-curve: cubic-bezier(0.23, 1, 0.32, 1);
+		transition: opacity 100ms var(--range-curve);
+	}
+
+	.selection-band.is-visible {
+		transition-duration: 150ms;
+	}
+
+	.selection-band.is-visible > span {
+		transition: transform 90ms var(--range-curve);
+	}
+
+	.frequency-sheet .sheet-body:not([data-keyboard]) .check {
+		transition: background-color 100ms ease;
+	}
+
+	.frequency-sheet .sheet-body:not([data-keyboard]) .check:checked::after {
+		transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
+	}
+}

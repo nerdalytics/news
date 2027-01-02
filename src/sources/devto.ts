@@ -1,7 +1,7 @@
 import { type } from 'arktype'
+import { revision } from '../article-dates.ts'
 import { safeUrl } from '../format.ts'
 import { getJson } from '../net.ts'
-import { revision } from '../publication.ts'
 import { feedRows, integer, optionalCount, optionalText, text } from './schema.ts'
 import { type FeedItem, LIMIT, type SourceAdapter } from './types.ts'
 
